@@ -102,7 +102,7 @@ bind F8 "party menu"
 PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
 
 - **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.3.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
+- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.4.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
 
 You can keep launching the game from FlightCore after installing either way.
 

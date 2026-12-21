@@ -13,7 +13,7 @@ global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 
-const string PARTYUP_VERSION = "1.3.0"
+const string PARTYUP_VERSION = "1.4.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 const float WEBHOOK_MIN_GAP = 60.0

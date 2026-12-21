@@ -58,6 +58,7 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
 ## Done
+- [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
 - [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*
 - [x] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them. *(1.3.0 beta; lists the missing mods, doesn't install them)*

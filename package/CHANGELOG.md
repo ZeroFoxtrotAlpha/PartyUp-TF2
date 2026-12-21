@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 (alpha)
+- **New Party page.** Networks > Inbox is now **Party**: one page for everything you'd otherwise type in chat.
+  - **Party actions:** create, invite, join an invite, rejoin, ready check / I'm ready, start a vote and cast your vote, quick chat, party name, save and invite groups, invite link, share or compare mods, leave.
+  - **Settings toggles:** follow leader, follow warning time, Do Not Disturb (off / on / favorites only), private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, and sharing a server password.
+  - **Members:** click someone to make them leader, remove them (leader), mute, unmute, add to favorites or block.
+  - A text box at the top holds the party name, vote options, group name or server password, and the latest party notice shows at the bottom.
+- The **Party** buttons in the main menu and the in-game menu open the Party page too (`party dialog` still opens the old dialog).
+- Fixed: a ready check with only the leader now finishes right away; `/p group` on its own lists your groups.
+
 ## 1.3.0 (beta)
 Following:
 - **Follows the exact server.** The leader's game finds its server in the Northstar server list (narrowing same-named servers by map and mode) and shares its ID, so members can't land on a different server with the same name. Falls back to the name if needed.

@@ -43,7 +43,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 |---|---|---|---|
 | **Stable** | 1.1.0 | [Latest release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) | Everyone |
 | **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
-| **Alpha** | 1.3.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
+| **Alpha** | 1.4.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
 
 `main` always has the latest code. PartyUp-Setup's **Check online for updates** offers the newest stable, beta and alpha releases separately.
 
@@ -87,14 +87,19 @@ Run `PartyUp-Setup.exe` and press **Uninstall**, or delete the `zerofoxtrotalpha
 
 ## Using it
 
-### Party screen
+### Party page
 
 Open it from any of these:
-- **Networks > Party** in the lobby menu
+- **Networks > Party** in the lobby menu (this used to be Inbox)
 - The **Party** button at the bottom of the main menu and the in-game pause menu
 - `party menu` in the console
 
-From there: **Create Party**, **Invite Friends**, follow or stop following the leader, and **Leave Party**.
+It has everything you'd otherwise type in chat:
+- **Party:** create, invite, ready check / I'm ready, votes, quick chat, party name, saved groups, invite link, mod list, leave
+- **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
+- **Members:** click someone to make them leader, remove them, mute, favorite or block
+
+The text box at the top is for the party name, vote options (`A | B | C`), a group name or a server password.
 
 ### Inviting friends
 

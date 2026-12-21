@@ -82,6 +82,7 @@ void function PartyUp_Think()
 			if ( notice == "" )
 				break
 			printt( "[PartyUp] " + notice )
+			PartyUp_HubNotice( notice )
 			hadNotice = true
 		}
 
@@ -475,7 +476,8 @@ void function PartyUp_OpenInvite( var button )
 
 void function PartyUp_OpenPartyDialog( var button )
 {
-	PartyUp_ShowPartyDialog()
+	// The Party page replaces the old Party dialog everywhere.
+	PartyUp_OpenHub()
 }
 
 void function PartyUp_ShowPartyDialog()
@@ -499,9 +501,12 @@ void function PartyUp_ShowPartyDialog()
 		string message = ""
 		if ( "partyName" in st && st.partyName != "" )
 			message += "Party: " + st.partyName + "\n"
-		message += "Leader: " + ( streamer && !st.leader ? "(hidden)" : st.leaderName ) + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
-		foreach ( name in members )
-			message += "   " + ( streamer && name != st.me ? "(hidden)" : name ) + "\n"
+		message += "Leader: " + ( streamer && !st.leader ? "(hidden)" : expect string( st.leaderName ) ) + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
+		foreach ( m in members )
+		{
+			string memberName = expect string( m )
+			message += "   " + ( streamer && memberName != expect string( st.me ) ? "(hidden)" : memberName ) + "\n"
+		}
 		message += "\nLeader is on: " + ( st.server == "" ? "menus / lobby" : st.server )
 		if ( !st.leader )
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
@@ -629,6 +634,9 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			PU_Say( PartyUp_Join( args ) )
 			break
 		case "menu":
+			PartyUp_OpenHub()
+			break
+		case "dialog":
 			PartyUp_ShowPartyDialog()
 			break
 		case "status":
