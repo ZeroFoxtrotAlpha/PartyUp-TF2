@@ -143,42 +143,12 @@ party create | invite | accept | leave | follow 0/1 | sharepass <password> | say
 
 ## Roadmap
 
-Planned work. Nothing here is promised; it's a one-person project.
+Coming next:
+- **Better server identification:** follow the exact server, not its name.
+- **Better private matches** through Steam lobbies.
+- **Team sync** with party-aware servers.
 
-### Next up
-- [ ] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place.
-- [ ] **Better private matches with Steam lobbies:** set up private matches through your Steam party instead of passwords and server names. The leader picks the mode and map, and the party joins together.
-- [ ] **Team sync:** put party members on the same team where possible. This needs the server's help, so it would likely be an optional server-side add-on that party-aware servers can run.
-
-### Quick wins
-- [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
-- [ ] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers.
-- [ ] **Ready check:** the leader asks "ready?", and members answer with one key before the party jumps to a new server.
-- [ ] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose.
-- [ ] **Kick member:** the leader can remove someone from the party.
-- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-
-### Bigger features
-- [ ] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart.
-- [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
-- [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
-- [ ] **Recent players:** a list of people you played with recently, with a quick invite.
-- [ ] **Saved groups:** save a friend group ("Friday squad") and invite them all at once.
-- [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
-- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
-- [ ] **Spectate a party member:** watch a party member's match while you wait for a slot (needs server support).
-
-### Steam and install
-- [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
-- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
-- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-
-### Done
-- [x] Follow-the-leader fixes: no pull-back after leaving, clean leader changes, retry limit and crash cleanup (1.1.1 beta)
-- [x] Setup that shows the installed version, can change the folder and updates from GitHub (1.1.1 beta)
-- [x] In-game Invite Friends with search, and lobby party chat (1.1.0)
-
-Ideas or requests? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+Plus quick wins like a party HUD, ready check, join notifications and invite links. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
 ## How it works
 
