@@ -217,6 +217,7 @@ Coming next (each is its own release):
 - **1.8: Steam and Discord:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, and Discord presence and invites.
 - **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
 - **2.0: Party voice chat** through Steam, across servers.
+- **Planned, not scheduled: VR support** for when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 

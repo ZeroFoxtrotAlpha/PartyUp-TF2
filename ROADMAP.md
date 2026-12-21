@@ -34,6 +34,10 @@ Everything that happens inside a match, shipped together.
 ## 2.0: Party voice chat
 - [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 
+## VR support (planned, not scheduled)
+For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.
+- [ ] **PartyUp in VR:** parties, invites, following the leader and party chat working in Titanfall 2 VR, with the Party page and Invite Friends usable in a headset.
+
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
 - **Translations:** menu text moves into a string file in 1.7; after that, each update adds its strings.
