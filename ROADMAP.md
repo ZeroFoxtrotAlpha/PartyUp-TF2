@@ -54,14 +54,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [ ] **Full controller support** in the invite and party screens. *(On hold: needs testing with a controller.)*
 - [ ] **Translations:** party screens in other languages.
 
-## Privacy and control
-- [ ] **OBS party overlay:** a local web page showing party members and status, for stream overlays.
-
-## Community servers
-- [ ] **Party-friendly server badge:** servers running the PartyUp server add-on get a badge, plus team sync and reserved slots *(server add-on)*.
-
 ## Steam and install
-- [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
 - [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
