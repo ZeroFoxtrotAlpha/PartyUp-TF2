@@ -60,6 +60,13 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 ## Next milestone: 1.5 (private matches)
 - [ ] **Private matches without port forwarding:** UPnP self-check with Steam relay fallback. In Labs playtest, see [docs/1.5-labs-playtest.md](docs/1.5-labs-playtest.md).
 
+## PartyUp Manager
+The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
+- [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule; **Launch Game** on Home *(manager 0.2.0, testing)*
+- [ ] **FlightCore:** find a FlightCore install, use its Titanfall 2 folder, and launch through it, since FlightCore itself can't install plugin mods like PartyUp.
+- [ ] **r2modman / Thunderstore Mod Manager:** install, update and repair PartyUp inside an r2modman profile, and launch that profile.
+- [ ] **Thunderstore:** install and update PartyUp from Thunderstore as well as GitHub, and show which version Thunderstore has.
+
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
