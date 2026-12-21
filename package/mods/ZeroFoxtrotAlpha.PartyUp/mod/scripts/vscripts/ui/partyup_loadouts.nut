@@ -196,7 +196,7 @@ void function PartyUp_LoadoutsApply( string level )
 
 	// Progression stays as the player set it (Northstar sends that preference on connect).
 
-	// 1. Through the host's PartyUp (labs.3+): sets our fields without the "is it unlocked"
+	// 1. Through the host's PartyUp (1.5.0+): sets our fields without the "is it unlocked"
 	//    check, so gear above the placeholder data's level 1 works with progression on.
 	entity player = GetUIPlayer()
 	array<string> commands = []

@@ -2,23 +2,27 @@
 
 Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person project, and things move as time allows. Have an idea or want something prioritized? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
-Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
+Each numbered section is its own release. Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
 
-## Now: 1.5 (private matches through the Steam relay)
-The party leader presses **Host Private Match** and the party is pulled in, with no port forwarding and no passwords. Being playtested in Labs; see [docs/1.5-labs-playtest.md](docs/1.5-labs-playtest.md).
-- [x] **Host through the Steam relay:** no port forwarding, no router settings, IPs hidden, party members only *(1.5.0-labs.2, tentatively working: first successful two-player test)*
-- [x] **No passwords:** only party members get through the relay, so private matches need none *(1.5.0-labs.2)*
-- [x] **Relay diagnostics:** packet counts in Diagnostics and in the "didn't answer" message *(1.5.0-labs.1)*
-- [ ] **Keep your loadouts** in relay matches *(1.5.0-labs.3, needs testing)*
-- [ ] **Rejoin Match** on the Party page and `/p back`: members rejoin the leader; the leader rejoins the last match and the party follows *(1.5.0-labs.3, needs testing)*
-- [ ] **Ready up gates the leader:** Server Browser and Private Match stay greyed out until everyone is ready *(1.5.0-labs.3, needs testing)*
-- [ ] **More testers:** different networks and households, 3+ player parties, full matches start to finish
-- [ ] **Leave and rejoin** a relay match mid-game, and leader hand-over while hosting
-- [ ] **Relay ping** shown on the Party page
-- [ ] **Promote to alpha** once several sessions go cleanly, then beta and stable
+## 1.6: Servers and comfort
+Menus only (no helper or server changes), reusing the follow and server-list code.
+- [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
+- [ ] **Party-size filter:** hide servers without room for your whole party *(part of the server picker)*.
+- [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
+- [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
+- [ ] **Keybinds screen:** keys for party chat, ready up, and opening the party screen, set in a menu. *(For now: bind `party` commands in the console; see `/p keys`.)*
+- [ ] **Relay ping** shown on the Party page.
+- [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
 
-## In-game update (its own release, after 1.5)
-Everything that happens inside a match, shipped together as one update.
+## 1.7: Steam and Discord
+Mostly helper work with Steam's own APIs. The overlay comes first, since Steam's invite window needs it.
+- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
+- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
+- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
+- [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
+
+## 1.8: In-game
+Everything that happens inside a match, shipped together.
 - [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
 - [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
 - [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard.
@@ -27,26 +31,15 @@ Everything that happens inside a match, shipped together as one update.
 - [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
 - [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
 
-## Social and Steam update (its own release)
-Presence and invites through Steam and Discord, shipped together as one update.
-- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-- [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
-- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
-- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-
-## Following and servers
-- [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
-- [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
-- [ ] **Party-size filter in the server browser:** hide servers without room for your whole party. *(On hold: needs changes to Northstar's server browser; planned as part of the PartyUp server picker instead.)*
-- [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
-
-## Comfort and accessibility
-- [ ] **Keybinds:** keys for party chat, ready up, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
-- [ ] **Full controller support** in the invite and party screens. *(On hold: needs testing with a controller.)*
-- [ ] **Translations:** party screens in other languages.
+## 2.0: Party voice chat
 - [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 
+## In every update
+- **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
+- **Translations:** menu text moves into a string file in 1.6; after that, each update adds its strings.
+
 ## Done
+- [x] **1.5.0: Native Steam P2P Gameplay and UI Polish** *(Dec 21, 2026)*: private matches over native Steam P2P (the Steam relay: no port forwarding, IPs hidden, party members only, no passwords), loadouts that come with you, Rejoin Match for members and the leader, ready up before the leader starts, relay diagnostics, and an easier Party page and Invite Friends.
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
 - [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*

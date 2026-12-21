@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.5.0: Native Steam P2P Gameplay and UI Polish
+**Private matches over native Steam P2P.** The party leader presses **Private Match** in the lobby (or **Host Private Match** on the Party page, or `/p host`) and the whole party is pulled in over Steam's network: no port forwarding, no router settings, no passwords, and nobody sees anyone's IP. Only party members get through.
+
+- **Your loadouts come with you** into relay matches, with progression on, and after every map change.
+- **Rejoin Match** (`/p back`): members get back into the leader's match; the leader gets back to the last match and the party follows.
+- **Ready up:** the leader's Server Browser and Private Match stay greyed out until every member is ready, and clicking them says who isn't.
+- **Easier Party page and Invite Friends:** dark panels, everything works by clicking, People list, Set Party Name next to the name box.
+- **Removed:** direct-connect hosting and UPnP, server password sharing, saved groups, group votes, the ready check (replaced by ready up) and the Discord webhook.
+
+The Labs builds below have the details.
+
 ## 1.5.0-labs.3 (Labs playtest: private matches)
 - **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. Your progression setting is kept as it is. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
   - **Your gear works with progression on.** Relay members arrive on the host's server at level 1, so the game's own loadout command refused anything unlocked later. The host's PartyUp now takes party members' loadouts directly, skipping only the "is it unlocked" check; items that don't exist on the host's server are still refused. Only active while PartyUp hosts through the relay, where everyone who can join is in your Steam party. (If the host runs an older PartyUp, it falls back to the game's own command.)

@@ -4,11 +4,11 @@
 
 **Steam parties for Titanfall 2 Northstar.** Invite your Steam friends from inside the game, and your party follows you to whatever server you join. The lobby's NETWORK chat box becomes party chat, and `/p` sends party chat from a match.
 
-Client-side only. Servers don't need it, and there's nothing to host.
+Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Current playtest: 1.5 private matches through the Steam relay, **tentatively working** in 1.5.0-labs.2 ([plan](docs/1.5-labs-playtest.md)). For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Right now it's the same as stable 1.5.0; the next playtest is 1.6 ([roadmap](ROADMAP.md)). For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -44,10 +44,10 @@ PartyUp has two things that ship separately, each with its own branches and rele
 
 | Branch | What it is | Current release |
 |---|---|---|
-| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.0) |
-| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.1.1-beta](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.1-beta) |
-| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.4.0-Alpha](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.4.0-Alpha) |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.5.0-labs.2](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0-labs.2): private matches through the Steam relay (tentatively working) |
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0): Native Steam P2P Gameplay and UI Polish |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.5.0) until the next beta |
+| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.5.0) until the next alpha |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.5.0) until the next playtest (1.6) |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
 
@@ -172,13 +172,14 @@ bind F8 "party menu"
 ```
 
 
-### Hosting a private match (no port forwarding) · Labs, tentatively working
+### Hosting a private match (native Steam P2P, no port forwarding)
 
 The party leader presses **Private Match** in the lobby, or **Host Private Match** on the Party page (or types `/p host`). PartyUp hosts the match **through the Steam relay**: the game runs over Steam's network, so nobody needs port forwarding or router settings, and nobody sees anyone's IP. Party members are pulled into the match automatically.
 
 - **Party members only.** Only people in your Steam party get through the relay, so there's no password, and the match isn't listed in the server browser.
 - **Your loadouts come with you.** PartyUp remembers your loadouts from your own lobby and sends them to the host's server when you join (and after every map change). Open your own lobby once before joining so it has seen them.
-- **Left the match?** The Party page shows **>> Rejoin <leader>'s Match <<** (same as `/p follow`).
+- **Everyone readies up first.** Members press **I'm Ready** on the Party page (or `/p ready`). Until everyone has, the leader's **Server Browser** and **Private Match** are greyed out, and clicking them says who isn't ready.
+- **Left the match?** Members get **>> Rejoin <leader>'s Match <<** on the Party page. The leader gets **>> Rejoin <server> <<** for 15 minutes after leaving a match, and the party follows; if it was the leader's own private match, it hosts a new one. `/p back` does the same.
 - **Stop Hosting** (or `/p host stop`) turns the relay off and puts your server settings back.
 - In the private match lobby the chat box is the match's chat; party chat is `/p <message>`.
 
@@ -211,11 +212,11 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 
 ## Roadmap
 
-Coming next:
-- **1.5: private matches through the Steam relay:** no port forwarding, loadouts that come with you, Rejoin Match, and ready up before the leader starts. In Labs now.
-- **In-game update:** a party HUD, party markers, scoreboard highlight, pings and callouts, and a quick chat wheel, released together.
-- **Social and Steam update:** Steam and Discord rich presence (with Discord invites), Steam's own invite window, and the Steam overlay under Northstar.
-- **Following and servers:** a PartyUp server picker with room for the whole party, and a "wait for me" queue.
+Coming next (each is its own release):
+- **1.6: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
+- **1.7: Steam and Discord:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, and Discord presence and invites.
+- **1.8: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
+- **2.0: Party voice chat** through Steam, across servers.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
