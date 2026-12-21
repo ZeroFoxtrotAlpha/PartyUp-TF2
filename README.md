@@ -177,7 +177,7 @@ The party leader presses **Host Private Match** on the Party page (or types `/p 
 1. **Runs a UPnP self-check.** If your router opens UDP 37015 automatically, the private match is hosted like any normal Northstar server: it shows in the server browser, everyone signs in normally, and loadouts are kept.
 2. **Falls back to the Steam relay** if UPnP isn't possible (UPnP off, CGNAT, double NAT). It tells you why, then carries the game over Steam's network, so nobody needs port forwarding and nobody sees anyone's IP. Party members' loadouts reset for that match, because they connect directly instead of through Northstar's sign-in.
 
-Party members follow you into the private match automatically either way. `/p host relay` skips UPnP, and `/p host stop` (or **Stop Hosting**) closes the port and turns the relay off. Not sure what your network supports? Run `PartyUp-HostTest.exe` from the releases.
+Party members follow you into the private match automatically either way. PartyUp locks the match with a **random password** it makes for each session, shares it with your party through Steam, and clears it when you stop hosting, so strangers can't join from the server browser. `/p host relay` skips UPnP, and `/p host stop` (or **Stop Hosting**) closes the port and turns the relay off. Not sure what your network supports? Run `PartyUp-HostTest.exe` from the releases.
 
 ## Console commands
 

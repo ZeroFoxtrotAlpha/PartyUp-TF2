@@ -51,6 +51,8 @@ pub struct Party {
     /// The relay tunnel: host side while we host, member side while the leader hosts.
     tunnel: Option<net::Tunnel>,
     relay_missing: bool,
+    /// Random password for the private match while we host (never saved).
+    host_pass: String,
 }
 
 pub fn json_str(s: &str) -> String {
@@ -617,6 +619,9 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             if !is_leader(s, p) {
                 return p.notice("Only the party leader can host a private match. Create a party first.");
             }
+            if p.host_pass.is_empty() {
+                p.host_pass = random_password();
+            }
             if !p.host_mode.is_empty() && p.host_mode != "checking" {
                 return p.notice(&format!("You're already hosting ({}).", host_label(&p.host_mode)));
             }
@@ -837,6 +842,28 @@ fn host_label(mode: &str) -> &'static str {
     }
 }
 
+/// A random 12-character password from letters and digits that can't be mixed up.
+fn random_password() -> String {
+    use std::collections::hash_map::RandomState;
+    use std::hash::{BuildHasher, Hasher};
+    const CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let mut out = String::new();
+    while out.len() < 12 {
+        // RandomState is seeded from the operating system's random source.
+        let mut h = RandomState::new().build_hasher();
+        h.write_u128(SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
+        let mut v = h.finish();
+        for _ in 0..8 {
+            if out.len() >= 12 {
+                break;
+            }
+            out.push(CHARS[(v % CHARS.len() as u64) as usize] as char);
+            v /= CHARS.len() as u64;
+        }
+    }
+    out
+}
+
 fn others(s: &Steam, p: &Party) -> HashSet<u64> {
     let me = s.me();
     p.members.iter().copied().filter(|m| *m != me).collect()
@@ -857,6 +884,7 @@ fn start_relay(s: &Steam, p: &mut Party) {
 
 fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
     let was = std::mem::take(&mut p.host_mode);
+    p.host_pass.clear();
     p.upnp_wait = None;
     if p.upnp_open {
         net::upnp_close();
@@ -980,7 +1008,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"hostPass\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1011,6 +1039,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&p.host_addr),
         json_str(&host_kind),
         tunnel_port,
-        p.tunnel.as_ref().map(|t| t.alive()).unwrap_or(false)
+        p.tunnel.as_ref().map(|t| t.alive()).unwrap_or(false),
+        json_str(&p.host_pass)
     )
 }

@@ -143,7 +143,9 @@ void function PartyUp_Think()
 			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
 				continue
 
-			string pass = server == "" ? "" : GetConVarString( "party_share_password" )
+			// While hosting, the private match has a random password PartyUp manages.
+			string hostPass = GetConVarString( "party_host_password" )
+			string pass = server == "" ? "" : ( hostPass != "" ? hostPass : GetConVarString( "party_share_password" ) )
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
 			{

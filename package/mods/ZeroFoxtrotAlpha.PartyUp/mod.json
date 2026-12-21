@@ -17,6 +17,11 @@
 			"HelpString": "Internal: bumped by /p follow to retry following after a pause"
 		},
 		{
+			"Name": "party_host_password",
+			"DefaultValue": "",
+			"HelpString": "Set by PartyUp while you host a private match: the random password for it (not saved)"
+		},
+		{
 			"Name": "party_share_password",
 			"DefaultValue": "",
 			"HelpString": "Leader only: server password shared with party members"

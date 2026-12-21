@@ -34,6 +34,7 @@ struct
 	bool hostPending = false
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
+	string savedServerPassword = ""
 } file
 
 array<string> function PartyUp_QuickChat()
@@ -389,6 +390,23 @@ void function PartyUp_HostThink( table st )
 	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
 	if ( mode != file.lastHostMode )
 	{
+		bool hosting = mode == "upnp" || mode == "relay"
+		bool wasHosting = file.lastHostMode == "upnp" || file.lastHostMode == "relay"
+		if ( hosting && !wasHosting )
+		{
+			// Lock the match with a fresh random password. Party members get it through the
+			// Steam party; nobody else can join, even though the match shows in the server list.
+			string password = "hostPass" in st ? expect string( st.hostPass ) : ""
+			file.savedServerPassword = GetConVarString( "ns_server_password" )
+			SetConVarString( "party_host_password", password )
+			ClientCommand( "ns_server_password \"" + password + "\"" )
+		}
+		else if ( !hosting && wasHosting )
+		{
+			SetConVarString( "party_host_password", "" )
+			ClientCommand( "ns_server_password \"" + file.savedServerPassword + "\"" )
+		}
+
 		if ( mode == "relay" )
 		{
 			// Members connect straight to us through the relay, so skip master-server sign-in

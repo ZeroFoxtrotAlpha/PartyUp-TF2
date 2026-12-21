@@ -656,10 +656,11 @@ string function PartyUp_HubHostLine( table st, bool leader )
 		string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
 		if ( mode == "checking" )
 			return "Hosting: running the UPnP self-check..."
+		string lock = GetConVarString( "party_host_password" ) != "" ? ", password-locked by PartyUp" : ""
 		if ( mode == "upnp" )
-			return "Hosting: port opened with UPnP " + ( "hostAddr" in st ? "(" + expect string( st.hostAddr ) + ")" : "" )
+			return "Hosting: port opened with UPnP" + lock
 		if ( mode == "relay" )
-			return "Hosting: Steam relay (no port forwarding, loadouts reset)"
+			return "Hosting: Steam relay (no port forwarding, loadouts reset)" + lock
 		return ""
 	}
 	string kind = "hostKind" in st ? expect string( st.hostKind ) : ""
