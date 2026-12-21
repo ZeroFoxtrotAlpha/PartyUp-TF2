@@ -17,6 +17,7 @@ struct
 	var menu
 	var textBox
 	var boxLabel
+	var setNameButton
 	var statusLabel
 	array<var> actionButtons
 	array<var> settingButtons
@@ -49,6 +50,8 @@ void function PartyUp_InitHubMenu()
 	file.menu = GetMenu( "PartyUpHubMenu" )
 	file.textBox = Hud_GetChild( file.menu, "TextBox" )
 	file.boxLabel = Hud_GetChild( file.menu, "BtnBoxLabel" )
+	file.setNameButton = Hud_GetChild( file.menu, "BtnSetName" )
+	AddButtonEventHandler( file.setNameButton, UIE_CLICK, PartyUp_HubSetNameClicked )
 	file.statusLabel = Hud_GetChild( file.menu, "BtnStatus" )
 
 	for ( int i = 0; i < HUB_ACTIONS; i++ )
@@ -159,11 +162,13 @@ void function PartyUp_HubRender()
 	{
 		Hud_Show( file.textBox )
 		Hud_Show( file.boxLabel )
+		Hud_Show( file.setNameButton )
 	}
 	else
 	{
 		Hud_Hide( file.textBox )
 		Hud_Hide( file.boxLabel )
+		Hud_Hide( file.setNameButton )
 	}
 	if ( file.mode != "main" )
 	{
@@ -210,9 +215,9 @@ void function PartyUp_HubRender()
 			else
 				PartyUp_HubAdd( labels, "hoststop", "Stop Hosting" )
 		}
-		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
-		if ( leader )
-			PartyUp_HubAdd( labels, "name", "Set Party Name (type it at the top)" )
+		// Quick Chat is for matches: shown on the in-game Party menu, not in the lobby.
+		if ( IsConnected() && !IsLobby() )
+			PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		PartyUp_HubAdd( labels, "people", "People..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
@@ -368,6 +373,22 @@ string function PartyUp_HubText()
 void function PartyUp_HubRun( string command )
 {
 	PartyUp_ChatCommand( command )
+	PartyUp_HubRender()
+}
+
+// The Set Party Name button next to the name box (leader).
+void function PartyUp_HubSetNameClicked( var button )
+{
+	string text = PartyUp_HubText()
+	if ( text == "" )
+	{
+		PartyUp_HubNotice( "Type the party name in the box first, then click Set Party Name." )
+	}
+	else
+	{
+		PartyUp_HubRun( "name " + text )
+		Hud_SetText( file.textBox, "" )
+	}
 	PartyUp_HubRender()
 }
 

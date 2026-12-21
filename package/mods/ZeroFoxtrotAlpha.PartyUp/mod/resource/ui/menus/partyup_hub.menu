@@ -127,7 +127,7 @@ resource/ui/menus/partyup_hub.menu
 			zpos 100
 			xpos 10
 			ypos -5
-			wide 1030
+			wide 770
 			tall 30
 			textHidden 0
 			editable 1
@@ -137,6 +137,19 @@ resource/ui/menus/partyup_hub.menu
 			unicode 1
 
 			pin_to_sibling BtnBoxLabel
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+		// Applies what's typed in TextBox, on the same row (ends left of the player card).
+		BtnSetName
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 250
+			xpos 10
+			ypos 5
+			labelText "Set Party Name"
+			pin_to_sibling TextBox
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner TOP_RIGHT
 		}
