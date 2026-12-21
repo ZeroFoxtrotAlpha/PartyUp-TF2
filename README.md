@@ -49,7 +49,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.6.0) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.0) until the next playtest (1.7) |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 2](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.2) |
 
 Pick your mod channel in the PartyUp Manager (Home → Channel). The manager updates itself from manager releases only; **Tools → Manager updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
@@ -66,7 +66,7 @@ Pick your mod channel in the PartyUp Manager (Home → Channel). The manager upd
 The manager is one window with tabs, and it isn't tied to a PartyUp version:
 - **Home**: your Titanfall 2 folder, the installed version, your **channel** (Stable, Beta, Alpha, Labs), **Install / Update / Repair**, **Launch Northstar**
 - **Versions**: the newest build on every channel, with what's new and one click to install any of them
-- **Network**: **Check My Network** (UPnP, CGNAT, double NAT, IPv6) and **Allow hosting through Windows Firewall**
+- **Network**: **Check My Network**: can this PC host and join private matches
 - **Tools**: PartyUp and log folders, install from a zip file, restore the previous version, change the folder, manager update track, uninstall
 - **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
