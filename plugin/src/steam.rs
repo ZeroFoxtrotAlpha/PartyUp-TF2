@@ -125,6 +125,10 @@ pub struct Steam {
     persona_state: unsafe extern "C" fn(P, u64) -> c_int,
     game_played: unsafe extern "C" fn(P, u64, *mut FriendGameInfo) -> bool,
     invite_user: unsafe extern "C" fn(P, u64, u64) -> bool,
+    set_owner: unsafe extern "C" fn(P, u64, u64) -> bool,
+    set_type: unsafe extern "C" fn(P, u64, c_int) -> bool,
+    set_member_data: unsafe extern "C" fn(P, u64, *const c_char, *const c_char),
+    get_member_data: unsafe extern "C" fn(P, u64, u64, *const c_char) -> *const c_char,
 }
 
 /// FriendGameInfo_t
@@ -269,7 +273,35 @@ impl Steam {
                 persona_state: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendPersonaState\0"),
                 game_played: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendGamePlayed\0"),
                 invite_user: sym!(lib, b"SteamAPI_ISteamMatchmaking_InviteUserToLobby\0"),
+                set_owner: sym!(lib, b"SteamAPI_ISteamMatchmaking_SetLobbyOwner\0"),
+                set_type: sym!(lib, b"SteamAPI_ISteamMatchmaking_SetLobbyType\0"),
+                set_member_data: sym!(lib, b"SteamAPI_ISteamMatchmaking_SetLobbyMemberData\0"),
+                get_member_data: sym!(lib, b"SteamAPI_ISteamMatchmaking_GetLobbyMemberData\0"),
                 _lib: lib,
+            })
+        }
+    }
+
+    /// Steam's networking-messages API (relay), if this steam_api64.dll has it.
+    #[allow(dead_code)]
+    pub fn relay_api(&self) -> Option<crate::net::RelayApi> {
+        unsafe {
+            let lib = &self._lib;
+            let msgs_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingMessages_SteamAPI_v002\0").ok()?;
+            let utils_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingUtils_SteamAPI_v004\0").ok()?;
+            let (msgs, utils) = (msgs_fn(), utils_fn());
+            if msgs.is_null() || utils.is_null() {
+                return None;
+            }
+            Some(crate::net::RelayApi {
+                msgs,
+                utils,
+                send: *lib.get(b"SteamAPI_ISteamNetworkingMessages_SendMessageToUser\0").ok()?,
+                recv: *lib.get(b"SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel\0").ok()?,
+                accept: *lib.get(b"SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser\0").ok()?,
+                close: *lib.get(b"SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser\0").ok()?,
+                release: *lib.get(b"SteamAPI_SteamNetworkingMessage_t_Release\0").ok()?,
+                init_relay: *lib.get(b"SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess\0").ok()?,
             })
         }
     }
@@ -330,6 +362,21 @@ impl Steam {
     pub fn set_data(&self, lobby: u64, key: &str, value: &str) -> bool {
         let (k, v) = (CString::new(key).unwrap_or_default(), CString::new(value).unwrap_or_default());
         unsafe { (self.set_data)(self.mm, lobby, k.as_ptr(), v.as_ptr()) }
+    }
+    pub fn set_owner(&self, lobby: u64, user: u64) -> bool {
+        unsafe { (self.set_owner)(self.mm, lobby, user) }
+    }
+    /// ELobbyType: 0 private (invite only), 1 friends only
+    pub fn set_type(&self, lobby: u64, lobby_type: i32) -> bool {
+        unsafe { (self.set_type)(self.mm, lobby, lobby_type) }
+    }
+    pub fn set_member_data(&self, lobby: u64, key: &str, value: &str) {
+        let (k, v) = (CString::new(key).unwrap_or_default(), CString::new(value).unwrap_or_default());
+        unsafe { (self.set_member_data)(self.mm, lobby, k.as_ptr(), v.as_ptr()) }
+    }
+    pub fn member_data(&self, lobby: u64, user: u64, key: &str) -> String {
+        let k = CString::new(key).unwrap_or_default();
+        cstr(unsafe { (self.get_member_data)(self.mm, lobby, user, k.as_ptr()) })
     }
     pub fn send_chat(&self, lobby: u64, msg: &str) -> bool {
         let c = CString::new(msg).unwrap_or_default();

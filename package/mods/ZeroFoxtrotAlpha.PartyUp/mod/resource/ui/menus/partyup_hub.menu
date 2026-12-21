@@ -1,0 +1,594 @@
+resource/ui/menus/partyup_hub.menu
+{
+	menu
+	{
+		ControlName Frame
+		xpos 0
+		ypos 0
+		zpos 3
+		wide f0
+		tall f0
+		autoResize 0
+		visible 1
+		enabled 1
+		pinCorner 0
+		PaintBackgroundType 0
+		infocus_bgcolor_override "0 0 0 0"
+		outoffocus_bgcolor_override "0 0 0 0"
+
+		Vignette
+		{
+			ControlName ImagePanel
+			InheritProperties MenuVignette
+		}
+
+		Title
+		{
+			ControlName Label
+			InheritProperties MenuTitle
+			labelText "PARTY"
+		}
+
+		ImgTopBar
+		{
+			ControlName ImagePanel
+			InheritProperties MenuTopBar
+		}
+
+		// PartyUp: dark panels behind each column so the text reads over the lobby background.
+		BackTop
+		{
+			ControlName Label
+			xpos 100
+			ypos 138
+			zpos 0
+			wide 1345
+			tall 64
+			labelText ""
+			bgcolor_override "0 0 0 170"
+			visible 1
+			paintbackground 1
+		}
+		BackA
+		{
+			ControlName Label
+			xpos 100
+			ypos 212
+			zpos 0
+			wide 455
+			tall 620
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+		BackB
+		{
+			ControlName Label
+			xpos 565
+			ypos 212
+			zpos 0
+			wide 405
+			tall 620
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+		BackC
+		{
+			ControlName Label
+			xpos 980
+			ypos 212
+			zpos 0
+			wide 465
+			tall 620
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+		BackStatus
+		{
+			ControlName Label
+			xpos 100
+			ypos 842
+			zpos 0
+			wide 1345
+			tall 52
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+
+		ButtonRowAnchor
+		{
+			ControlName Label
+			labelText ""
+
+			xpos 120
+			ypos 150
+		}
+
+		BtnBoxLabel
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 260
+			labelText "Party name:"
+			pin_to_sibling ButtonRowAnchor
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_LEFT
+		}
+		TextBox
+		{
+			ControlName TextEntry
+			zpos 100
+			xpos 10
+			ypos -5
+			wide 770
+			tall 30
+			textHidden 0
+			editable 1
+			font Default_21
+			allowRightClickMenu 0
+			allowSpecialCharacters 1
+			unicode 1
+
+			pin_to_sibling BtnBoxLabel
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+		// Applies what's typed in TextBox, on the same row (ends left of the player card).
+		BtnSetName
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 250
+			xpos 10
+			ypos 5
+			labelText "Set Party Name"
+			pin_to_sibling TextBox
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+		HeaderA
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 420
+			ypos 30
+			labelText "PARTY"
+			pin_to_sibling BtnBoxLabel
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		HeaderB
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 380
+			xpos 40
+			labelText "SETTINGS"
+			pin_to_sibling HeaderA
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+		HeaderC
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 430
+			xpos 40
+			labelText "MEMBERS"
+			pin_to_sibling HeaderB
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+		BtnAction0
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 0
+			wide 420
+			ypos 10
+			pin_to_sibling HeaderA
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction1
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 1
+			wide 420
+			pin_to_sibling BtnAction0
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction2
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 2
+			wide 420
+			pin_to_sibling BtnAction1
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction3
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 3
+			wide 420
+			pin_to_sibling BtnAction2
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction4
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 4
+			wide 420
+			pin_to_sibling BtnAction3
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction5
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 5
+			wide 420
+			pin_to_sibling BtnAction4
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction6
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 6
+			wide 420
+			pin_to_sibling BtnAction5
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction7
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 7
+			wide 420
+			pin_to_sibling BtnAction6
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction8
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 8
+			wide 420
+			pin_to_sibling BtnAction7
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction9
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 9
+			wide 420
+			pin_to_sibling BtnAction8
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction10
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 10
+			wide 420
+			pin_to_sibling BtnAction9
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnAction11
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubAction
+			scriptID 11
+			wide 420
+			pin_to_sibling BtnAction10
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting0
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 0
+			wide 380
+			ypos 10
+			pin_to_sibling HeaderB
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting1
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 1
+			wide 380
+			pin_to_sibling BtnSetting0
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting2
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 2
+			wide 380
+			pin_to_sibling BtnSetting1
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting3
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 3
+			wide 380
+			pin_to_sibling BtnSetting2
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting4
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 4
+			wide 380
+			pin_to_sibling BtnSetting3
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting5
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 5
+			wide 380
+			pin_to_sibling BtnSetting4
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting6
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 6
+			wide 380
+			pin_to_sibling BtnSetting5
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting7
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 7
+			wide 380
+			pin_to_sibling BtnSetting6
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting8
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 8
+			wide 380
+			pin_to_sibling BtnSetting7
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnSetting9
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubSetting
+			scriptID 9
+			wide 380
+			pin_to_sibling BtnSetting8
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnInfo0
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubInfo
+			scriptID 0
+			wide 430
+			ypos 10
+			pin_to_sibling HeaderC
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnInfo1
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubInfo
+			scriptID 1
+			wide 430
+			pin_to_sibling BtnInfo0
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnInfo2
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubInfo
+			scriptID 2
+			wide 430
+			pin_to_sibling BtnInfo1
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnInfo3
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubInfo
+			scriptID 3
+			wide 430
+			pin_to_sibling BtnInfo2
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnInfo4
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubInfo
+			scriptID 4
+			wide 430
+			pin_to_sibling BtnInfo3
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember0
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 0
+			wide 430
+			ypos 16
+			pin_to_sibling BtnInfo4
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember1
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 1
+			wide 430
+			pin_to_sibling BtnMember0
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember2
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 2
+			wide 430
+			pin_to_sibling BtnMember1
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember3
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 3
+			wide 430
+			pin_to_sibling BtnMember2
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember4
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 4
+			wide 430
+			pin_to_sibling BtnMember3
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember5
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 5
+			wide 430
+			pin_to_sibling BtnMember4
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember6
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 6
+			wide 430
+			pin_to_sibling BtnMember5
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnMember7
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpHubMember
+			scriptID 7
+			wide 430
+			pin_to_sibling BtnMember6
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		BtnStatus
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			wide 1320
+			ypos 848
+			labelText ""
+			xpos 112
+		}
+
+		FooterButtons
+		{
+			ControlName CNestedPanel
+			InheritProperties FooterButtons
+		}
+	}
+}

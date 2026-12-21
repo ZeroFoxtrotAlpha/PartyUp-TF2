@@ -1,0 +1,71 @@
+# PartyUp Roadmap
+
+Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person project, and things move as time allows. Have an idea or want something prioritized? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+
+Each numbered section is its own release. Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
+
+## 1.6: Servers and comfort
+Menus only (no helper or server changes), reusing the follow and server-list code.
+- [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
+- [ ] **Party-size filter:** hide servers without room for your whole party *(part of the server picker)*.
+- [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
+- [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
+- [ ] **Keybinds screen:** keys for party chat, ready up, and opening the party screen, set in a menu. *(For now: bind `party` commands in the console; see `/p keys`.)*
+- [ ] **Relay ping** shown on the Party page.
+- [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
+
+## 1.7: Steam and Discord
+Mostly helper work with Steam's own APIs. The overlay comes first, since Steam's invite window needs it.
+- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
+- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
+- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
+- [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
+
+## 1.8: In-game
+Everything that happens inside a match, shipped together.
+- [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
+- [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
+- [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard.
+- [ ] **Party markers:** party members get a distinct outline or color in-match *(may need a server add-on)*.
+- [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
+- [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
+- [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
+
+## 2.0: Party voice chat
+- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
+
+## In every update
+- **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
+- **Translations:** menu text moves into a string file in 1.6; after that, each update adds its strings.
+
+## Done
+- [x] **1.5.0: Native Steam P2P Gameplay and UI Polish** *(Dec 21, 2026)*: private matches over native Steam P2P (the Steam relay: no port forwarding, IPs hidden, party members only, no passwords), loadouts that come with you, Rejoin Match for members and the leader, ready up before the leader starts, relay diagnostics, and an easier Party page and Invite Friends.
+- [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
+- [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
+- [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*
+- [x] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them. *(1.3.0 beta; lists the missing mods, doesn't install them)*
+- [x] **Recent players:** a list of people you played with recently, with a quick invite. *(1.3.0 beta; Steam friends you've partied with, marked in Invite Friends)*
+- [x] ~~**Saved groups:** save a friend group and invite them all at once.~~ *(1.3.0 beta; removed in 1.5.0-labs.3)*
+- [x] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers. *(1.2.0 beta)*
+- [x] **Ready up:** members mark themselves ready; the leader can only open the server browser or start a private match once everyone is ready. *(1.2.0 beta as a ready check; reworked in 1.5.0-labs.3)*
+- [x] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose. *(1.2.0 beta)*
+- [x] **Kick member:** the leader can remove someone from the party. *(1.2.0 beta)*
+- [x] **Party name and tag:** name your party; the tag shows in party chat and the HUD. *(1.2.0 beta)*
+- [x] **Private / open parties:** open parties let friends of members join without an invite. *(1.2.0 beta)*
+- [x] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends". *(1.2.0 beta)*
+- [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the radial wheel is still planned)
+- [x] ~~**Discord webhook:** posts "Party is on <server>, come join" to a Discord channel.~~ *(1.2.0 beta; removed in 1.5.0-labs.3)*
+- [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
+- [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*
+- [x] **Compact mode:** option to hide the party HUD and notifications while playing. *(1.2.0 beta)*
+- [x] **Do Not Disturb:** block party invites, or only accept them from favorites. *(1.2.0 beta; favorites-only added in 1.2.1 beta)*
+- [x] **Block list:** never receive party invites from certain people. *(1.2.0 beta)*
+- [x] **Mute in party chat:** mute a member's party messages just for you. *(1.2.0 beta; saved since 1.2.1 beta)*
+- [x] **Streamer mode:** hides friends' names and server names on screen. *(1.2.0 beta; party notices covered in 1.2.1 beta)*
+- [x] **Diagnostics button:** one click copies a report (versions, Steam status, recent errors) for bug reports. *(1.2.0 beta; as `/p diag`)*
+- [x] **Version mismatch warning:** warns when party members run different PartyUp versions. *(1.2.0 beta)*
+- [x] **In-game update notice:** the party screen says when a newer PartyUp is out, and links to the download. It doesn't install anything. *(1.2.0 beta)*
+- [x] Follow-the-leader fixes: no pull-back after leaving, clean leader changes, retry limit and crash cleanup (1.1.1 beta)
+- [x] Setup that shows the installed version, can change the folder and updates from GitHub (1.1.1 beta)
+- [x] In-game Invite Friends with search, and lobby party chat (1.1.0)
+- [x] Steam parties, follow the leader, `/p` party chat (1.0; password sharing removed in 1.5.0-labs.3)

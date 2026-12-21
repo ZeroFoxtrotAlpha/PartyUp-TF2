@@ -144,29 +144,10 @@ void function Lobby_UpdateInboxButtons()
 	if ( GetUIPlayer() == null || !IsPersistenceAvailable() )
 		return
 
-	bool hasNewMail = ( Inbox_HasUnreadMessages() && Inbox_GetTotalMessageCount() > 0 ) || PlayerRandomUnlock_GetTotal( GetUIPlayer() ) > 0
-	if ( hasNewMail )
-	{
-		int messageCount = Inbox_GetTotalMessageCount()
-		int lootCount = PlayerRandomUnlock_GetTotal( GetUIPlayer() )
-		int totalCount = messageCount + lootCount
-
-		string countString
-		if ( totalCount >= MAX_MAIL_COUNT )
-			countString = MAX_MAIL_COUNT + "+"
-		else
-			countString = string( totalCount )
-
-		SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#MENU_HEADER_NETWORKS_NEW_MSGS", countString ) )
-		ComboButton_SetText( file.inboxButton, Localize( "#MENU_TITLE_INBOX_NEW_MSGS", countString ) )
-	}
-	else
-	{
-		SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#MENU_HEADER_NETWORKS" ) )
-		ComboButton_SetText( file.inboxButton, Localize( "#MENU_TITLE_READ" ) )
-	}
-
-	ComboButton_SetNewMail( file.inboxButton, hasNewMail )
+	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
+	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTYUP" )
+	ComboButton_SetText( file.inboxButton, "Party" )
+	ComboButton_SetNewMail( file.inboxButton, false )
 }
 
 void function InitLobbyMenu()
@@ -360,15 +341,13 @@ void function SetupComboButtonTest( var menu )
 
 	headerIndex++
 	buttonIndex = 0
-	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "#MENU_HEADER_NETWORKS" )
+	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTYUP" )
 	file.inboxHeaderIndex = headerIndex
-	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#MENU_TITLE_INBOX" )
+	// PartyUp: Networks now drives Steam parties. The old Inbox button opens the Party page.
+	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
 	file.inboxButton = networksInbox
 	file.lobbyButtons.append( networksInbox )
-	Hud_AddEventHandler( networksInbox, UIE_CLICK, OnInboxButton_Activate )
-	// PartyUp: Networks now drives Steam parties
-	var switchButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
-	Hud_AddEventHandler( switchButton, UIE_CLICK, PartyUp_OpenPartyDialog )
+	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyDialog )
 	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Invite Friends" )
 	file.lobbyButtons.append( browseButton )
 	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_OpenInvite )
@@ -422,8 +401,22 @@ bool function MatchResultsExist()
 
 void function StartPrivateMatch( var button )
 {
+	// PartyUp: everyone in the party has to be ready first.
+	if ( PartyUp_WaitingForReady() )
+	{
+		PartyUp_ShowNotReady()
+		return
+	}
 	if ( Hud_IsLocked( button ) )
 		return
+
+	// PartyUp: when you lead a party, Private Match hosts it for the party through the Steam
+	// relay (no port forwarding) and starts the match once that's ready.
+	if ( PartyUp_LeadsPartyNotHosting() )
+	{
+		PartyUp_ChatCommand( "host" )
+		return
+	}
 
 	ClientCommand( "StartPrivateMatchSearch" )
 }
@@ -731,8 +724,11 @@ void function LobbyMenuUpdate( var menu )
 	while ( GetTopNonDialogMenu() == menu )
 	{
 		bool inPendingOpenInvite = InPendingOpenInvite()
-		Hud_SetLocked( file.findGameButton, !IsPartyLeader() || inPendingOpenInvite )
-		Hud_SetLocked( file.inviteRoomButton, IsOpenInviteVisible() || GetPartySize() > 1 || inPendingOpenInvite )
+		// PartyUp: as party leader, Server Browser and Private Match stay greyed out until
+		// every party member has readied up (clicking them says who isn't ready).
+		bool partyNotReady = PartyUp_WaitingForReady()
+		Hud_SetLocked( file.findGameButton, !IsPartyLeader() || inPendingOpenInvite || partyNotReady )
+		Hud_SetLocked( file.inviteRoomButton, IsOpenInviteVisible() || GetPartySize() > 1 || inPendingOpenInvite || partyNotReady )
 		Hud_SetLocked( file.inviteFriendsButton, inPendingOpenInvite )
 
 		bool canGenUp = false
@@ -1263,6 +1259,12 @@ void function SetUIPlayerCreditsInfo( var infoElement, int credits, int xp, int 
 
 void function OpenServerBrowser( var button )
 {
+	// PartyUp: everyone in the party has to be ready first.
+	if ( PartyUp_WaitingForReady() )
+	{
+		PartyUp_ShowNotReady()
+		return
+	}
 	if ( Hud_IsLocked( button ) )
 		return
 
