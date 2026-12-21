@@ -9,6 +9,8 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] **Host through the Steam relay:** no port forwarding, no router settings, IPs hidden, party members only *(1.5.0-labs.2, tentatively working: first successful two-player test)*
 - [x] **No passwords:** only party members get through the relay, so private matches need none *(1.5.0-labs.2)*
 - [x] **Relay diagnostics:** packet counts in Diagnostics and in the "didn't answer" message *(1.5.0-labs.1)*
+- [ ] **Keep your loadouts** in relay matches *(1.5.0-labs.3, needs testing)*
+- [ ] **Rejoin Match** button on the Party page *(1.5.0-labs.3, needs testing)*
 - [ ] **More testers:** different networks and households, 3+ player parties, full matches start to finish
 - [ ] **Leave and rejoin** a relay match mid-game, and leader hand-over while hosting
 - [ ] **Relay ping** shown on the Party page

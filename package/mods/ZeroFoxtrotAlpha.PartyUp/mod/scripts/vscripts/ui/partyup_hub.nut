@@ -170,6 +170,8 @@ void function PartyUp_HubRender()
 	}
 	else
 	{
+		if ( PartyUp_CanRejoinLeader( st ) )
+			PartyUp_HubAdd( labels, "rejoinmatch", ">> Rejoin " + ( streamer ? "the Leader's" : expect string( st.leaderName ) + "'s" ) + " Match <<" )
 		PartyUp_HubAdd( labels, "invite", "Invite Friends" )
 		if ( readyCheck )
 		{
@@ -373,6 +375,13 @@ void function PartyUp_HubActionClicked( var button )
 			break
 		case "rejoin":
 			PartyUp_HubRun( "rejoin" )
+			break
+		case "rejoinmatch":
+			// Same as /p follow: forget "you left, so you won't be pulled back" and failed tries.
+			array<string> followArgs = [ "follow" ]
+			PartyUp_ConCommand( followArgs )
+			PartyUp_HubNotice( "Rejoining the leader's match..." )
+			PartyUp_HubRender()
 			break
 		case "readycheck":
 			PartyUp_HubRun( "readycheck" )

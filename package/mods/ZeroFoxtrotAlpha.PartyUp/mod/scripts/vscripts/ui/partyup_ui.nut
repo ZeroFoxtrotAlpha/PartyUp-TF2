@@ -7,6 +7,8 @@ global function PartyUp_ConCommand
 global function PartyUp_OpenPartyDialog
 global function PartyUp_OpenInvite
 global function PartyUp_ShowPartyDialog
+global function PartyUp_Notice
+global function PartyUp_CanRejoinLeader
 
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_RETRY_COOLDOWN = 30.0
@@ -77,6 +79,25 @@ bool function PartyUp_InRemoteGame()
 	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
 }
 
+// A notice in the party chat and on the Party page (for other PartyUp scripts).
+void function PartyUp_Notice( string text )
+{
+	PU_LocalNotice( text )
+}
+
+// Member, the leader is on a server, and we're not on it (nor on our way).
+bool function PartyUp_CanRejoinLeader( table st )
+{
+	if ( !st.steam || !( "inParty" in st ) || !st.inParty || st.leader || file.joining != "" )
+		return false
+	string target = "server" in st ? expect string( st.server ) : ""
+	if ( target == "" )
+		return false
+	if ( PartyUp_LeaderUsesRelay( st ) )
+		return !PartyUp_InRemoteGame()
+	return PartyUp_CurrentServer() != target
+}
+
 bool function PartyUp_Hosting( table st )
 {
 	return "hostMode" in st && st.hostMode == "relay"
@@ -108,6 +129,7 @@ void function PartyUp_Think()
 
 		table st = PartyUp_GetStatus()
 		PartyUp_ExtrasThink( st, hadNotice )
+		PartyUp_LoadoutsThink( st )
 		PartyUp_UpdateChatLabel( st )
 		if ( !st.steam )
 		{
@@ -412,7 +434,8 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
 			return
 		}
-		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
+		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadouts come with you." )
+		PartyUp_LoadoutsRelayJoined()
 		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
 		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
 		float until = Time() + 30.0

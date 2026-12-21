@@ -134,6 +134,10 @@
 			}
 		},
 		{
+			"Path": "ui/partyup_loadouts.nut",
+			"RunOn": "UI"
+		},
+		{
 			"Path": "ui/partyup_ui.nut",
 			"RunOn": "UI",
 			"UICallback": {

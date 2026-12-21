@@ -180,7 +180,8 @@ bind F8 "party menu"
 The party leader presses **Private Match** in the lobby, or **Host Private Match** on the Party page (or types `/p host`). PartyUp hosts the match **through the Steam relay**: the game runs over Steam's network, so nobody needs port forwarding or router settings, and nobody sees anyone's IP. Party members are pulled into the match automatically.
 
 - **Party members only.** Only people in your Steam party get through the relay, so there's no password, and the match isn't listed in the server browser.
-- **Loadouts reset for relay matches**, because members connect through the relay instead of Northstar's sign-in.
+- **Your loadouts come with you.** PartyUp remembers your loadouts from your own lobby and sends them to the host's server when you join (and after every map change). Open your own lobby once before joining so it has seen them.
+- **Left the match?** The Party page shows **>> Rejoin <leader>'s Match <<** (same as `/p follow`).
 - **Stop Hosting** (or `/p host stop`) turns the relay off and puts your server settings back.
 - In the private match lobby the chat box is the match's chat; party chat is `/p <message>`.
 

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0-labs.3 (Labs playtest: private matches)
+- **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
+- **Rejoin the leader's match.** When you're in a party and not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Same as `/p follow`.
+
 ## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)
 **Private matches through the Steam relay now work** (first successful test, Dec 21 2026).
 - **Steam relay only.** Hosting no longer tries UPnP or a direct connection: every private match goes through the Steam relay. No port forwarding, no router settings, nobody sees anyone's IP. **Host Through Steam Relay Only** is gone; there's one **Host Private Match** button (`/p host`).
