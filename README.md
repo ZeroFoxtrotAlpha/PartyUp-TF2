@@ -8,7 +8,8 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `manager-testing`, for unstable or experimental PartyUp Manager builds.** There are no testing builds right now, so this branch matches `main`. The current manager is on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable).
+> **You're on `manager-testing`, for unstable or experimental PartyUp Manager builds.** There are no testing builds right now. The current manager is on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable).
+
 
 ## Screenshots
 
