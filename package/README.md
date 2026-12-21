@@ -49,14 +49,15 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p lead <name>` | Hand leadership to another member (leader only) |
 | `/p kick <name>` | Remove someone from the party (leader only) |
 | `/p name <name>` | Name your party (leader only) |
-| `/p mute <name>` / `/p unmute <name>` | Hide a member's party chat (until restart) |
+| `/p mute <name>` / `/p unmute <name>` | Hide someone's party chat (saved) |
 | `/p block <name>` / `/p unblock <name>` | No invites or party chat from someone (saved) |
-| `/p dnd on/off` | Do Not Disturb: ignore party invites |
+| `/p fav <name>` / `/p unfav <name>` | Mark favorites (saved) |
+| `/p dnd on/off/favorites` | Do Not Disturb: ignore all party invites, or allow only favorites |
 | `/p private on/off` | Make your party invite-only |
 | `/p delay <0-30>` | Seconds of warning before following the leader out of a match |
 | `/p sounds on/off` | Sounds for party chat and notices |
 | `/p compact on/off` | Keep party notices out of chat |
-| `/p streamer on/off` | Hide friends' names on screen |
+| `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
 | `/p diag` | Diagnostics for bug reports |
@@ -85,7 +86,7 @@ Every `/p` command also works in the console as `party <command>`, for example `
 PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
 
 - **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.2.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
+- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.2.1/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
 
 You can keep launching the game from FlightCore after installing either way.
 

@@ -6,7 +6,8 @@
 //! Game -> helper (one command per line, fields separated by tabs):
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
 //!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
-//!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE)
+//!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
+//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   FRIENDS\t<json>

@@ -13,7 +13,7 @@ global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 
-const string PARTYUP_VERSION = "1.2.0"
+const string PARTYUP_VERSION = "1.2.1"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 const float WEBHOOK_MIN_GAP = 60.0
@@ -39,7 +39,7 @@ array<string> function PartyUp_HelpLines()
 	return [
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow | /p link",
 		"/p ready | /p readycheck | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
-		"/p mute|unmute <name> | /p block|unblock <name> | /p dnd on|off | /p private on|off",
+		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -115,6 +115,8 @@ bool function PartyUp_RunCommand( string text )
 		case "unmute":
 		case "block":
 		case "unblock":
+		case "fav":
+		case "unfav":
 			if ( arg == "" )
 				PartyUp_Reply( "Usage: /p " + cmd + " <name>" )
 			else
@@ -122,8 +124,25 @@ bool function PartyUp_RunCommand( string text )
 			return true
 
 		case "dnd":
-			PartyUp_Toggle( "party_dnd", onOff, "Do Not Disturb (party invites are ignored)" )
+		{
+			int mode
+			if ( onOff == "on" || onOff == "1" )
+				mode = 1
+			else if ( onOff == "off" || onOff == "0" )
+				mode = 0
+			else if ( onOff == "favorites" || onOff == "fav" || onOff == "favs" || onOff == "2" )
+				mode = 2
+			else
+				mode = GetConVarInt( "party_dnd" ) == 0 ? 1 : 0
+			SetConVarInt( "party_dnd", mode )
+			if ( mode == 1 )
+				PartyUp_Reply( "Do Not Disturb: ON (all party invites are ignored)." )
+			else if ( mode == 2 )
+				PartyUp_Reply( "Do Not Disturb: FAVORITES ONLY (only favorites can invite you). Add favorites with /p fav <name>." )
+			else
+				PartyUp_Reply( "Do Not Disturb: OFF." )
 			return true
+		}
 
 		case "private":
 			PartyUp_Toggle( "party_private", onOff, "Private party (invite only)" )
@@ -275,7 +294,9 @@ void function PartyUp_Diagnostics()
 		{
 			lines.append( "Party: none" + ( st.invite != "" ? " (invite from " + st.invite + ")" : "" ) )
 		}
-		lines.append( "Private: " + st.private + ", Do Not Disturb: " + st.dnd + ", blocked: " + ( st.blocked == "" ? "nobody" : st.blocked ) )
+		string dndText = st.dnd == "1" ? "on" : ( st.dnd == "2" ? "favorites only" : "off" )
+		lines.append( "Private: " + st.private + ", Do Not Disturb: " + dndText + ", streamer: " + st.streamer )
+		lines.append( "Blocked: " + PartyUp_CountIds( expect string( st.blocked ) ) + ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
 	}
 	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
 	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) + ", webhook " + ( GetConVarString( "party_webhook" ) != "" ) )
@@ -303,20 +324,30 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 		return
 
 	// Keep the helper's settings in step with the saved ones.
-	if ( st.dnd != GetConVarBool( "party_dnd" ) )
-		PUC_Command( "DND", GetConVarBool( "party_dnd" ) ? "1" : "0" )
+	string dnd = GetConVarInt( "party_dnd" ) <= 0 ? "0" : ( GetConVarInt( "party_dnd" ) == 1 ? "1" : "2" )
+	if ( st.dnd != dnd )
+		PUC_Command( "DND", dnd )
 	if ( st.private != GetConVarBool( "party_private" ) )
 		PUC_Command( "PRIVATE", GetConVarBool( "party_private" ) ? "1" : "0" )
+	if ( st.streamer != GetConVarBool( "party_streamer" ) )
+		PUC_Command( "STREAMER", GetConVarBool( "party_streamer" ) ? "1" : "0" )
 
-	// Blocked people: send the saved list once, then save changes made with /p block.
+	// Saved lists of Steam IDs: send them once, then save changes made with /p block, mute and fav.
 	if ( file.blockSyncAt < 0.0 )
 	{
 		PUC_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
+		PUC_Command( "MUTELIST", GetConVarString( "party_muted" ) )
+		PUC_Command( "FAVLIST", GetConVarString( "party_favorites" ) )
 		file.blockSyncAt = Time()
 	}
-	else if ( Time() - file.blockSyncAt > 3.0 && st.blocked != GetConVarString( "party_blocked" ) )
+	else if ( Time() - file.blockSyncAt > 3.0 )
 	{
-		SetConVarString( "party_blocked", expect string( st.blocked ) )
+		if ( st.blocked != GetConVarString( "party_blocked" ) )
+			SetConVarString( "party_blocked", expect string( st.blocked ) )
+		if ( st.muted != GetConVarString( "party_muted" ) )
+			SetConVarString( "party_muted", expect string( st.muted ) )
+		if ( st.favorites != GetConVarString( "party_favorites" ) )
+			SetConVarString( "party_favorites", expect string( st.favorites ) )
 	}
 
 	// Sound cues
@@ -420,6 +451,11 @@ void function PartyUp_PostWebhook( string server, string partyName, string leade
 }
 
 // ---------------------------------------------------------------- helpers
+
+int function PartyUp_CountIds( string csv )
+{
+	return strip( csv ) == "" ? 0 : split( csv, "," ).len()
+}
 
 // Whole number from text, or `fallback` if it isn't one (tointeger() errors on bad input).
 int function PartyUp_ParseInt( string text, int fallback )

@@ -25,7 +25,10 @@ pub struct Party {
     pub chat_count: u64,            // party chat messages received, for sound cues
     muted: HashSet<u64>,
     blocked: HashSet<u64>,
-    dnd: bool,
+    favorites: HashSet<u64>,
+    /// Do Not Disturb: 0 off, 1 ignore all invites, 2 only favorites can invite
+    dnd: u8,
+    streamer: bool,
     private: bool,
     ready_check: bool,
     ready: HashSet<u64>,
@@ -82,7 +85,7 @@ fn refresh_members(s: &Steam, p: &mut Party) {
     check_versions(s, p);
     let owner = s.owner(p.lobby);
     if p.owner != 0 && owner != p.owner && owner != 0 {
-        let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", s.name_of(owner)) };
+        let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", who(s, p, owner, true)) };
         p.notice(&format!("{who} now the party leader."));
         if owner == s.me() {
             // Clear the old leader's server so nobody chases it; our game posts ours next.
@@ -108,7 +111,7 @@ fn check_versions(s: &Steam, p: &mut Party) {
             p.version_warned.insert(m);
             p.notice(&format!(
                 "{} is on PartyUp {theirs} and you're on {VERSION}. Use the same version so following works the same for everyone.",
-                s.name_of(m)
+                who(s, p, m, true)
             ));
         }
     }
@@ -137,6 +140,15 @@ fn find_person(s: &Steam, p: &Party, name: &str) -> Option<u64> {
     })
 }
 
+/// Someone's name for a notice; hidden in streamer mode (notices show on screen).
+fn who(s: &Steam, p: &Party, id: u64, start_of_sentence: bool) -> String {
+    if p.streamer && id != s.me() {
+        if start_of_sentence { "Someone".into() } else { "someone".into() }
+    } else {
+        s.name_of(id)
+    }
+}
+
 fn is_leader(s: &Steam, p: &Party) -> bool {
     p.lobby != 0 && p.owner == s.me()
 }
@@ -159,7 +171,7 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
             if from == s.me() {
                 p.notice(&format!("Ready check started (1/{}). Members type /p ready.", p.members.len()));
             } else {
-                p.notice(&format!("{} started a ready check. Type /p ready when you're ready.", s.name_of(from)));
+                p.notice(&format!("{} started a ready check. Type /p ready when you're ready.", who(s, p, from, true)));
             }
         }
         "READY" => {
@@ -172,16 +184,16 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
                 p.ready_check = false;
                 p.notice(&format!("Everyone is ready! ({have}/{need})"));
             } else if from != s.me() || !is_leader(s, p) {
-                p.notice(&format!("{} is ready ({have}/{need}).", s.name_of(from)));
+                p.notice(&format!("{} is ready ({have}/{need}).", who(s, p, from, true)));
             }
         }
         "KICK" if from_leader => {
             let target: u64 = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
             if target == s.me() {
                 leave(s, p);
-                p.notice(&format!("{} removed you from the party.", s.name_of(from)));
+                p.notice(&format!("{} removed you from the party.", who(s, p, from, true)));
             } else if target != 0 {
-                p.notice(&format!("{} was removed from the party.", s.name_of(target)));
+                p.notice(&format!("{} was removed from the party.", who(s, p, target, true)));
             }
         }
         _ => {}
@@ -225,7 +237,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             if p.owner == s.me() {
                 p.notice("Party created. Use Invite Friends to add people.");
             } else {
-                p.notice(&format!("Joined {}'s party.", s.name_of(p.owner)));
+                p.notice(&if p.streamer { "Joined the party.".to_string() } else { format!("Joined {}'s party.", s.name_of(p.owner)) });
             }
             if p.open_invite_after_create {
                 p.open_invite_after_create = false;
@@ -240,7 +252,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             if u.lobby != p.lobby {
                 return;
             }
-            let name = s.name_of(u.changed);
+            let name = who(s, p, u.changed, true);
             if u.state & 0x1 != 0 {
                 p.notice(&format!("{name} joined the party."));
             } else if u.state & 0x1E != 0 {
@@ -290,13 +302,13 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 if p.blocked.contains(&i.user) {
                     return;
                 }
-                if p.dnd {
+                if p.dnd == 1 || (p.dnd == 2 && !p.favorites.contains(&i.user)) {
                     log::info!("Ignored a party invite from {} (Do Not Disturb)", s.name_of(i.user));
                     return;
                 }
                 if i.lobby != p.lobby {
                     p.invite = Some((i.lobby, i.user));
-                    p.notice(&format!("{} invited you to a party. Open Networks > Party, or type /p accept.", s.name_of(i.user)));
+                    p.notice(&format!("{} invited you to a party. Open Networks > Party, or type /p accept.", who(s, p, i.user, true)));
                 }
             }
         }
@@ -366,7 +378,7 @@ pub fn invite_user(s: &Steam, p: &mut Party, user: u64) {
 }
 
 fn send_invite(s: &Steam, p: &mut Party, lobby: u64, user: u64) {
-    let name = s.name_of(user);
+    let name = who(s, p, user, false);
     if s.invite_user(lobby, user) {
         p.notice(&format!("Invite sent to {name}."));
     } else {
@@ -466,32 +478,50 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             s.set_data(p.lobby, "name", &name);
             p.notice(&if name.is_empty() { "Party name cleared.".to_string() } else { format!("Party is now called \"{name}\".") });
         }
-        "MUTE" | "UNMUTE" => match find_member(s, p, arg) {
+        "MUTE" | "UNMUTE" => match find_member(s, p, arg).or_else(|| find_person(s, p, arg)) {
             Some(id) if name == "MUTE" => {
                 p.muted.insert(id);
-                p.notice(&format!("Muted {} in party chat (until you restart).", s.name_of(id)));
+                let n = who(s, p, id, false);
+                p.notice(&format!("Muted {n} in party chat."));
             }
             Some(id) => {
                 p.muted.remove(&id);
-                p.notice(&format!("Unmuted {}.", s.name_of(id)));
+                let n = who(s, p, id, false);
+                p.notice(&format!("Unmuted {n}."));
             }
-            None => p.notice(&format!("No party member called \"{arg}\".")),
+            None => p.notice(&format!("No party member or friend called \"{arg}\".")),
         },
         "BLOCK" | "UNBLOCK" => match find_person(s, p, arg) {
             Some(id) if name == "BLOCK" => {
                 p.blocked.insert(id);
-                p.notice(&format!("Blocked {}: no invites or party chat from them.", s.name_of(id)));
+                let n = who(s, p, id, false);
+                p.notice(&format!("Blocked {n}: no invites or party chat from them."));
             }
             Some(id) => {
                 p.blocked.remove(&id);
-                p.notice(&format!("Unblocked {}.", s.name_of(id)));
+                let n = who(s, p, id, false);
+                p.notice(&format!("Unblocked {n}."));
             }
             None => p.notice(&format!("Couldn't find \"{arg}\" in your party or friends list.")),
         },
-        "BLOCKLIST" => {
-            p.blocked = arg.split(',').filter_map(|v| v.trim().parse().ok()).collect();
-        }
-        "DND" => p.dnd = arg == "1",
+        "FAV" | "UNFAV" => match find_person(s, p, arg) {
+            Some(id) if name == "FAV" => {
+                p.favorites.insert(id);
+                let n = who(s, p, id, true);
+                p.notice(&format!("{n} is now a favorite. With /p dnd favorites, only favorites can invite you."));
+            }
+            Some(id) => {
+                p.favorites.remove(&id);
+                let n = who(s, p, id, true);
+                p.notice(&format!("{n} is no longer a favorite."));
+            }
+            None => p.notice(&format!("Couldn't find \"{arg}\" in your party or friends list.")),
+        },
+        "BLOCKLIST" => p.blocked = parse_ids(arg),
+        "MUTELIST" => p.muted = parse_ids(arg),
+        "FAVLIST" => p.favorites = parse_ids(arg),
+        "DND" => p.dnd = arg.parse().unwrap_or(0).min(2),
+        "STREAMER" => p.streamer = arg == "1",
         "PRIVATE" => {
             p.private = arg == "1";
             if is_leader(s, p) {
@@ -502,9 +532,13 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
     }
 }
 
-/// Comma-separated blocked Steam IDs, so the game can save them.
-pub fn blocked_csv(p: &Party) -> String {
-    let mut ids: Vec<String> = p.blocked.iter().map(|id| id.to_string()).collect();
+fn parse_ids(csv: &str) -> HashSet<u64> {
+    csv.split(',').filter_map(|v| v.trim().parse().ok()).collect()
+}
+
+/// Comma-separated Steam IDs, so the game can save the list.
+fn ids_csv(set: &HashSet<u64>) -> String {
+    let mut ids: Vec<String> = set.iter().map(|id| id.to_string()).collect();
     ids.sort();
     ids.join(",")
 }
@@ -528,7 +562,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let party_name = if p.lobby != 0 { s.data(p.lobby, "name") } else { String::new() };
     let link = if p.lobby != 0 { format!("steam://joinlobby/{TITANFALL_APPID}/{}/{}", p.lobby, p.owner) } else { String::new() };
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"link\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"link\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -542,9 +576,12 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&link),
         json_str(VERSION),
         p.private,
-        p.dnd,
+        json_str(&p.dnd.to_string()),
+        p.streamer,
         p.ready_check,
         p.chat_count,
-        json_str(&blocked_csv(p))
+        json_str(&ids_csv(&p.blocked)),
+        json_str(&ids_csv(&p.muted)),
+        json_str(&ids_csv(&p.favorites))
     )
 }

@@ -118,14 +118,15 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p lead <name>` | Hand leadership to another member (leader only) |
 | `/p kick <name>` | Remove someone from the party (leader only) |
 | `/p name <name>` | Name your party (leader only) |
-| `/p mute <name>` / `/p unmute <name>` | Hide a member's party chat (until restart) |
+| `/p mute <name>` / `/p unmute <name>` | Hide someone's party chat (saved) |
 | `/p block <name>` / `/p unblock <name>` | No invites or party chat from someone (saved) |
-| `/p dnd on/off` | Do Not Disturb: ignore party invites |
+| `/p fav <name>` / `/p unfav <name>` | Mark favorites (saved) |
+| `/p dnd on/off/favorites` | Do Not Disturb: ignore all party invites, or allow only favorites |
 | `/p private on/off` | Make your party invite-only |
 | `/p delay <0-30>` | Seconds of warning before following the leader out of a match |
 | `/p sounds on/off` | Sounds for party chat and notices |
 | `/p compact on/off` | Keep party notices out of chat |
-| `/p streamer on/off` | Hide friends' names on screen |
+| `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
 | `/p diag` | Diagnostics for bug reports |

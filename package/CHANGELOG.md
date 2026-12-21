@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.1 (beta)
+- **Mutes are saved** between game restarts, like blocks.
+- **Favorites:** `/p fav <name>` / `/p unfav <name>`, saved.
+- **Do Not Disturb, favorites only:** `/p dnd favorites` lets only your favorites invite you (`/p dnd on` still blocks all invites).
+- **Streamer mode covers party notices too:** "X joined the party", invites, ready checks and so on say "someone" instead of names.
+- You can now mute friends who aren't in your party yet.
+
 ## 1.2.0 (beta)
 Party tools:
 - **Ready check:** the leader starts one (`/p readycheck`, or the Party screen); members answer with `/p ready`.

@@ -11,7 +11,6 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 
 ## Party basics
 - [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
-- [ ] **Party password:** *(skipped for now: Steam lobbies can't enforce a password, so it would only be cosmetic)* optional code to join a party from a link.
 - [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
 
 ## Following and servers
@@ -79,10 +78,10 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
 - [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*
 - [x] **Compact mode:** option to hide the party HUD and notifications while playing. *(1.2.0 beta)*
-- [x] **Do Not Disturb:** block party invites, or only accept them from favorites. *(1.2.0 beta; favorites-only isn't done yet)*
+- [x] **Do Not Disturb:** block party invites, or only accept them from favorites. *(1.2.0 beta; favorites-only added in 1.2.1 beta)*
 - [x] **Block list:** never receive party invites from certain people. *(1.2.0 beta)*
-- [x] **Mute in party chat:** mute a member's party messages just for you. *(1.2.0 beta; session only)*
-- [x] **Streamer mode:** hides friends' names and server names on screen. *(1.2.0 beta; Steam's own notices can still show names)*
+- [x] **Mute in party chat:** mute a member's party messages just for you. *(1.2.0 beta; saved since 1.2.1 beta)*
+- [x] **Streamer mode:** hides friends' names and server names on screen. *(1.2.0 beta; party notices covered in 1.2.1 beta)*
 - [x] **Diagnostics button:** one click copies a report (versions, Steam status, recent errors) for bug reports. *(1.2.0 beta; as `/p diag`)*
 - [x] **Version mismatch warning:** warns when party members run different PartyUp versions. *(1.2.0 beta)*
 - [x] **In-game update notice:** the party screen says when a newer PartyUp is out, and links to the download. It doesn't install anything. *(1.2.0 beta)*

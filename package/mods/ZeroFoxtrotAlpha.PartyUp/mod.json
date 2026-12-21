@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.2.0",
+	"Version": "1.2.1",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -42,7 +42,7 @@
 		{
 			"Name": "party_dnd",
 			"DefaultValue": "0",
-			"HelpString": "Do Not Disturb: ignore party invites",
+			"HelpString": "Do Not Disturb: 0 off, 1 ignore all party invites, 2 only favorites can invite",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
@@ -79,6 +79,18 @@
 			"Name": "party_blocked",
 			"DefaultValue": "",
 			"HelpString": "Internal: Steam IDs you blocked with /p block",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_muted",
+			"DefaultValue": "",
+			"HelpString": "Internal: Steam IDs you muted with /p mute",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_favorites",
+			"DefaultValue": "",
+			"HelpString": "Internal: Steam IDs you added with /p fav",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		}
 	],
