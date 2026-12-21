@@ -4,6 +4,8 @@ Steam parties for Northstar. Invite your Steam friends from inside the game, and
 
 Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
+![Party page](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/party-screen.png)
+
 ![Invite Friends screen](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/invite-friends.png)
 
 ![Lobby party chat](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/party-chat.png)
