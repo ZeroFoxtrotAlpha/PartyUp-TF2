@@ -236,7 +236,7 @@ pub struct Release {
     /// lets older managers update themselves.
     pub manager_url: String,
     pub manager_version: String,
-    /// A PartyUp Manager release (tag "manager-v2.1.0" or "manager-v2.1.0-testing.1"), not a mod release.
+    /// A PartyUp Manager release (tag "manager-2.1.0" or "manager-2.1.0-testing.1"), not a mod release.
     pub is_manager: bool,
 }
 
@@ -325,7 +325,7 @@ impl Channels {
         options.into_iter().filter(|r| version_cmp(&r.label, have).is_gt()).max_by(|a, b| version_cmp(&a.label, &b.label)).cloned()
     }
 
-    /// A newer PartyUp Manager than this one. Manager releases are tagged "manager-v<version>":
+    /// A newer PartyUp Manager than this one. Manager releases are tagged "manager-<version>":
     /// plain versions are the stable track, "-testing.N" the testing track. Testing users also
     /// get a newer stable manager.
     pub fn manager_update(releases: &[Release], track: &str) -> Option<Release> {
@@ -376,7 +376,7 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             continue;
         }
         let raw_tag = r["tag_name"].as_str().unwrap_or("");
-        // Manager releases: "manager-v2.1.0" / "manager-v2.1.0-testing.1" with a PartyUp-Manager-*.exe.
+        // Manager releases: "manager-2.1.0" / "manager-2.1.0-testing.1" with a PartyUp-Manager-*.exe.
         if let Some(mv) = raw_tag.to_ascii_lowercase().strip_prefix("manager-") {
             let version = mv.trim_start_matches('v').to_string();
             let exe = r["assets"].as_array().and_then(|assets| {

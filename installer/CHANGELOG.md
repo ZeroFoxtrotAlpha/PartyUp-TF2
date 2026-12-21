@@ -1,6 +1,6 @@
 # PartyUp Manager changelog
 
-The PartyUp Manager has its own versions and releases (tags `manager-v<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
+The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
 ## 0.1.0
 
