@@ -10,7 +10,8 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] **No passwords:** only party members get through the relay, so private matches need none *(1.5.0-labs.2)*
 - [x] **Relay diagnostics:** packet counts in Diagnostics and in the "didn't answer" message *(1.5.0-labs.1)*
 - [ ] **Keep your loadouts** in relay matches *(1.5.0-labs.3, needs testing)*
-- [ ] **Rejoin Match** button on the Party page *(1.5.0-labs.3, needs testing)*
+- [ ] **Rejoin Match** on the Party page and `/p back`: members rejoin the leader; the leader rejoins the last match and the party follows *(1.5.0-labs.3, needs testing)*
+- [ ] **Ready up gates the leader:** Server Browser and Private Match stay greyed out until everyone is ready *(1.5.0-labs.3, needs testing)*
 - [ ] **More testers:** different networks and households, 3+ player parties, full matches start to finish
 - [ ] **Leave and rejoin** a relay match mid-game, and leader hand-over while hosting
 - [ ] **Relay ping** shown on the Party page
@@ -49,7 +50,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [ ] **Discord Rich Presence:** shows party size and server in Discord, with an "Ask to join" button.
 
 ## Comfort and accessibility
-- [ ] **Keybinds:** keys for party chat, the ready check, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
+- [ ] **Keybinds:** keys for party chat, ready up, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
 - [ ] **Full controller support** in the invite and party screens. *(On hold: needs testing with a controller.)*
 - [ ] **Translations:** party screens in other languages.
 
