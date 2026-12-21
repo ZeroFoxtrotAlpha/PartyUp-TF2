@@ -146,6 +146,8 @@ party create | invite | accept | leave | follow 0/1 | sharepass <password> | say
 Planned work, roughly in order. Nothing here is promised; it's a one-person project.
 
 - [ ] **Better private matches with Steam lobbies:** set up private matches through your Steam party instead of passwords and server names. The leader picks the mode and map, and the party joins together.
+- [ ] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place.
+- [ ] **Team sync:** put party members on the same team where possible. This needs the server's help, so it would likely be an optional server-side add-on that party-aware servers can run.
 - [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
 - [ ] **Steam's own invite window:** open Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
