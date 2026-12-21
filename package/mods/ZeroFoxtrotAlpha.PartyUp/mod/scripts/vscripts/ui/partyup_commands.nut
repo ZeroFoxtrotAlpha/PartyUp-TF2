@@ -30,6 +30,10 @@ struct
 	string updateAvailable = ""
 	string lastWebhookServer = ""
 	float lastWebhookAt = -999.0
+	// Hosting a private match: waiting for the helper's UPnP check / relay to start it.
+	bool hostPending = false
+	float hostPendingSince = 0.0
+	string lastHostMode = ""
 } file
 
 array<string> function PartyUp_QuickChat()
@@ -44,6 +48,7 @@ array<string> function PartyUp_HelpLines()
 		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
+		"/p host (private match: tries UPnP, falls back to the Steam relay) | /p host relay | /p host stop",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -242,6 +247,21 @@ bool function PartyUp_RunCommand( string text )
 			return true
 		}
 
+		case "host":
+			if ( onOff == "stop" || onOff == "off" )
+			{
+				PartyUp_Send( "HOSTSTOP", "" )
+				return true
+			}
+			file.hostPending = true
+			file.hostPendingSince = Time()
+			PartyUp_Send( "HOST", onOff == "relay" || onOff == "upnp" ? onOff : "auto" )
+			return true
+
+		case "unhost":
+			PartyUp_Send( "HOSTSTOP", "" )
+			return true
+
 		case "rejoin":
 			PartyUp_Send( "REJOIN", "" )
 			return true
@@ -360,6 +380,51 @@ array<string> function PartyUp_DiagLines()
 	return lines
 }
 
+// ---------------------------------------------------------------- hosting a private match
+
+// The helper does the network part (UPnP self-check, then the Steam relay). Here we set up the
+// listen server to match and open the private match once the network side is ready.
+void function PartyUp_HostThink( table st )
+{
+	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
+	if ( mode != file.lastHostMode )
+	{
+		if ( mode == "relay" )
+		{
+			// Members connect straight to us through the relay, so skip master-server sign-in
+			// and keep the match out of the public server list.
+			ClientCommand( "ns_auth_allow_insecure 1" )
+			ClientCommand( "ns_report_server_to_masterserver 0" )
+		}
+		else if ( file.lastHostMode == "relay" )
+		{
+			ClientCommand( "ns_auth_allow_insecure 0" )
+			ClientCommand( "ns_report_server_to_masterserver 1" )
+		}
+		file.lastHostMode = mode
+	}
+
+	if ( !file.hostPending )
+		return
+	if ( mode == "upnp" || mode == "relay" )
+	{
+		file.hostPending = false
+		if ( IsConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
+		{
+			PUC_LocalNotice( "Starting your private match. Party members will follow you in." )
+			ClientCommand( "StartPrivateMatchSearch" )
+		}
+		else
+		{
+			PUC_LocalNotice( "Hosting is ready. Open Private Match from the lobby to start." )
+		}
+	}
+	else if ( mode == "" && Time() - file.hostPendingSince > 2.0 )
+	{
+		file.hostPending = false // the helper said why
+	}
+}
+
 // ---------------------------------------------------------------- every think tick (called by partyup_ui.nut)
 
 void function PartyUp_ExtrasThink( table st, bool hadNotice )
@@ -369,6 +434,8 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 
 	if ( !st.steam )
 		return
+
+	PartyUp_HostThink( st )
 
 	// Keep the helper's settings in step with the saved ones.
 	string dnd = GetConVarInt( "party_dnd" ) <= 0 ? "0" : ( GetConVarInt( "party_dnd" ) == 1 ? "1" : "2" )

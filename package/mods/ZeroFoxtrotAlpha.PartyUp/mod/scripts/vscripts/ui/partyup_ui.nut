@@ -61,10 +61,24 @@ table function PartyUp_GetStatus()
 
 string function PartyUp_CurrentServer()
 {
-	// The lobby is the player's own local server, which friends can't join.
-	if ( !IsConnected() || IsLobby() )
+	// The main lobby is the player's own local server, which friends can't join.
+	// A private match lobby (ours or someone else's) is a real server.
+	if ( !IsConnected() )
+		return ""
+	if ( IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
 		return ""
 	return GetConVarString( "ns_server_name" )
+}
+
+// In someone's game (a private match lobby or a match), not our own main lobby.
+bool function PartyUp_InRemoteGame()
+{
+	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
+}
+
+bool function PartyUp_LeaderUsesRelay( table st )
+{
+	return "hostKind" in st && st.hostKind == "relay"
 }
 
 // ---------------------------------------------------------------- think loop
@@ -158,6 +172,9 @@ void function PartyUp_MemberThink( table st )
 {
 	string current = PartyUp_CurrentServer()
 	string target = expect string( st.server )
+	// Through the Steam relay the only game we can be in is the leader's.
+	if ( PartyUp_LeaderUsesRelay( st ) && target != "" && PartyUp_InRemoteGame() )
+		current = target
 	string leaderName = expect string( st.leaderName )
 
 	// "/p follow" or "party follow 1": forget pauses and failed tries.
@@ -226,6 +243,28 @@ void function PartyUp_ResolveServerId( string serverName )
 		file.idServer = serverName
 	} )
 	file.resolvedId = ""
+
+	// The leader hosts through the Steam relay: connect through our end of the tunnel.
+	table relaySt = PartyUp_GetStatus()
+	if ( PartyUp_LeaderUsesRelay( relaySt ) )
+	{
+		if ( !( "tunnelPort" in relaySt ) || relaySt.tunnelPort == 0 )
+		{
+			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
+			return
+		}
+		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
+		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
+		float until = Time() + 30.0
+		while ( Time() < until )
+		{
+			wait 1.0
+			if ( PartyUp_InRemoteGame() )
+				return
+		}
+		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" )
+		return
+	}
 
 	NSRequestServerList()
 	float timeout = Time() + 15.0

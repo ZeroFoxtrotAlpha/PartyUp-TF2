@@ -8,13 +8,15 @@
 //!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
 //!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
 //!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN, UNREADY, READYEND,
-//!    GROUPSAVE, GROUPINVITE, GROUPDELETE, GROUPLIST)
+//!    GROUPSAVE, GROUPINVITE, GROUPDELETE, GROUPLIST, HOST auto|upnp|relay, HOSTSTOP)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   FRIENDS\t<json>
 //! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
 #![windows_subsystem = "windows"]
 
+#[path = "../net.rs"]
+mod net;
 #[path = "../party.rs"]
 mod party;
 #[path = "../steam.rs"]
@@ -148,6 +150,8 @@ fn main() {
                 }
             }
         }
+
+        party::tick(&steam, &mut p);
 
         while let Some(n) = p.notices.pop_front() {
             out.send("NOTICE", &n);

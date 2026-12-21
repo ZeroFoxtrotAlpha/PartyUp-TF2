@@ -282,6 +282,30 @@ impl Steam {
         }
     }
 
+    /// Steam's networking-messages API (relay), if this steam_api64.dll has it.
+    #[allow(dead_code)]
+    pub fn relay_api(&self) -> Option<crate::net::RelayApi> {
+        unsafe {
+            let lib = &self._lib;
+            let msgs_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingMessages_SteamAPI_v002\0").ok()?;
+            let utils_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingUtils_SteamAPI_v004\0").ok()?;
+            let (msgs, utils) = (msgs_fn(), utils_fn());
+            if msgs.is_null() || utils.is_null() {
+                return None;
+            }
+            Some(crate::net::RelayApi {
+                msgs,
+                utils,
+                send: *lib.get(b"SteamAPI_ISteamNetworkingMessages_SendMessageToUser\0").ok()?,
+                recv: *lib.get(b"SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel\0").ok()?,
+                accept: *lib.get(b"SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser\0").ok()?,
+                close: *lib.get(b"SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser\0").ok()?,
+                release: *lib.get(b"SteamAPI_SteamNetworkingMessage_t_Release\0").ok()?,
+                init_relay: *lib.get(b"SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess\0").ok()?,
+            })
+        }
+    }
+
     /// Pumps Steam and hands each callback (id, payload) to `f`.
     pub fn dispatch(&self, mut f: impl FnMut(&Steam, c_int, &[u8])) {
         unsafe {

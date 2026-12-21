@@ -171,6 +171,16 @@ void function PartyUp_HubRender()
 		{
 			PartyUp_HubAdd( labels, "readycheck", "Start Ready Check" )
 		}
+		if ( leader )
+		{
+			string hostMode = "hostMode" in st ? expect string( st.hostMode ) : ""
+			if ( hostMode == "" )
+				PartyUp_HubAdd( labels, "host", "Host Private Match (no port forwarding)" )
+			else if ( hostMode == "checking" )
+				PartyUp_HubAdd( labels, "none", "Checking UPnP..." )
+			else
+				PartyUp_HubAdd( labels, "hoststop", "Stop Hosting" )
+		}
 		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		if ( leader )
 			PartyUp_HubAdd( labels, "name", "Set Party Name (from box)" )
@@ -218,6 +228,9 @@ void function PartyUp_HubRender()
 		string server = expect string( st.server )
 		string exact = ( "serverId" in st && st.serverId != "" ) ? " (exact)" : ""
 		info.append( "Leader is on: " + ( server == "" ? "menus / lobby" : server + exact ) )
+		string hostLine = PartyUp_HubHostLine( st, leader )
+		if ( hostLine != "" )
+			info.append( hostLine )
 		if ( readyCheck )
 		{
 			int readyCount = 0
@@ -363,6 +376,12 @@ void function PartyUp_HubActionClicked( var button )
 		case "people":
 		case "more":
 			file.mode = action
+			break
+		case "host":
+			PartyUp_HubRun( "host" )
+			break
+		case "hoststop":
+			PartyUp_HubRun( "host stop" )
 			break
 		case "quick":
 			file.mode = "quick"
@@ -628,6 +647,27 @@ void function PartyUp_HubLinesDialog( string header, array<string> lines )
 	dialogData.message = PU_HubJoin( lines, "\n" )
 	AddDialogButton( dialogData, "#OK" )
 	OpenDialog( dialogData )
+}
+
+string function PartyUp_HubHostLine( table st, bool leader )
+{
+	if ( leader )
+	{
+		string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
+		if ( mode == "checking" )
+			return "Hosting: running the UPnP self-check..."
+		if ( mode == "upnp" )
+			return "Hosting: port opened with UPnP " + ( "hostAddr" in st ? "(" + expect string( st.hostAddr ) + ")" : "" )
+		if ( mode == "relay" )
+			return "Hosting: Steam relay (no port forwarding, loadouts reset)"
+		return ""
+	}
+	string kind = "hostKind" in st ? expect string( st.hostKind ) : ""
+	if ( kind == "upnp" )
+		return "Leader is hosting a private match (UPnP)"
+	if ( kind == "relay" )
+		return "Leader is hosting through the Steam relay" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" )
+	return ""
 }
 
 string function PU_HubJoin( array<string> parts, string sep )
