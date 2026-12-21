@@ -12,6 +12,7 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
 - [ ] **Keybinds screen:** keys for party chat, ready up, and opening the party screen, set in a menu. *(For now: bind `party` commands in the console; see `/p keys`.)*
 - [ ] **Relay ping** shown on the Party page.
+- [ ] **Party page polish:** drop the "(Steam relay)" annotation from **Host Private Match (Steam relay)**, or normalize the capitalization of menu labels; narrow the Members column so it doesn't run behind the pilot on narrower windows.
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
 
 ## 1.8: Steam and Discord
