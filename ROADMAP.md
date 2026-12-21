@@ -63,9 +63,11 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 ## PartyUp Manager
 The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
 - [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule; **Launch Game** on Home *(manager 0.2.0, testing)*
-- [ ] **FlightCore:** find a FlightCore install, use its Titanfall 2 folder, and launch through it, since FlightCore itself can't install plugin mods like PartyUp.
-- [ ] **r2modman / Thunderstore Mod Manager:** install, update and repair PartyUp inside an r2modman profile, and launch that profile.
-- [ ] **Thunderstore:** install and update PartyUp from Thunderstore as well as GitHub, and show which version Thunderstore has.
+- [x] **Mod managers tab** *(manager 0.2.0, testing)*:
+  - **Thunderstore:** shows the newest approved PartyUp there and installs or updates from it, as well as from GitHub.
+  - **r2modman / Thunderstore Mod Manager:** lists your Northstar profiles, installs, updates and repairs PartyUp in a profile, and launches a profile.
+  - **FlightCore:** finds FlightCore and the game folder it uses, and opens it.
+- [ ] **Northstar setup:** install and update Northstar itself from the manager, so FlightCore isn't needed at all. PartyUp users would get Northstar and PartyUp from one app.
 
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*

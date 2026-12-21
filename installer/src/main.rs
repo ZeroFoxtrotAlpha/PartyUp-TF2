@@ -18,6 +18,7 @@
 
 mod app;
 mod core;
+mod mods;
 
 use crate::core::*;
 use std::path::PathBuf;

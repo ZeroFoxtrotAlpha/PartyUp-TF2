@@ -3,6 +3,7 @@
 //! bug reports) runs on a background thread and reports back through a channel.
 
 use crate::core::*;
+use crate::mods::*;
 use eframe::egui::{self, Color32, RichText};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -12,6 +13,7 @@ use std::time::{Duration, Instant};
 enum Tab {
     Home,
     Versions,
+    Mods,
     Network,
     Tools,
     Labs,
@@ -23,6 +25,10 @@ enum Action {
     InstallRelease(Release),
     /// A PartyUp package zip from disk (offline installs).
     InstallZip(PathBuf),
+    /// The newest approved PartyUp from Thunderstore.
+    InstallThunderstore(ThunderstoreRelease),
+    /// A GitHub release into an r2modman / Thunderstore Mod Manager profile.
+    InstallToProfile(ModProfile, Release),
     Restore,
     Uninstall { remove_settings: bool },
     RemoveStrays,
@@ -33,6 +39,8 @@ impl Action {
         match self {
             Action::InstallZip(p) => format!("Installing PartyUp from {}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
             Action::InstallRelease(r) => format!("Installing PartyUp {}", r.label),
+            Action::InstallThunderstore(t) => format!("Installing PartyUp {} from Thunderstore", t.version),
+            Action::InstallToProfile(p, r) => format!("Installing PartyUp {} into the {} profile \"{}\"", r.label, p.manager, p.name),
             Action::Restore => "Restoring the previous version".into(),
             Action::Uninstall { .. } => "Uninstalling PartyUp".into(),
             Action::RemoveStrays => "Removing old PartyUp copies".into(),
@@ -81,6 +89,12 @@ pub struct App {
     auto_install: bool,
     /// Manager updates: "stable" or "testing".
     manager_track: String,
+    /// Mod managers tab: Thunderstore's PartyUp, mod manager profiles, FlightCore.
+    thunderstore: Option<Result<ThunderstoreRelease, String>>,
+    thunderstore_rx: Option<Receiver<Result<ThunderstoreRelease, String>>>,
+    profiles: Vec<(ModProfile, Option<String>)>,
+    flightcore: FlightCore,
+    last_mods: Instant,
 }
 
 impl App {
@@ -112,6 +126,11 @@ impl App {
             channel: default_channel(),
             auto_install,
             manager_track: manager_track(),
+            thunderstore: None,
+            thunderstore_rx: None,
+            profiles: Vec::new(),
+            flightcore: FlightCore::default(),
+            last_mods: Instant::now() - Duration::from_secs(60),
         };
         app.refresh();
         app.check_online();
@@ -233,6 +252,29 @@ impl App {
                         Err(e) => (Err(e), None),
                     }
                 }
+                Action::InstallThunderstore(t) => {
+                    log(&format!("Downloading PartyUp {} from Thunderstore", t.version));
+                    match download(&t.download_url) {
+                        Ok(data) => {
+                            log("Download finished, installing");
+                            (install_zip(&game, &data), Some(t.version.clone()))
+                        }
+                        Err(e) => (Err(e), None),
+                    }
+                }
+                Action::InstallToProfile(profile, rel) => {
+                    log(&format!("Downloading {} from GitHub", rel.label));
+                    match download(&rel.zip_url) {
+                        Ok(data) => {
+                            log("Download finished, installing into the profile");
+                            let r = install_zip(&profile.root(), &data).map(|_| {
+                                format!("PartyUp {} is installed in the {} profile \"{}\".\n\nStart it from {} (Start modded) or with Launch on the Mod managers tab.", rel.label, profile.manager, profile.name, profile.manager)
+                            });
+                            (r, None)
+                        }
+                        Err(e) => (Err(e), None),
+                    }
+                }
                 Action::Restore => match restore_backup(&game) {
                     Ok(v) => (Ok(format!("PartyUp {v} is back.")), Some(v)),
                     Err(e) => (Err(e), None),
@@ -258,6 +300,22 @@ impl App {
     }
 
     fn poll(&mut self, ctx: &egui::Context) {
+        if let Some(rx) = &self.thunderstore_rx {
+            if let Ok(r) = rx.try_recv() {
+                match &r {
+                    Ok(t) => {
+                        let msg = format!("Checked Thunderstore: PartyUp {} is the newest approved version.", t.version);
+                        self.log(msg);
+                    }
+                    Err(e) => {
+                        let msg = format!("Couldn't check Thunderstore: {e}");
+                        self.log(msg);
+                    }
+                }
+                self.thunderstore = Some(r);
+                self.thunderstore_rx = None;
+            }
+        }
         if let Some(rx) = &self.releases_rx {
             if let Ok(r) = rx.try_recv() {
                 match &r {
@@ -418,7 +476,7 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (tab, name) in [(Tab::Home, "Home"), (Tab::Versions, "Versions"), (Tab::Network, "Network"), (Tab::Tools, "Tools"), (Tab::Labs, "Labs & bug reports")] {
+            for (tab, name) in [(Tab::Home, "Home"), (Tab::Versions, "Versions"), (Tab::Mods, "Mod managers"), (Tab::Network, "Network"), (Tab::Tools, "Tools"), (Tab::Labs, "Labs & bug reports")] {
                 ui.selectable_value(&mut self.tab, tab, RichText::new(name).size(15.0));
             }
         });
@@ -652,6 +710,156 @@ impl App {
                     }
                 });
             }
+        });
+    }
+
+    fn check_thunderstore(&mut self) {
+        let (tx, rx) = channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(thunderstore_latest());
+        });
+        self.thunderstore_rx = Some(rx);
+    }
+
+    fn mods(&mut self, ui: &mut egui::Ui) {
+        // Cheap folder scans: refresh every few seconds while this tab is open.
+        if self.last_mods.elapsed() > Duration::from_secs(3) {
+            self.last_mods = Instant::now();
+            self.profiles = find_profiles().into_iter().map(|p| {
+                let v = p.partyup_version();
+                (p, v)
+            }).collect();
+            self.flightcore = find_flightcore();
+            if self.thunderstore.is_none() && self.thunderstore_rx.is_none() {
+                self.check_thunderstore();
+            }
+        }
+        let busy = self.busy();
+        let newest = self.channels().and_then(|c| c.newest_on(&self.channel));
+
+        egui::ScrollArea::vertical().show(ui, |ui| {
+            // ---- Thunderstore
+            ui.heading("Thunderstore");
+            ui.horizontal(|ui| {
+                match &self.thunderstore {
+                    None => {
+                        ui.label(RichText::new("Checking Thunderstore...").weak());
+                    }
+                    Some(Err(e)) => {
+                        ui.label(RichText::new(format!("Couldn't check: {e}")).color(Color32::YELLOW));
+                    }
+                    Some(Ok(t)) => {
+                        ui.label(format!("Newest approved PartyUp on Thunderstore: {}", t.version));
+                        let t = t.clone();
+                        let label = match &self.installed {
+                            Some(h) if version_cmp(&t.version, h).is_gt() => format!("Update to {} from Thunderstore", t.version),
+                            Some(h) if version_cmp(&t.version, h).is_eq() => format!("Repair {} from Thunderstore", t.version),
+                            Some(_) => format!("Switch to {} from Thunderstore", t.version),
+                            None => format!("Install {} from Thunderstore", t.version),
+                        };
+                        if ui.add_enabled(!busy && self.game.is_some(), egui::Button::new(label)).clicked() {
+                            self.start(Action::InstallThunderstore(t));
+                        }
+                    }
+                }
+                if ui.add_enabled(self.thunderstore_rx.is_none(), egui::Button::new("Refresh")).clicked() {
+                    self.thunderstore = None;
+                    self.check_thunderstore();
+                }
+                if ui.button("Open the page").clicked() {
+                    let _ = std::process::Command::new("explorer.exe").arg(THUNDERSTORE_PAGE).spawn();
+                }
+            });
+            ui.label(RichText::new("Thunderstore updates wait for a moderator's approval, so GitHub (Home, Versions) can have a newer build first.").weak());
+            ui.separator();
+
+            // ---- r2modman / Thunderstore Mod Manager
+            ui.heading("r2modman and Thunderstore Mod Manager");
+            if self.profiles.is_empty() {
+                ui.label(RichText::new("No Northstar profiles found. Profiles show up here once r2modman or the Thunderstore Mod Manager has set up Northstar in them (default data folders only).").weak());
+            } else {
+                ui.label(match &newest {
+                    Some(r) => format!("Install puts PartyUp {} (your {} channel) into that profile. Launch starts Northstar with the profile, like Start modded.", r.label, self.channel),
+                    None => "Install needs a build from GitHub: check Home or Versions.".to_string(),
+                });
+                let can_launch = self.game.as_ref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false);
+                let mut action = None;
+                let mut launch = None;
+                egui::Grid::new("profiles").num_columns(4).spacing([16.0, 6.0]).show(ui, |ui| {
+                    for (p, v) in &self.profiles {
+                        ui.label(&p.manager);
+                        ui.label(RichText::new(&p.name).strong());
+                        ui.label(match v {
+                            Some(v) => format!("PartyUp {v}"),
+                            None => "no PartyUp".into(),
+                        });
+                        ui.horizontal(|ui| {
+                            if let Some(r) = &newest {
+                                let text = match v {
+                                    None => "Install".to_string(),
+                                    Some(h) if version_cmp(&r.label, h).is_gt() => format!("Update to {}", r.label),
+                                    Some(_) => "Repair".to_string(),
+                                };
+                                if ui.add_enabled(!busy && self.game.is_some(), egui::Button::new(text)).clicked() {
+                                    action = Some(Action::InstallToProfile(p.clone(), r.clone()));
+                                }
+                            }
+                            if ui.add_enabled(!busy && can_launch, egui::Button::new("Launch")).clicked() {
+                                launch = Some(p.clone());
+                            }
+                            if ui.button("Folder").clicked() {
+                                open_folder(&p.northstar);
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+                if let Some(a) = action {
+                    self.start(a);
+                }
+                if let (Some(p), Some(g)) = (launch, self.game.clone()) {
+                    match launch_profile(&g, &p) {
+                        Ok(()) => self.log(format!("Starting Northstar with the {} profile \"{}\".", p.manager, p.name)),
+                        Err(e) => self.log(e),
+                    }
+                }
+                ui.label(RichText::new("Your mod manager won't list PartyUp in its mod list (it isn't from its download), but Northstar loads it.").weak());
+            }
+            ui.separator();
+
+            // ---- FlightCore
+            ui.heading("FlightCore");
+            let fc = self.flightcore.clone();
+            match &fc.exe {
+                Some(exe) => {
+                    ui.label(format!("Installed: {}", exe.display()));
+                }
+                None => {
+                    ui.label(RichText::new("Not found.").weak());
+                }
+            }
+            if let Some(g) = &fc.game {
+                ui.horizontal(|ui| {
+                    ui.label(format!("FlightCore's Titanfall 2 folder: {}", g.display()));
+                    let differs = self.game.as_ref().map(|mine| !same_dir(mine, g)).unwrap_or(true);
+                    if differs && ui.add_enabled(!busy, egui::Button::new("Use this folder")).clicked() {
+                        save_game_dir(g);
+                        self.game = Some(g.clone());
+                        self.refresh();
+                        let msg = format!("Now using FlightCore's Titanfall 2 folder: {}", g.display());
+                        self.log(msg);
+                    }
+                });
+            }
+            ui.horizontal(|ui| {
+                if ui.add_enabled(fc.exe.is_some(), egui::Button::new("Open FlightCore")).clicked() {
+                    match open_flightcore(&fc) {
+                        Ok(()) => self.log("Opened FlightCore."),
+                        Err(e) => self.log(e),
+                    }
+                }
+            });
+            ui.label(RichText::new("FlightCore can't install PartyUp (it refuses mods with a plugin), but it launches it fine: install here, then Launch in FlightCore as usual.").weak());
         });
     }
 
@@ -902,6 +1110,7 @@ impl eframe::App for App {
             ui.add_enabled_ui(enabled, |ui| match self.tab {
                 Tab::Home => self.home(ui),
                 Tab::Versions => self.versions(ui),
+                Tab::Mods => self.mods(ui),
                 Tab::Network => self.network(ui),
                 Tab::Tools => self.tools(ui),
                 Tab::Labs => self.labs(ui),

@@ -9,6 +9,10 @@ For PartyUp 1.6, where private matches run through the Steam relay.
 - **Network tab rewritten.** Check My Network now checks what hosting actually needs since PartyUp 1.6: Steam running, Steam's servers reachable, and Steam's relay network for Titanfall 2. The UPnP, CGNAT, double NAT and IPv6 checks, the UDP 37015 port test and the "Allow hosting through Windows Firewall" button are gone: none of them matter with the relay.
 - **Old firewall rule cleanup.** If the UDP 37015 rule from the 1.5 Labs builds is still there, the Network tab offers to remove it.
 - **Launch Game** replaces Launch Northstar on Home (it still starts the game through Northstar).
+- **New Mod managers tab:**
+  - **Thunderstore:** shows the newest approved PartyUp on Thunderstore and installs, updates or repairs it from there. Thunderstore updates wait for moderator approval, so GitHub can be ahead.
+  - **r2modman and Thunderstore Mod Manager:** lists your Northstar profiles with the PartyUp version in each. **Install / Update / Repair** puts your channel's build into a profile, **Launch** starts Northstar with that profile (like Start modded), **Folder** opens it.
+  - **FlightCore:** finds FlightCore and the Titanfall 2 folder it uses, offers **Use this folder** if it differs from the manager's, and **Open FlightCore**. FlightCore still can't install PartyUp itself, but launches it fine.
 - Wording: saved groups are gone from PartyUp, so the manager no longer mentions them.
 - Bug reports include the new network check.
 
