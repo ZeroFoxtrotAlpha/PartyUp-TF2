@@ -71,6 +71,11 @@ fn refresh_members(s: &Steam, p: &mut Party) {
     if p.owner != 0 && owner != p.owner && owner != 0 {
         let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", s.name_of(owner)) };
         p.notice(&format!("{who} now the party leader."));
+        if owner == s.me() {
+            // Clear the old leader's server so nobody chases it; our game posts ours next.
+            s.set_data(p.lobby, "server", "");
+            s.set_data(p.lobby, "pass", "");
+        }
     }
     p.owner = owner;
 }

@@ -34,6 +34,30 @@ impl Out {
     }
 }
 
+/// Handle to the game process, from "--parent <pid>".
+struct ParentWatch(windows_sys::Win32::Foundation::HANDLE);
+
+impl ParentWatch {
+    fn gone(&self) -> bool {
+        use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+        use windows_sys::Win32::System::Threading::WaitForSingleObject;
+        unsafe { WaitForSingleObject(self.0, 0) == WAIT_OBJECT_0 }
+    }
+}
+
+fn parent_watch(args: &str) -> Option<ParentWatch> {
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE};
+    let mut words = args.split_whitespace();
+    while let Some(w) = words.next() {
+        if w == "--parent" {
+            let pid: u32 = words.next()?.parse().ok()?;
+            let handle = unsafe { OpenProcess(PROCESS_SYNCHRONIZE, 0, pid) };
+            return if handle.is_null() { None } else { Some(ParentWatch(handle)) };
+        }
+    }
+    None
+}
+
 fn main() {
     let mut out = Out(std::io::stdout());
 
@@ -72,8 +96,15 @@ fn main() {
         steam.join_lobby(lobby);
     }
 
+    // Leave the party right away if the game dies without closing our stdin (crash, kill).
+    let parent = parent_watch(&args);
+
     let mut last_state = String::new();
     loop {
+        if parent.as_ref().map(|w| w.gone()).unwrap_or(false) {
+            party::leave(&steam, &mut p);
+            return;
+        }
         steam.dispatch(|s, id, data| party::on_callback(s, &mut p, id, data));
 
         loop {

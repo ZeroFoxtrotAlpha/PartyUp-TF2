@@ -33,7 +33,13 @@ Close Titanfall 2 first.
 2. Double-click it and press **Install**.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
 
-The installer finds Titanfall 2 through Steam, including other Steam library drives. If it can't find it, or the install fails, it lets you choose the folder. Running it again updates PartyUp, and it removes the old version first.
+The setup window shows your Titanfall 2 folder and the installed PartyUp version, and lets you:
+- **Install / Update** to the version built into the setup (old versions are removed first)
+- **Check online for updates**: download the newest release, or the newest beta, straight from GitHub
+- **Change Titanfall 2 folder**: it finds Titanfall 2 through Steam (all library drives) and remembers your choice
+- **Uninstall**
+
+If something fails, you can try again or pick another folder.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
@@ -108,7 +114,7 @@ party create | invite | accept | leave | follow 0/1 | sharepass <password> | say
 | FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the installer, r2modman, or install by hand (see [Install](#install)). |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
-| Members don't follow the leader | Check that `party_follow` is on (`/p follow`). The leader's server must not need mods the member lacks, and its name must be unique. |
+| Members don't follow the leader | Type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The leader's server must not need mods the member lacks, and its name must be unique. |
 | Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
@@ -149,7 +155,7 @@ Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add
 
 **Installer:** copy that zip to `installer/PartyUp.zip`, then run `cargo build --release --target x86_64-pc-windows-gnu` in `installer/`.
 
-For scripts, the installer also takes `PartyUp-Setup.exe /install | /uninstall [/path "<Titanfall 2 folder>"] [/quiet]`. `/quiet` shows no windows, and the exit code is 0 on success.
+For scripts, the installer also takes `PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success. The version label shown in the window comes from `installer/label.txt`.
 
 **Release:**
 1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.

@@ -58,6 +58,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 			break
 		case "follow":
 			SetConVarBool( "party_follow", true )
+			SetConVarInt( "party_follow_reset", GetConVarInt( "party_follow_reset" ) + 1 )
 			PU_LocalNotice( "Following the party leader." )
 			break
 		default:

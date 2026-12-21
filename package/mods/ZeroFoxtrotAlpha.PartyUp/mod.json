@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.1.0",
+	"Version": "1.1.1",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -10,6 +10,11 @@
 			"DefaultValue": "1",
 			"HelpString": "Follow the party leader to their server",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_follow_reset",
+			"DefaultValue": "0",
+			"HelpString": "Internal: bumped by /p follow to retry following after a pause"
 		},
 		{
 			"Name": "party_share_password",

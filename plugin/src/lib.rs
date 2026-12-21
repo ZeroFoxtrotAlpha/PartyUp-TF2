@@ -104,6 +104,8 @@ fn start_helper(b: &mut Bridge) {
     if let Some(dir) = exe.parent() {
         cmd.current_dir(dir);
     }
+    // Lets the helper notice if the game dies without closing the pipe.
+    cmd.arg("--parent").arg(std::process::id().to_string());
     // Hand over a lobby from a Steam invite that launched the game.
     let args: Vec<String> = std::env::args().collect();
     if let Some(i) = args.iter().position(|a| a == "+connect_lobby" || a == "+partyup_lobby") {

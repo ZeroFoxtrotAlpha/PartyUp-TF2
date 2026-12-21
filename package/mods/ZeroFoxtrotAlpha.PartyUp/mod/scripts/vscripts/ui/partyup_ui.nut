@@ -11,6 +11,9 @@ global function PartyUp_ShowPartyDialog
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_DELAY_MIDMATCH = 8.0
 const float FOLLOW_RETRY_COOLDOWN = 30.0
+const int FOLLOW_MAX_TRIES = 3
+const float PUBLISH_SETTLE = 2.0      // leader: a server must stay the same this long before it's shared
+const float LEADER_CHANGE_HOLD = 3.0  // member: wait this long after a new leader takes over
 const int MAX_PARTY = 8
 
 struct
@@ -21,6 +24,20 @@ struct
 	float retryAfter = 0.0
 	bool steamErrorShown = false
 	string chatLabel = ""
+
+	// leader: debounce loading screens
+	string pendingServer = "\x01"
+	float pendingSince = 0.0
+
+	// member: don't pull people back to a server they left, or chase a stale one
+	string onServer = ""
+	bool hasPause = false
+	string pausedFor = ""
+	string lastLeader = ""
+	bool holding = false
+	float holdUntil = 0.0
+	table failCount = {}
+	int lastReset = 0
 } file
 
 void function PartyUp_UIInit()
@@ -80,13 +97,31 @@ void function PartyUp_Think()
 		if ( !st.inParty )
 		{
 			file.lastPublished = "\x01"
+			file.pendingServer = "\x01"
+			file.lastLeader = ""
+			file.onServer = ""
+			PartyUp_ClearPause()
 			continue
 		}
 
 		if ( st.leader )
 		{
-			// Publish where the leader is so members can follow.
+			file.lastLeader = expect string( st.leaderName )
+			file.onServer = ""
+			PartyUp_ClearPause()
+
+			// Share where the leader is so members can follow. Only share a server once it has
+			// stayed the same for a moment, so loading screens don't send members back and forth.
 			string server = PartyUp_CurrentServer()
+			if ( server != file.pendingServer )
+			{
+				file.pendingServer = server
+				file.pendingSince = Time()
+				continue
+			}
+			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
+				continue
+
 			string pass = server == "" ? "" : GetConVarString( "party_share_password" )
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
@@ -95,16 +130,82 @@ void function PartyUp_Think()
 		}
 
 		file.lastPublished = "\x01"
-		string target = expect string( st.server )
-		if ( target == "" || !GetConVarBool( "party_follow" ) || file.joining != "" )
-			continue
-		if ( target == PartyUp_CurrentServer() )
-			continue
-		if ( target == file.failedServer && Time() < file.retryAfter )
-			continue
-
-		thread PartyUp_FollowTo( target, expect string( st.pass ) )
+		file.pendingServer = "\x01"
+		PartyUp_MemberThink( st )
 	}
+}
+
+void function PartyUp_MemberThink( table st )
+{
+	string current = PartyUp_CurrentServer()
+	string target = expect string( st.server )
+	string leaderName = expect string( st.leaderName )
+
+	// "/p follow" or "party follow 1": forget pauses and failed tries.
+	int reset = GetConVarInt( "party_follow_reset" )
+	if ( reset != file.lastReset )
+	{
+		file.lastReset = reset
+		PartyUp_ClearPause()
+		file.failCount = {}
+		file.retryAfter = 0.0
+	}
+
+	// A new leader took over (the old one left). Don't chase whatever was posted before;
+	// follow the new leader once they move to a new server.
+	if ( leaderName != file.lastLeader )
+	{
+		if ( file.lastLeader != "" )
+		{
+			file.holding = true
+			file.holdUntil = Time() + LEADER_CHANGE_HOLD
+			PU_LocalNotice( leaderName + " is now the party leader. You'll follow them when they join a new server." )
+		}
+		file.lastLeader = leaderName
+	}
+	if ( file.holding )
+	{
+		if ( Time() < file.holdUntil )
+			return
+		file.holding = false
+		if ( target != "" && target != current )
+			PartyUp_Pause( target )
+	}
+
+	// Left the leader's server yourself: don't get pulled straight back.
+	if ( file.onServer != "" && current != file.onServer && file.joining == "" && file.onServer == target )
+	{
+		PartyUp_Pause( target )
+		PU_LocalNotice( "You left " + target + ", so you won't be pulled back. You'll follow again when the leader moves, or type /p follow." )
+	}
+	file.onServer = current
+
+	// The leader moved somewhere new: following resumes.
+	if ( file.hasPause && target != file.pausedFor )
+		PartyUp_ClearPause()
+
+	if ( target == "" || !GetConVarBool( "party_follow" ) || file.joining != "" )
+		return
+	if ( target == current )
+		return
+	if ( file.hasPause && target == file.pausedFor )
+		return
+	if ( target == file.failedServer && Time() < file.retryAfter )
+		return
+
+	thread PartyUp_FollowTo( target, expect string( st.pass ) )
+}
+
+void function PartyUp_Pause( string server )
+{
+	file.hasPause = true
+	file.pausedFor = server
+}
+
+void function PartyUp_ClearPause()
+{
+	file.hasPause = false
+	file.pausedFor = ""
 }
 
 // The lobby's NETWORK chat box carries party chat; label it so.
@@ -221,9 +322,23 @@ void function PartyUp_FollowTo( string serverName, string password )
 
 void function PartyUp_FollowFailed( string serverName, string reason )
 {
+	int tries = 1
+	if ( serverName in file.failCount )
+		tries = expect int( file.failCount[ serverName ] ) + 1
+	file.failCount[ serverName ] <- tries
+
 	file.failedServer = serverName
 	file.retryAfter = Time() + FOLLOW_RETRY_COOLDOWN
-	PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason )
+
+	if ( tries >= FOLLOW_MAX_TRIES )
+	{
+		PartyUp_Pause( serverName )
+		PU_LocalNotice( "Stopped trying to follow the leader to " + serverName + " (" + reason + "). You'll follow when they move, or type /p follow to try again." )
+	}
+	else
+	{
+		PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason + ". Trying again in " + int( FOLLOW_RETRY_COOLDOWN ) + "s (" + tries + "/" + FOLLOW_MAX_TRIES + ")." )
+	}
 }
 
 // ---------------------------------------------------------------- party screen
@@ -357,6 +472,7 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			break
 		case "follow":
 			SetConVarBool( "party_follow", args.len() < 2 || args[1] != "0" )
+			SetConVarInt( "party_follow_reset", GetConVarInt( "party_follow_reset" ) + 1 )
 			printt( "[PartyUp] Follow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" ) )
 			break
 		case "sharepass":
