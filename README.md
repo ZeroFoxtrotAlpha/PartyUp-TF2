@@ -141,6 +141,19 @@ party create | invite | accept | leave | follow 0/1 | sharepass <password> | say
 - If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
 - Up to 8 people per party.
 
+## Roadmap
+
+Planned work, roughly in order. Nothing here is promised; it's a one-person project.
+
+- [ ] **Better private matches with Steam lobbies:** set up private matches through your Steam party instead of passwords and server names. The leader picks the mode and map, and the party joins together.
+- [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
+- [ ] **Steam's own invite window:** open Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
+- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
+- [x] ~~Follow-the-leader fixes~~: no pull-back after leaving, clean leader changes, retry limit and crash cleanup (1.1.1 beta)
+- [x] ~~In-game Invite Friends with search and lobby party chat~~ (1.1.0)
+
+Ideas or requests? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+
 ## How it works
 
 Connecting to Steam inside Titanfall 2's own process freezes the game's menus. So PartyUp keeps Steam in a separate helper program:
