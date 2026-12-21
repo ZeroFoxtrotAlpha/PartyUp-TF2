@@ -38,6 +38,13 @@ Everything that happens inside a match, shipped together.
 For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.
 - [ ] **PartyUp in VR:** parties, invites, following the leader and party chat working in Titanfall 2 VR, with the Party page and Invite Friends usable in a headset.
 
+## PartyUp Manager
+The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
+- [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule; **Launch Game** on Home *(manager 0.2.0, testing)*
+- [ ] **FlightCore:** find a FlightCore install, use its Titanfall 2 folder, and launch through it, since FlightCore itself can't install plugin mods like PartyUp.
+- [ ] **r2modman / Thunderstore Mod Manager:** install, update and repair PartyUp inside an r2modman profile, and launch that profile.
+- [ ] **Thunderstore:** install and update PartyUp from Thunderstore as well as GitHub, and show which version Thunderstore has.
+
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
 - **Translations:** menu text moves into a string file in 1.7; after that, each update adds its strings.
