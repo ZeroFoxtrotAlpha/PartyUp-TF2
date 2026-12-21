@@ -4,13 +4,16 @@
 //! FlightCore won't install mods that contain a plugin, so this puts PartyUp where Northstar
 //! loads it: Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/.
 //!
-//! Double-click: opens the manager. If PartyUp is missing or older than the version built in,
-//! it installs straight away in the window (asking to close Titanfall 2 if it's open).
+//! The manager isn't tied to a PartyUp version: it installs whatever you pick from GitHub (by
+//! channel: stable, beta, alpha, labs, ...) or from a zip file, and it updates itself.
 //!
-//! For scripts: PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"]
-//! [/beta] [/alpha] [/quiet] [/manager]. /update installs the newest GitHub release (/beta or /alpha
-//! includes pre-releases; Labs builds are never picked). /quiet shows no windows; the exit code
-//! is 0 on success. /manager opens the manager without installing.
+//! Double-click: opens the manager. If PartyUp isn't installed yet, it installs the newest build
+//! on your channel straight away (asking to close Titanfall 2 if it's open).
+//!
+//! For scripts: PartyUp-Manager.exe /install | /update | /uninstall | /zip "<package.zip>"
+//! [/channel stable|beta|alpha|labs] [/path "<Titanfall 2 folder>"] [/quiet] [/manager].
+//! /install and /update install the newest build on the channel (default: the one picked in the
+//! manager, else stable). /quiet shows no windows; the exit code is 0 on success.
 #![windows_subsystem = "windows"]
 
 mod app;
@@ -37,43 +40,53 @@ fn main() {
         .and_then(|i| args.get(i + 1))
         .map(PathBuf::from);
 
-    let bundled = match zip_version(PACKAGE_ZIP) {
-        Ok(v) => v,
-        Err(e) => {
-            if !quiet {
-                message("PartyUp Manager is damaged", &format!("{e}\n\nDownload it again from:\n{RELEASES_PAGE}"), true);
-            }
-            std::process::exit(2);
-        }
+    let arg_after = |flag: &str| {
+        args.iter()
+            .position(|a| a.eq_ignore_ascii_case(flag) || a.eq_ignore_ascii_case(&flag.replace('/', "-")))
+            .and_then(|i| args.get(i + 1))
+            .cloned()
     };
+    let channel = arg_after("/channel").map(|c| c.to_ascii_lowercase()).unwrap_or_else(|| {
+        if has("/alpha") {
+            "alpha".into()
+        } else if has("/beta") {
+            "beta".into()
+        } else {
+            default_channel()
+        }
+    });
 
     let game = path_arg.or_else(saved_game_dir).or_else(find_titanfall).filter(|p| is_northstar_dir(p));
 
     // ---- scripted use
-    if quiet || has("/install") || has("/update") || has("/uninstall") {
+    if quiet || has("/install") || has("/update") || has("/uninstall") || has("/zip") {
         let Some(dir) = game.clone() else {
             if !quiet {
-                message("Titanfall 2 not found", "Run PartyUp-Setup.exe without options to choose the folder, or pass /path \"<Titanfall 2 folder>\".", true);
+                message("Titanfall 2 not found", "Run PartyUp-Manager.exe without options to choose the folder, or pass /path \"<Titanfall 2 folder>\".", true);
             }
             std::process::exit(3);
         };
         procs::kill(&["partyupsteam.exe"]);
         let result = if has("/uninstall") {
             uninstall(&dir)
-        } else if has("/update") {
-            match newest_online(has("/beta") || has("/alpha")) {
-                Ok(Some(rel)) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)).map(|m| {
-                    save_label(&rel.label);
+        } else if let Some(zip) = arg_after("/zip") {
+            read_package_zip(std::path::Path::new(&zip)).and_then(|(data, version)| {
+                install_zip(&dir, &data).map(|m| {
+                    save_label(&version);
                     m
-                }),
-                Ok(None) => Err("No downloadable release found on GitHub.".into()),
+                })
+            })
+        } else {
+            match fetch_releases() {
+                Ok(list) => match Channels::from(&list).newest_on(&channel) {
+                    Some(rel) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)).map(|m| {
+                        save_label(&rel.label);
+                        m
+                    }),
+                    None => Err(format!("No {channel} build found on GitHub.")),
+                },
                 Err(e) => Err(e),
             }
-        } else {
-            install_zip(&dir, PACKAGE_ZIP).map(|m| {
-                save_label(SETUP_LABEL);
-                m
-            })
         };
         if result.is_ok() {
             save_game_dir(&dir);
@@ -88,12 +101,7 @@ fn main() {
     }
 
     // ---- the manager window
-    let installed = game.as_deref().and_then(installed_version);
-    let auto_install = !has("/manager")
-        && match &installed {
-            None => true,
-            Some(v) => version_cmp(v, &bundled).is_lt() || (version_cmp(v, &bundled).is_eq() && saved_label().as_deref() != Some(SETUP_LABEL)),
-        };
+    let auto_install = !has("/manager") && game.as_deref().and_then(installed_version).is_none();
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("PartyUp Manager")
@@ -105,6 +113,6 @@ fn main() {
     let options = eframe::NativeOptions { viewport, ..Default::default() };
     let result = eframe::run_native("PartyUp Manager", options, Box::new(move |cc| Ok(Box::new(app::App::new(cc, game, auto_install)))));
     if let Err(e) = result {
-        message("PartyUp Manager couldn't open its window", &format!("{e}\n\nYou can still install from a command prompt:\nPartyUp-Setup.exe /install"), true);
+        message("PartyUp Manager couldn't open its window", &format!("{e}\n\nYou can still install from a command prompt:\nPartyUp-Manager.exe /install"), true);
     }
 }

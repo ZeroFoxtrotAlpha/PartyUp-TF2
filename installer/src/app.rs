@@ -20,8 +20,9 @@ enum Tab {
 /// Things that change PartyUp's files: Titanfall 2 must be closed first.
 #[derive(Clone)]
 enum Action {
-    InstallBundled,
     InstallRelease(Release),
+    /// A PartyUp package zip from disk (offline installs).
+    InstallZip(PathBuf),
     Restore,
     Uninstall { remove_settings: bool },
     RemoveStrays,
@@ -30,7 +31,7 @@ enum Action {
 impl Action {
     fn describe(&self) -> String {
         match self {
-            Action::InstallBundled => format!("Installing PartyUp {SETUP_LABEL}"),
+            Action::InstallZip(p) => format!("Installing PartyUp from {}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
             Action::InstallRelease(r) => format!("Installing PartyUp {}", r.label),
             Action::Restore => "Restoring the previous version".into(),
             Action::Uninstall { .. } => "Uninstalling PartyUp".into(),
@@ -74,6 +75,10 @@ pub struct App {
     last_refresh: Instant,
     banner: Option<String>,
     last_firewall: Instant,
+    /// The channel picked on Home (remembered).
+    channel: String,
+    /// First run: install the newest build on the channel once GitHub answers.
+    auto_install: bool,
 }
 
 impl App {
@@ -102,6 +107,8 @@ impl App {
             last_refresh: Instant::now() - Duration::from_secs(60),
             banner: None,
             last_firewall: Instant::now(),
+            channel: default_channel(),
+            auto_install,
         };
         app.refresh();
         app.check_online();
@@ -113,8 +120,8 @@ impl App {
             }
         });
         if auto_install && app.game.is_some() {
-            app.log("PartyUp isn't installed or is older than this manager's version, so installing it now.");
-            app.start(Action::InstallBundled);
+            let msg = format!("PartyUp isn't installed yet: it'll install the newest {} build once GitHub answers.", app.channel);
+            app.log(msg);
         } else if app.game.is_none() {
             app.log("Titanfall 2 wasn't found. Choose its folder on the Home tab.");
         }
@@ -209,7 +216,10 @@ impl App {
                 let _ = tx.send(Msg::Log(s.to_string()));
             };
             let (result, label) = match action {
-                Action::InstallBundled => (install_zip(&game, PACKAGE_ZIP), Some(SETUP_LABEL.to_string())),
+                Action::InstallZip(path) => match read_package_zip(&path) {
+                    Ok((data, version)) => (install_zip(&game, &data), Some(version)),
+                    Err(e) => (Err(e), None),
+                },
                 Action::InstallRelease(rel) => {
                     log(&format!("Downloading {} from GitHub", rel.label));
                     match download(&rel.zip_url) {
@@ -259,6 +269,15 @@ impl App {
                 }
                 self.releases = Some(r);
                 self.releases_rx = None;
+                if std::mem::take(&mut self.auto_install) && self.installed.is_none() && self.game.is_some() && !self.busy() {
+                    match self.channels().and_then(|c| c.newest_on(&self.channel)) {
+                        Some(rel) => self.start(Action::InstallRelease(rel)),
+                        None => {
+                            let msg = format!("No {} build is online right now. Pick another channel on Home.", self.channel);
+                            self.log(msg);
+                        }
+                    }
+                }
             }
         }
         let mut finished = false;
@@ -388,7 +407,7 @@ impl App {
                 ui.label(RichText::new(" LABS PLAYTEST ").background_color(Color32::from_rgb(120, 60, 170)).color(Color32::WHITE).strong());
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(RichText::new(format!("manager {SETUP_LABEL}")).weak());
+                ui.label(RichText::new(format!("manager {MANAGER_VERSION}")).weak());
             });
         });
         ui.label(RichText::new("Steam parties for Titanfall 2 Northstar: install, update, check your network, report bugs.").weak());
@@ -434,13 +453,13 @@ impl App {
             ui.add_space(4.0);
         }
 
-        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, SETUP_LABEL));
+        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.channel));
         if let Some(m) = manager_update {
             egui::Frame::group(ui.style()).fill(Color32::from_rgb(35, 55, 90)).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(format!("A newer PartyUp Manager is out: {}.", m.label)).color(Color32::WHITE));
+                    ui.label(RichText::new(format!("A newer PartyUp Manager is out: {} (you have {MANAGER_VERSION}).", m.manager_version)).color(Color32::WHITE));
                     if ui.add_enabled(!self.busy(), egui::Button::new("Update the manager")).clicked() {
-                        let url = m.setup_url.clone();
+                        let url = m.manager_url.clone();
                         self.spawn_job("Updating the PartyUp Manager", move |tx| {
                             let _ = tx.send(Msg::Restart(self_update(&url)));
                         });
@@ -472,8 +491,20 @@ impl App {
             };
             ui.end_row();
 
-            ui.label("In this manager");
-            ui.label(format!("PartyUp {SETUP_LABEL}"));
+            ui.label("Channel");
+            ui.horizontal(|ui| {
+                let names = self.channels().map(|c| c.names()).unwrap_or_else(|| vec!["stable".into(), "beta".into(), "alpha".into(), "labs".into()]);
+                let before = self.channel.clone();
+                egui::ComboBox::from_id_salt("channel").selected_text(channel_title(&self.channel)).show_ui(ui, |ui| {
+                    for n in &names {
+                        ui.selectable_value(&mut self.channel, n.clone(), channel_title(n));
+                    }
+                });
+                if self.channel != before {
+                    save_channel_choice(&self.channel);
+                }
+                ui.label(RichText::new(channel_blurb(&self.channel)).weak());
+            });
             ui.end_row();
 
             ui.label("Online");
@@ -518,22 +549,30 @@ impl App {
         }
 
         ui.add_space(10.0);
-        let bundled = zip_version(PACKAGE_ZIP).unwrap_or_default();
-        let primary = match &self.installed {
-            None => format!("Install PartyUp {SETUP_LABEL}"),
-            Some(v) if version_cmp(v, &bundled).is_lt() => format!("Update to PartyUp {SETUP_LABEL}"),
-            Some(v) if version_cmp(v, &bundled).is_gt() => format!("Install PartyUp {SETUP_LABEL} (older)"),
-            Some(_) => format!("Repair PartyUp {SETUP_LABEL}"),
-        };
+        let target = self.channels().and_then(|c| c.newest_on(&self.channel));
+        let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
         let can = !self.busy() && self.game.is_some();
         ui.horizontal_wrapped(|ui| {
-            if let Some(r) = &newest {
-                if ui.add_enabled(can, egui::Button::new(RichText::new(format!("Update to {} from GitHub", r.label)).strong().size(16.0))).clicked() {
-                    self.start(Action::InstallRelease(r.clone()));
+            match &target {
+                Some(r) => {
+                    let text = match &have {
+                        None => format!("Install PartyUp {}", r.label),
+                        Some(h) if version_cmp(&r.label, h).is_gt() => format!("Update to PartyUp {}", r.label),
+                        Some(h) if version_cmp(&r.label, h).is_lt() => format!("Switch to PartyUp {}", r.label),
+                        Some(_) => format!("Repair PartyUp {}", r.label),
+                    };
+                    if ui.add_enabled(can, egui::Button::new(RichText::new(text).strong().size(16.0))).clicked() {
+                        self.start(Action::InstallRelease(r.clone()));
+                    }
                 }
-            }
-            if ui.add_enabled(can, egui::Button::new(RichText::new(primary).size(16.0))).clicked() {
-                self.start(Action::InstallBundled);
+                None => {
+                    let text = match &self.releases {
+                        None => "Checking GitHub...".to_string(),
+                        Some(Err(_)) => "GitHub unreachable: Tools has Install from a zip file".to_string(),
+                        Some(Ok(_)) => format!("No {} build online right now", self.channel),
+                    };
+                    ui.add_enabled(false, egui::Button::new(RichText::new(text).size(16.0)));
+                }
             }
             let can_launch = self.installed.is_some() && self.game.as_ref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false);
             if ui.add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new("Launch Northstar").size(16.0))).clicked() {
@@ -692,6 +731,11 @@ impl App {
             if ui.add_enabled(!self.busy(), egui::Button::new("Change Titanfall 2 folder")).clicked() {
                 self.pick_folder();
             }
+            if ui.add_enabled(can, egui::Button::new("Install from a zip file...")).on_hover_text("For offline installs: a PartyUp-<version>.zip from GitHub or Thunderstore.").clicked() {
+                if let Some(path) = rfd::FileDialog::new().set_title("Pick a PartyUp package zip").add_filter("PartyUp package", &["zip"]).pick_file() {
+                    self.start(Action::InstallZip(path));
+                }
+            }
         });
         ui.separator();
         match self.backup.clone() {
@@ -826,6 +870,24 @@ impl App {
         if let Some(a) = next {
             self.start(a);
         }
+    }
+}
+
+fn channel_title(c: &str) -> String {
+    let mut t = c.to_string();
+    if let Some(f) = t.get_mut(0..1) {
+        f.make_ascii_uppercase();
+    }
+    t
+}
+
+fn channel_blurb(c: &str) -> &'static str {
+    match c {
+        "stable" => "the recommended version",
+        "beta" => "fixes and features being tested",
+        "alpha" => "newest features, least tested",
+        "labs" => "invited playtests, may break",
+        _ => "pre-release channel",
     }
 }
 

@@ -6,5 +6,5 @@ fn main() {
     let label = std::fs::read_to_string("label.txt").unwrap_or_default();
     println!("cargo:rustc-env=PARTYUP_LABEL={}", label.trim());
     println!("cargo:rerun-if-changed=label.txt");
-    println!("cargo:rerun-if-changed=PartyUp.zip");
+
 }

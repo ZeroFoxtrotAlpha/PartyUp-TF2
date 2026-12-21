@@ -6,8 +6,9 @@ use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 
-pub const PACKAGE_ZIP: &[u8] = include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/PartyUp.zip"));
-pub const SETUP_LABEL: &str = env!("PARTYUP_LABEL");
+/// The manager's own version. It isn't tied to a PartyUp version: it installs whatever
+/// release you pick from GitHub (or a zip file).
+pub const MANAGER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const AUTHOR: &str = "zerofoxtrotalpha";
 pub const MOD_NAME: &str = "PartyUp";
 pub const TITANFALL_APPID: &str = "1237970";
@@ -186,7 +187,7 @@ pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, 
 
     let northstar = game.join("R2Northstar");
     let mut report = String::new();
-    report.push_str(&format!("PartyUp Manager {SETUP_LABEL}\n"));
+    report.push_str(&format!("PartyUp Manager {MANAGER_VERSION}\n"));
     report.push_str(&format!("Installed: {} (label {})\n", installed.unwrap_or("none"), saved_label().unwrap_or_default()));
     report.push_str(&format!("Game folder: {}\n", game.display()));
     report.push_str(&format!("Running: {}\n", running_game_processes().join(", ")));
@@ -231,8 +232,10 @@ pub struct Release {
     pub prerelease: bool,
     pub zip_url: String,
     pub notes: String,
-    /// The PartyUp Manager (setup exe) attached to the release, if any: lets the manager update itself.
-    pub setup_url: String,
+    /// A PartyUp Manager attached to the release ("PartyUp-Manager-<version>.exe"), if any:
+    /// lets older managers update themselves.
+    pub manager_url: String,
+    pub manager_version: String,
 }
 
 /// Channel of a version label: "stable" for plain versions, otherwise the word after '-'
@@ -318,16 +321,38 @@ impl Channels {
         options.into_iter().filter(|r| version_cmp(&r.label, have).is_gt()).max_by(|a, b| version_cmp(&a.label, &b.label)).cloned()
     }
 
-    /// A newer PartyUp Manager than this one, on its own channel (or stable).
-    pub fn manager_update(releases: &[Release], own_label: &str) -> Option<Release> {
-        let own = channel_of(own_label);
+    /// A newer PartyUp Manager than this one, from a stable release or one on your channel.
+    pub fn manager_update(releases: &[Release], channel: &str) -> Option<Release> {
         releases
             .iter()
-            .filter(|r| !r.setup_url.is_empty())
-            .filter(|r| r.channel() == own || !r.prerelease)
-            .filter(|r| version_cmp(&r.label, own_label).is_gt())
-            .max_by(|a, b| version_cmp(&a.label, &b.label))
+            .filter(|r| !r.manager_url.is_empty() && !r.manager_version.is_empty())
+            .filter(|r| r.channel() == "stable" || r.channel() == channel)
+            .filter(|r| version_cmp(&r.manager_version, MANAGER_VERSION).is_gt())
+            .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
             .cloned()
+    }
+
+    /// The newest release on a channel ("stable", "beta", "alpha", "labs" or any other).
+    pub fn newest_on(&self, channel: &str) -> Option<Release> {
+        match channel {
+            "stable" => self.stable.clone(),
+            "beta" => self.beta.clone().or_else(|| self.stable.clone()),
+            "alpha" => self.alpha.clone().or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
+            "labs" => self.labs.clone(),
+            other => self.others.iter().find(|r| r.channel() == other).cloned(),
+        }
+    }
+
+    /// Every channel that has a release, in display order.
+    pub fn names(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for (name, r) in [("stable", &self.stable), ("beta", &self.beta), ("alpha", &self.alpha), ("labs", &self.labs)] {
+            if r.is_some() {
+                out.push(name.into());
+            }
+        }
+        out.extend(self.others.iter().map(|r| r.channel()));
+        out
     }
 }
 
@@ -352,14 +377,18 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             })
         });
         let Some(zip) = zip else { continue };
-        let setup = r["assets"].as_array().and_then(|assets| {
-            assets.iter().find(|a| {
-                let n = a["name"].as_str().unwrap_or("").to_ascii_lowercase();
-                n.starts_with("partyup-setup") && n.ends_with(".exe")
+        // "PartyUp-Manager-2.1.0.exe": the version is in the name.
+        let manager = r["assets"].as_array().and_then(|assets| {
+            assets.iter().find_map(|a| {
+                let name = a["name"].as_str().unwrap_or("");
+                let lower = name.to_ascii_lowercase();
+                let version = lower.strip_prefix("partyup-manager-")?.strip_suffix(".exe")?.to_string();
+                Some((version, a["browser_download_url"].as_str().unwrap_or("").to_string()))
             })
         });
         out.push(Release {
-            setup_url: setup.and_then(|a| a["browser_download_url"].as_str()).unwrap_or("").to_string(),
+            manager_version: manager.as_ref().map(|m| m.0.clone()).unwrap_or_default(),
+            manager_url: manager.map(|m| m.1).unwrap_or_default(),
             name: r["name"].as_str().unwrap_or(&tag).to_string(),
             label: tag.clone(),
             version: tag,
@@ -482,6 +511,44 @@ pub fn save_label(label: &str) {
     }
 }
 
+/// The channel the user picked in the manager ("stable", "beta", "alpha", "labs", ...).
+pub fn saved_channel_choice() -> Option<String> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("Channel").ok().filter(|s: &String| !s.is_empty())
+}
+
+pub fn save_channel_choice(channel: &str) {
+    use winreg::enums::HKEY_CURRENT_USER;
+    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
+        let _ = key.set_value("Channel", &channel.to_string());
+    }
+}
+
+/// The channel to start on: the one picked before, else the one you're installed on, else a
+/// hint in this exe's file name (a manager downloaded as "...labs..." starts on Labs), else stable.
+pub fn default_channel() -> String {
+    if let Some(c) = saved_channel_choice() {
+        return c;
+    }
+    if let Some(l) = saved_label().filter(|l| !l.is_empty()) {
+        return channel_of(&l);
+    }
+    let name = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase())).unwrap_or_default();
+    for c in ["labs", "alpha", "beta"] {
+        if name.contains(c) {
+            return c.into();
+        }
+    }
+    "stable".into()
+}
+
+/// Reads a PartyUp package zip from disk (for offline installs).
+pub fn read_package_zip(path: &Path) -> Result<(Vec<u8>, String), String> {
+    let data = fs::read(path).map_err(|e| format!("Can't read {}: {e}", path.display()))?;
+    let version = zip_version(&data).map_err(|e| format!("That zip isn't a PartyUp package ({e})."))?;
+    Ok((data, version))
+}
+
 pub fn find_titanfall() -> Option<PathBuf> {
     // Steam libraries first, then the EA app / Origin install, then the usual default folders.
     let steam = steam_dir()
@@ -510,8 +577,8 @@ pub fn find_titanfall() -> Option<PathBuf> {
 
 /// Downloads a newer PartyUp Manager and swaps it in for this exe (Windows lets a running exe
 /// be renamed). Returns the path to start. The old copy is removed the next time it starts.
-pub fn self_update(setup_url: &str) -> Result<PathBuf, String> {
-    let data = http_get(setup_url, "application/octet-stream")?;
+pub fn self_update(manager_url: &str) -> Result<PathBuf, String> {
+    let data = http_get(manager_url, "application/octet-stream")?;
     if data.len() < 500_000 || !data.starts_with(b"MZ") {
         return Err("The download isn't a PartyUp Manager exe.".into());
     }

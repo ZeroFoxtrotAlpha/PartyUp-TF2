@@ -1,13 +1,13 @@
 [package]
 name = "partyup-setup"
-version = "1.5.0"
+version = "2.0.0"
 edition = "2021"
-description = "Installs, updates and manages the PartyUp Northstar mod"
+description = "PartyUp Manager: installs, updates and manages the PartyUp Northstar mod (any version)"
 license = "MIT"
 build = "build.rs"
 
 [[bin]]
-name = "PartyUp-Setup"
+name = "PartyUp-Manager"
 path = "src/main.rs"
 
 [dependencies]
