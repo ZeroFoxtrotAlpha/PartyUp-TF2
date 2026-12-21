@@ -57,6 +57,9 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
+## Next milestone: 1.5 (private matches)
+- [ ] **Private matches without port forwarding:** UPnP self-check with Steam relay fallback. In Labs playtest, see [docs/1.5-labs-playtest.md](docs/1.5-labs-playtest.md).
+
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*

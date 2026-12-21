@@ -44,6 +44,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 | **Stable** | 1.1.0 | [Latest release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) | Everyone |
 | **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
 | **Alpha** | 1.4.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
+| **Labs** | 1.5.0 (planned) | [`labs` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs), pre-releases tagged `-labs` | Invited playtests of one experimental feature. Now: private matches without port forwarding ([plan](docs/1.5-labs-playtest.md)) |
 
 `main` always has the latest code. The PartyUp Manager's **Choose a version online** offers the newest stable, beta and alpha releases separately, and it tells you when the channel you're on has an update.
 
