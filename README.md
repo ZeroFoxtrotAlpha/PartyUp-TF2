@@ -30,7 +30,6 @@ Client-side only. Servers don't need it, and there's nothing to host.
 - **Follow the leader.** When the party leader joins a server, everyone in the party joins it too.
 - **Party chat.** The lobby chat box is party chat, and `/p` works in matches. Only your party sees it.
 - **Steam invites.** Friends accept from the Steam notification or your name in their friends list.
-- **Password sharing.** The leader can share a server password so the party can follow onto private servers.
 - Up to **8 players** per party.
 
 ## Requirements
@@ -101,13 +100,13 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, saved groups, leave
-- **Groups and People...:** your saved groups, favorites, muted and blocked players; add or remove anyone by name
-- **More...:** diagnostics, check for updates, Discord webhook, key bind tips and every chat command
+- **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, leave
+- **People...:** favorites, muted and blocked players; add or remove anyone by name
+- **More...:** diagnostics, check for updates, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
 
-The text box at the top is for the party name, a group name or a server password.
+The text box at the top is for the party name or a player's name.
 
 ### Inviting friends
 
@@ -151,8 +150,6 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p compact on/off` | Keep party notices out of chat |
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
-| `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
-| `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
 | `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
@@ -190,10 +187,9 @@ Check that the relay works for you with **PartyUp → Party → More → Check M
 ## Console commands
 
 ```
-party create | invite | accept | leave | follow 0/1 | sharepass <password> | say <msg> | menu | status
+party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 ```
 
-`party sharepass <password>` (leader only) shares a server password with the party so members can follow you onto a password-protected server. `party sharepass` with no password stops sharing it.
 
 ## Troubleshooting
 

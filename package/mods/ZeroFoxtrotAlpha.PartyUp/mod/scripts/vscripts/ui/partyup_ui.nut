@@ -98,11 +98,6 @@ bool function PartyUp_CanRejoinLeader( table st )
 	return PartyUp_CurrentServer() != target
 }
 
-bool function PartyUp_Hosting( table st )
-{
-	return "hostMode" in st && st.hostMode == "relay"
-}
-
 bool function PartyUp_LeaderUsesRelay( table st )
 {
 	return "hostKind" in st && st.hostKind == "relay"
@@ -171,15 +166,12 @@ void function PartyUp_Think()
 			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
 				continue
 
-			// Share the server password the leader chose to share, if any (private matches
-			// through the Steam relay have none).
-			string pass = server == "" || PartyUp_Hosting( st ) ? "" : GetConVarString( "party_share_password" )
+			// Server passwords aren't shared (relay private matches don't use one).
+			string pass = ""
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
 			{
 				file.lastPublished = key
-				array members = expect array( st.members )
-				PartyUp_PostWebhook( server, expect string( st.partyName ), expect string( st.leaderName ), members.len() )
 			}
 
 			// Then share the exact server, so same-named servers can't send members elsewhere.
@@ -510,7 +502,7 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 	}
 	if ( target.requiresPassword && password == "" )
 	{
-		PartyUp_FollowFailed( serverName, "it has a password (the leader can share it with: party sharepass <password>)" )
+		PartyUp_FollowFailed( serverName, "it has a password (PartyUp doesn't share server passwords)" )
 		return
 	}
 
@@ -710,11 +702,6 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			SetConVarInt( "party_follow_reset", GetConVarInt( "party_follow_reset" ) + 1 )
 			printt( "[PartyUp] Follow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" ) )
 			break
-		case "sharepass":
-			SetConVarString( "party_share_password", args.len() > 1 ? args[1] : "" )
-			file.lastPublished = "\x01"
-			printt( "[PartyUp] " + ( args.len() > 1 ? "Server password will be shared with the party." : "Stopped sharing the server password." ) )
-			break
 		case "say":
 			args.remove( 0 )
 			PU_Say( PartyUp_Join( args ) )
@@ -731,7 +718,7 @@ void function PartyUp_ConCommand( array<string> args = [] )
 		default:
 			if ( !PartyUp_RunCommand( PartyUp_Join( args ) ) )
 			{
-				printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status" )
+				printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status" )
 				foreach ( line in PartyUp_HelpLines() )
 					printt( "[PartyUp] " + line )
 			}

@@ -1,6 +1,6 @@
 untyped
 // PartyUp Party page: replaces the old Networks > Inbox. Everything you'd otherwise type in chat:
-// party actions, ready up, quick chat, names and groups, member options, and settings.
+// party actions, ready up, quick chat, party name, people, member options, and settings.
 
 global function PartyUp_AddHubMenu
 global function PartyUp_OpenHub
@@ -164,8 +164,7 @@ void function PartyUp_HubRender()
 		if ( st.invite != "" )
 			PartyUp_HubAdd( labels, "accept", "Join " + ( streamer ? "the" : expect string( st.invite ) + "'s" ) + " Party" )
 		PartyUp_HubAdd( labels, "rejoin", "Rejoin Last Party" )
-		PartyUp_HubAdd( labels, "groupinvite", "Invite Saved Group (name in box)" )
-		PartyUp_HubAdd( labels, "people", "Groups and People..." )
+		PartyUp_HubAdd( labels, "people", "People..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 	}
 	else
@@ -199,16 +198,14 @@ void function PartyUp_HubRender()
 		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		if ( leader )
 			PartyUp_HubAdd( labels, "name", "Set Party Name (from box)" )
-		PartyUp_HubAdd( labels, "groupsave", "Save Party as Group (name in box)" )
-		PartyUp_HubAdd( labels, "groupinvite", "Invite Saved Group (name in box)" )
-		PartyUp_HubAdd( labels, "people", "Groups and People..." )
+		PartyUp_HubAdd( labels, "people", "People..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
 	}
 	PartyUp_HubFill( file.actionButtons, labels )
 
 	// ---- settings
-	file.settings = [ "follow", "delay", "dnd", "private", "rejoin", "sounds", "compact", "streamer", "colorblind", "password" ]
+	file.settings = [ "follow", "delay", "dnd", "private", "rejoin", "sounds", "compact", "streamer", "colorblind" ]
 	int dnd = GetConVarInt( "party_dnd" )
 	array<string> settingLabels = [
 		"Follow Leader: " + PartyUp_OnOff( GetConVarBool( "party_follow" ) ),
@@ -219,8 +216,7 @@ void function PartyUp_HubRender()
 		"Sounds: " + PartyUp_OnOff( GetConVarBool( "party_sounds" ) ),
 		"Compact Chat: " + PartyUp_OnOff( GetConVarBool( "party_compact" ) ),
 		"Streamer Mode: " + PartyUp_OnOff( streamer ),
-		"Colorblind Colors: " + PartyUp_OnOff( GetConVarBool( "party_colorblind" ) ),
-		GetConVarString( "party_share_password" ) == "" ? "Share Server Password (from box)" : "Stop Sharing Server Password"
+		"Colorblind Colors: " + PartyUp_OnOff( GetConVarBool( "party_colorblind" ) )
 	]
 	PartyUp_HubFill( file.settingButtons, settingLabels )
 
@@ -268,7 +264,6 @@ void function PartyUp_HubRender()
 	if ( file.mode == "people" && st.steam )
 	{
 		info = [
-			"Saved groups: " + PartyUp_HubListText( st, "groups", false ),
 			"Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ),
 			"Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ),
 			"Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ),
@@ -411,13 +406,6 @@ void function PartyUp_HubActionClicked( var button )
 		case "name":
 			PartyUp_HubRun( "name " + text )
 			break
-		case "groupsave":
-		case "groupinvite":
-			if ( text == "" )
-				PartyUp_HubNotice( "Type a group name in the box first." )
-			else
-				PartyUp_HubRun( "group " + ( action == "groupsave" ? "save " : "invite " ) + text )
-			break
 		case "leave":
 			PU_HubLeave()
 			break
@@ -473,23 +461,6 @@ void function PartyUp_HubSettingClicked( var button )
 		case "colorblind":
 			SetConVarBool( "party_colorblind", !GetConVarBool( "party_colorblind" ) )
 			break
-		case "password":
-			if ( GetConVarString( "party_share_password" ) != "" )
-			{
-				SetConVarString( "party_share_password", "" )
-				PartyUp_HubNotice( "Stopped sharing the server password." )
-			}
-			else if ( PartyUp_HubText() == "" )
-			{
-				PartyUp_HubNotice( "Type the server password in the box first. Only your party gets it." )
-			}
-			else
-			{
-				SetConVarString( "party_share_password", PartyUp_HubText() )
-				Hud_SetText( file.textBox, "" )
-				PartyUp_HubNotice( "Your server password will be shared with the party." )
-			}
-			break
 	}
 	PartyUp_HubRender()
 }
@@ -527,7 +498,7 @@ string function PartyUp_HubModeTitle( bool streamer )
 		case "member":
 			return streamer ? "PARTY MEMBER" : file.modeName.toupper()
 		case "people":
-			return "GROUPS AND PEOPLE"
+			return "PEOPLE"
 		case "more":
 			return "MORE"
 	}
@@ -565,17 +536,12 @@ void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool stream
 			PartyUp_HubAdd( labels, "unblock", "Unblock (name in box)" )
 			PartyUp_HubAdd( labels, "mute", "Mute (name in box)" )
 			PartyUp_HubAdd( labels, "unmute", "Unmute (name in box)" )
-			PartyUp_HubAdd( labels, "groupdelete", "Delete Saved Group (name in box)" )
 			break
 
 		case "more":
 			PartyUp_HubAdd( labels, "netcheck", file.netPending ? "Checking your network..." : "Check My Network (can I host?)" )
 			PartyUp_HubAdd( labels, "diag", "Diagnostics" )
 			PartyUp_HubAdd( labels, "update", "Check for Updates" )
-			if ( GetConVarString( "party_webhook" ) != "" )
-				PartyUp_HubAdd( labels, "webhookoff", "Turn Off Discord Webhook" )
-			else
-				PartyUp_HubAdd( labels, "webhook", "Set Discord Webhook (link in box)" )
 			PartyUp_HubAdd( labels, "keys", "Key Bind Tips" )
 			PartyUp_HubAdd( labels, "help", "All Chat Commands" )
 			break
@@ -604,10 +570,7 @@ void function PartyUp_HubSubmenuClicked( string action )
 			return
 
 		case "people":
-			if ( action == "groupdelete" )
-				PartyUp_HubWithText( "group delete " )
-			else
-				PartyUp_HubWithText( action + " " )
+			PartyUp_HubWithText( action + " " )
 			return
 
 		case "more":
@@ -627,12 +590,6 @@ void function PartyUp_HubSubmenuClicked( string action )
 					break
 				case "update":
 					PartyUp_HubRun( "update" )
-					break
-				case "webhook":
-					PartyUp_HubWithText( "webhook " )
-					break
-				case "webhookoff":
-					PartyUp_HubRun( "webhook off" )
 					break
 				case "keys":
 					PartyUp_HubLinesDialog( "KEY BINDS", PartyUp_KeyLines() )

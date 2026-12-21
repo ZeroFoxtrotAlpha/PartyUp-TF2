@@ -6,6 +6,7 @@
   - If something still doesn't stick (another mod's items the host doesn't have), PartyUp tells you which items and why.
   - Loadout changes you make during a relay match are kept: the next map uses your edited loadouts, not the ones from before the match.
 - **Rejoin the leader's match.** When you're in a party and not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Same as `/p follow`.
+- **Removed: saved groups, server password sharing and the Discord webhook.** The Party page, chat commands (`/p group`, `party sharepass`, `/p webhook`) and their settings are gone. Relay private matches don't use passwords, so there was nothing left to share. (Votes were already removed in 1.4.0.)
 
 ## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)
 **Private matches through the Steam relay now work** (first successful test, Dec 21 2026).

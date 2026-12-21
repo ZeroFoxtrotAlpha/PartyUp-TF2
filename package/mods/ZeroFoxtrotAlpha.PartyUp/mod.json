@@ -23,11 +23,6 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
-			"Name": "party_share_password",
-			"DefaultValue": "",
-			"HelpString": "Leader only: server password shared with party members"
-		},
-		{
 			"Name": "party_follow_delay",
 			"DefaultValue": "8",
 			"HelpString": "Seconds of warning before following the leader out of a match (0-30)",
@@ -70,12 +65,6 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
-			"Name": "party_webhook",
-			"DefaultValue": "",
-			"HelpString": "Discord webhook URL: posts the leader's server when you lead a party",
-			"Flags": "ARCHIVE_PLAYERPROFILE"
-		},
-		{
 			"Name": "party_update_check",
 			"DefaultValue": "1",
 			"HelpString": "Check GitHub for a newer PartyUp at startup",
@@ -111,7 +100,7 @@
 			"Name": "party",
 			"Function": "PartyUp_ConCommand",
 			"Context": "UI",
-			"HelpString": "party menu (Party page) | create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | status | help (more commands)"
+			"HelpString": "party menu (Party page) | create | invite | accept | leave | follow 0/1 | say <msg> | status | help (more commands)"
 		}
 	],
 	"Scripts": [

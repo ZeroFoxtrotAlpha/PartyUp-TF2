@@ -72,7 +72,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*
 - [x] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them. *(1.3.0 beta; lists the missing mods, doesn't install them)*
 - [x] **Recent players:** a list of people you played with recently, with a quick invite. *(1.3.0 beta; Steam friends you've partied with, marked in Invite Friends)*
-- [x] **Saved groups:** save a friend group ("Friday squad") and invite them all at once. *(1.3.0 beta)*
+- [x] ~~**Saved groups:** save a friend group and invite them all at once.~~ *(1.3.0 beta; removed in 1.5.0-labs.3)*
 - [x] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers. *(1.2.0 beta)*
 - [x] **Ready check:** the leader asks "ready?", and members answer with one key before the party jumps to a new server. *(1.2.0 beta)*
 - [x] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose. *(1.2.0 beta)*
@@ -81,7 +81,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] **Private / open parties:** open parties let friends of members join without an invite. *(1.2.0 beta)*
 - [x] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends". *(1.2.0 beta)*
 - [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the radial wheel is still planned)
-- [x] **Discord webhook:** posts "Party is on <server>, come join" to a Discord channel. *(1.2.0 beta)*
+- [x] ~~**Discord webhook:** posts "Party is on <server>, come join" to a Discord channel.~~ *(1.2.0 beta; removed in 1.5.0-labs.3)*
 - [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
 - [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*
 - [x] **Compact mode:** option to hide the party HUD and notifications while playing. *(1.2.0 beta)*

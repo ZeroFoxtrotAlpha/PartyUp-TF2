@@ -1,7 +1,7 @@
 untyped
 // PartyUp extra commands and settings (1.2): leader transfer, ready check, kick, party name,
 // mute/block, Do Not Disturb, private parties, quick chat, diagnostics,
-// update notice, Discord webhook, sound cues, and keeping settings in sync with the helper.
+// update notice, sound cues, and keeping settings in sync with the helper.
 //
 // Used by the "party" console command and by "/p ..." in chat (the client script calls
 // PartyUp_ChatCommand through RunUIScript).
@@ -9,7 +9,6 @@ untyped
 global function PartyUp_ChatCommand
 global function PartyUp_RunCommand
 global function PartyUp_ExtrasThink
-global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 global function PartyUp_QuickChat
@@ -20,7 +19,6 @@ global function PartyUp_KeyLines
 const string PARTYUP_VERSION = "1.5.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
-const float WEBHOOK_MIN_GAP = 60.0
 
 struct
 {
@@ -29,8 +27,6 @@ struct
 	float blockSyncAt = -1.0
 	bool updateChecked = false
 	string updateAvailable = ""
-	string lastWebhookServer = ""
-	float lastWebhookAt = -999.0
 	// Hosting a private match: waiting for the helper to start the Steam relay.
 	bool hostPending = false
 	float hostPendingSince = 0.0
@@ -50,7 +46,7 @@ array<string> function PartyUp_HelpLines()
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
 		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
-		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
+		"/p rejoin | /p keys (key binding tips)",
 		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
@@ -227,29 +223,6 @@ bool function PartyUp_RunCommand( string text )
 			return true
 		}
 
-		case "group":
-		case "groups":
-		{
-			array<string> parts = split( arg, " " )
-			string action = parts.len() > 0 ? strip( parts[0] ).tolower() : ""
-			if ( parts.len() > 0 )
-				parts.remove( 0 )
-			if ( action == "" )
-				action = "list"
-			string groupName = PartyUp_JoinWords( parts )
-			if ( action == "save" )
-				PartyUp_Send( "GROUPSAVE", groupName )
-			else if ( action == "invite" )
-				PartyUp_Send( "GROUPINVITE", groupName )
-			else if ( action == "delete" || action == "remove" )
-				PartyUp_Send( "GROUPDELETE", groupName )
-			else if ( action == "list" )
-				PartyUp_Send( "GROUPLIST", "" )
-			else
-				PartyUp_Reply( "Usage: /p group save <name> | /p group invite <name> | /p group delete <name> | /p group list" )
-			return true
-		}
-
 		case "host":
 			if ( onOff == "stop" || onOff == "off" )
 			{
@@ -278,19 +251,6 @@ bool function PartyUp_RunCommand( string text )
 		case "binds":
 			foreach ( line in PartyUp_KeyLines() )
 				PartyUp_Reply( line )
-			return true
-
-		case "webhook":
-			if ( arg == "" || onOff == "off" )
-			{
-				SetConVarString( "party_webhook", "" )
-				PartyUp_Reply( "Discord webhook off." )
-			}
-			else
-			{
-				SetConVarString( "party_webhook", arg )
-				PartyUp_Reply( "Discord webhook set. When you lead a party, joining a server posts it there." )
-			}
 			return true
 
 		case "diag":
@@ -381,7 +341,7 @@ array<string> function PartyUp_DiagLines()
 		lines.append( "Blocked: " + PartyUp_CountIds( expect string( st.blocked ) ) + ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
 	}
 	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
-	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) + ", webhook " + ( GetConVarString( "party_webhook" ) != "" ) )
+	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) )
 	if ( st.steam && "hostMode" in st )
 	{
 		string mode = expect string( st.hostMode )
@@ -618,28 +578,6 @@ bool function PartyUp_IsNewer( string candidate, string current )
 			return x > y
 	}
 	return false
-}
-
-// ---------------------------------------------------------------- Discord webhook
-
-// Called when the party leader's server is shared with the party.
-void function PartyUp_PostWebhook( string server, string partyName, string leaderName, int memberCount )
-{
-	string url = strip( GetConVarString( "party_webhook" ) )
-	if ( url == "" || server == "" )
-		return
-	if ( url.find( "https://discord.com/api/webhooks/" ) != 0 && url.find( "https://discordapp.com/api/webhooks/" ) != 0 )
-		return
-	if ( server == file.lastWebhookServer && Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP * 10.0 )
-		return
-	if ( Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP )
-		return
-	file.lastWebhookServer = server
-	file.lastWebhookAt = Time()
-
-	string who = partyName != "" ? partyName : leaderName + "'s party"
-	string content = "**" + who + "** (" + memberCount + "/8) is playing on **" + server + "** in Titanfall 2 Northstar. Come join! (PartyUp)"
-	NSHttpPostBody( url, EncodeJSON( { content = content } ) )
 }
 
 // ---------------------------------------------------------------- helpers

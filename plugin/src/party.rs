@@ -3,7 +3,7 @@
 
 use crate::net;
 use crate::steam::*;
-use std::collections::{BTreeMap, HashSet, VecDeque};
+use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -39,7 +39,6 @@ pub struct Party {
     rejoining: bool,
     last_failed_join: u64,
     recent: Vec<u64>,
-    groups: BTreeMap<String, Vec<u64>>,
     loaded: bool,
     /// Hosting a private match: "" off or "relay" (the Steam relay is the only way to host).
     host_mode: String,
@@ -273,35 +272,17 @@ fn remove_file(name: &str) {
     }
 }
 
-/// Loads recent players and saved groups once.
+/// Loads recent players once.
 pub fn load_saved(p: &mut Party) {
     if p.loaded {
         return;
     }
     p.loaded = true;
     p.recent = read_file("recent.txt").lines().filter_map(|l| l.trim().parse().ok()).collect();
-    for line in read_file("groups.txt").lines() {
-        if let Some((name, ids)) = line.split_once('\t') {
-            let ids: Vec<u64> = ids.split(',').filter_map(|v| v.trim().parse().ok()).collect();
-            if !name.trim().is_empty() && !ids.is_empty() {
-                p.groups.insert(name.trim().to_string(), ids);
-            }
-        }
-    }
 }
 
 fn save_recent(p: &Party) {
     write_file("recent.txt", &p.recent.iter().map(|id| id.to_string()).collect::<Vec<_>>().join("\n"));
-}
-
-fn save_groups(p: &Party) {
-    let text = p
-        .groups
-        .iter()
-        .map(|(name, ids)| format!("{name}\t{}", ids.iter().map(|id| id.to_string()).collect::<Vec<_>>().join(",")))
-        .collect::<Vec<_>>()
-        .join("\n");
-    write_file("groups.txt", &text);
 }
 
 /// Remembers the people you've partied with, newest first.
@@ -756,60 +737,6 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             }
         }
         "REJOIN" => rejoin(s, p),
-        "GROUPSAVE" => {
-            load_saved(p);
-            let me = s.me();
-            let ids: Vec<u64> = p.members.iter().copied().filter(|m| *m != me).collect();
-            let name: String = arg.chars().filter(|c| !c.is_control() && *c != '\t').take(24).collect();
-            if name.trim().is_empty() {
-                return p.notice("Usage: /p group save <name>");
-            }
-            if ids.is_empty() {
-                return p.notice("Get some people in your party first, then save them as a group.");
-            }
-            let count = ids.len();
-            p.groups.insert(name.trim().to_string(), ids);
-            save_groups(p);
-            p.notice(&format!("Saved group \"{}\" ({count} people). Invite them all with /p group invite {}.", name.trim(), name.trim()));
-        }
-        "GROUPINVITE" => {
-            load_saved(p);
-            let key = p.groups.keys().find(|k| k.eq_ignore_ascii_case(arg)).cloned();
-            let Some(key) = key else { return p.notice(&format!("No group called \"{arg}\". See /p group list.")) };
-            let ids = p.groups[&key].clone();
-            let members = p.members.clone();
-            let mut sent = 0;
-            for id in ids {
-                if !members.contains(&id) && !p.blocked.contains(&id) {
-                    invite_user(s, p, id);
-                    sent += 1;
-                }
-            }
-            if sent == 0 {
-                p.notice(&format!("Everyone in \"{key}\" is already in your party."));
-            }
-        }
-        "GROUPDELETE" => {
-            load_saved(p);
-            let key = p.groups.keys().find(|k| k.eq_ignore_ascii_case(arg)).cloned();
-            match key {
-                Some(k) => {
-                    p.groups.remove(&k);
-                    save_groups(p);
-                    p.notice(&format!("Deleted group \"{k}\"."));
-                }
-                None => p.notice(&format!("No group called \"{arg}\".")),
-            }
-        }
-        "GROUPLIST" => {
-            load_saved(p);
-            if p.groups.is_empty() {
-                p.notice("No saved groups yet. Save your current party with /p group save <name>.");
-            } else {
-                let list = p.groups.iter().map(|(n, ids)| format!("{n} ({})", ids.len())).collect::<Vec<_>>().join(", ");
-                p.notice(&format!("Saved groups: {list}"));
-            }
-        }
         "BLOCKLIST" => p.blocked = parse_ids(arg),
         "MUTELIST" => p.muted = parse_ids(arg),
         "FAVLIST" => p.favorites = parse_ids(arg),
@@ -956,9 +883,8 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
-    let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -984,7 +910,6 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         names_json(s, &p.blocked),
         names_json(s, &p.muted),
         names_json(s, &p.favorites),
-        groups,
         json_str(&p.host_mode),
         json_str(&host_kind),
         tunnel_port,
