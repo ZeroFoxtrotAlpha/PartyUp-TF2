@@ -1,7 +1,7 @@
 # Changelog
 
 ## 1.5.0-labs.3 (Labs playtest: private matches)
-- **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
+- **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. Your progression setting is kept as it is. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
 - **Rejoin the leader's match.** When you're in a party and not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Same as `/p follow`.
 
 ## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)

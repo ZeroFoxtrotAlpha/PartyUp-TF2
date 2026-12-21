@@ -176,10 +176,7 @@ void function PartyUp_LoadoutsApply( string level )
 	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
 		return
 
-	// Turn progression off for us on this server, so our gear isn't locked behind the
-	// placeholder data's level 1.
-	ClientCommand( "ns_progression 0" )
-	wait SEND_GAP
+	// Progression stays as the player set it (Northstar sends that preference on connect).
 
 	// Send every property of each loadout that differs (all of it, in order, so parent changes
 	// can't reset children we skipped).
