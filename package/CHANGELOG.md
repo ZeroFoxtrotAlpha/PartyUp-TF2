@@ -6,7 +6,7 @@ Invited playtest build. Everything from 1.4.0 alpha, plus:
 - **Host Private Match** with no port forwarding: UPnP self-check, then Steam relay fallback, random password managed by PartyUp, party follows you in. **Host Through Steam Relay Only** skips UPnP.
 - The lobby's **Private Match** button now hosts through PartyUp when you lead a party (UPnP self-check, Steam relay fallback, random password, party follows you in). Without a party it's Northstar's normal private match.
 - Fixed: hosting settings (relay sign-in, server-list listing, the random password) never took effect, because the menu sent them to the lobby server as console commands. The plugin now sets them in the engine directly, and keeps them set while you host (starting a private match re-runs `autoexec_ns_server.cfg`).
-- Fixed: the `PARTYUP |` chat label now also shows in the private match lobby.
+- Fixed: chat in a private match lobby goes to the players in the match again (PartyUp was sending it to the Steam party). The chat box there is labelled **PRIVATE MATCH**; party chat is `/p <message>`.
 - Every chat command now has a button on the Party page (nothing is chat-only except chatting).
 - **More → Diagnostics** shows hosting state: mode, password, relay port and connection, server settings.
 - Crash safety: if the game closes while hosting through the relay, the server settings are put back on the next start.

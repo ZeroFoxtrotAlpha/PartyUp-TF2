@@ -21,10 +21,11 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 		rest = strip( text.slice( 3 ) )
 	else if ( text.find( "/party " ) == 0 )
 		rest = strip( text.slice( 7 ) )
-	else if ( !message.isIngame && text != "" )
+	else if ( !message.isIngame && text != "" && GetCurrentPlaylistName() != "private_match" )
 	{
-		// The lobby's NETWORK chat box went to the old Titanfall Network, which is gone.
-		// Everything typed there is party chat now.
+		// The main lobby's chat box went to the old Titanfall Network, which is gone, so
+		// everything typed there is party chat. A private match lobby is a real server:
+		// chat there goes to the players in it (party chat is /p <message>).
 		message.sendMessage = false
 		if ( !PU_Say( text ) )
 			PU_LocalNotice( "You're not in a party yet. Pick Party under PartyUp to start one, then chat here." )

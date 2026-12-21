@@ -320,6 +320,18 @@ void function PartyUp_UpdateChatLabel( table st )
 	// Replaces the "NETWORK | #name" header of the lobby chat box,
 	// e.g. "PARTYUP | #Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
 	// is filled by the game itself, so the party members are listed here instead.
+	// In a private match lobby the chat box is the match's own chat, so say so.
+	if ( GetMenuVarBool( "isPrivateMatch" ) )
+	{
+		string pmLabel = "PRIVATE MATCH `2| `1party chat: /p <message>"
+		if ( pmLabel == file.chatLabel && Time() - file.chatLabelAt < 3.0 )
+			return
+		file.chatLabel = pmLabel
+		file.chatLabelAt = Time()
+		UICodeCallback_SetChatroomMode( pmLabel )
+		return
+	}
+
 	string label = "PARTYUP `2| `1#Party"
 	if ( st.steam && st.inParty )
 	{
