@@ -44,7 +44,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 
 | Branch | What it is | Current release |
 |---|---|---|
-| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0): Native Steam P2P Gameplay and UI Polish |
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.5.0) until the next beta |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.5.0) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.5.0) until the next playtest (1.6) |
