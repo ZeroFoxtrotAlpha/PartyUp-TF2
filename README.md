@@ -55,7 +55,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 ### Option 1: PartyUp-Setup.exe (easiest)
 
 1. Download `PartyUp-Setup-<version>.exe` from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest).
-2. Double-click it. It installs right away (offering to close Titanfall 2 if it's open), then offers **Launch Northstar** or the PartyUp Manager. Run it again any time for updates, Check My Network, bug reports or uninstall.
+2. Double-click it. It installs right away (offering to close Titanfall 2 if it's open), then opens the PartyUp Manager (Launch Northstar, Check My Network, updates, bug reports, uninstall). Run it again any time to get back to the manager.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
 
 It opens the **PartyUp Manager**, which shows your Titanfall 2 folder, the installed version, whether the game is running, and whether there's an update:

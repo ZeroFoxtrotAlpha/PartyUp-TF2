@@ -17,7 +17,7 @@
 //! is put back automatically if the install fails.
 //!
 //! Double-clicking installs right away when PartyUp is missing or older than the version built in
-//! (Titanfall 2 is closed first if you say so), then offers Launch Northstar or the manager.
+//! (Titanfall 2 is closed first if you say so), then opens the manager with an "installed" note.
 //! /manager opens the manager without installing.
 //!
 //! For scripts: PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]
@@ -106,27 +106,10 @@ fn main() {
         None => true,
         Some(v) => version_cmp(v, &bundled).is_lt() || (version_cmp(v, &bundled).is_eq() && saved_label().as_deref() != Some(SETUP_LABEL)),
     };
+    let mut just_installed = false;
     if needs_install && !has("/manager") {
         if let Some(dir) = ensure_folder(&mut game) {
-            if run_step(&mut game, dir.clone(), |d| install_zip(d, PACKAGE_ZIP).map(|m| (m, SETUP_LABEL.to_string())), false) {
-                let mut buttons = Vec::new();
-                if dir.join("NorthstarLauncher.exe").is_file() {
-                    buttons.push((1, "Launch Northstar\nStart Titanfall 2 with PartyUp now.".to_string()));
-                }
-                buttons.push((2, "Open the PartyUp Manager\nCheck your network, updates, tools and uninstall.".to_string()));
-                let text = format!(
-                    "Installed in:\n{}\n\nIn the lobby, open PartyUp > Party. Run this file again any time to update, check your network or uninstall.",
-                    dir.display()
-                );
-                match ui::choose(&format!("PartyUp {SETUP_LABEL} is installed"), &text, &buttons) {
-                    Some(1) => {
-                        launch_northstar(&dir);
-                        return;
-                    }
-                    Some(2) => {}
-                    _ => return,
-                }
-            }
+            just_installed = run_step(&mut game, dir, |d| install_zip(d, PACKAGE_ZIP).map(|m| (m, SETUP_LABEL.to_string())), false);
         }
     }
 
@@ -156,8 +139,12 @@ fn main() {
             (Some(Ok(_)), None) => "Online: nothing newer than this setup.".to_string(),
             _ => "Couldn't check online (offline?).".to_string(),
         };
+        let mut banner = String::new();
+        if std::mem::take(&mut just_installed) {
+            banner = format!("\u{2705} PartyUp {SETUP_LABEL} is installed. Press Launch Northstar, then open PartyUp > Party in the lobby.\n\n");
+        }
         let on_labs = installed.is_some() && saved_label().map(|l| l.to_ascii_lowercase().contains("labs")).unwrap_or(false);
-        let mut content = format!("Titanfall 2 folder:\n{folder_text}\n\nInstalled: {installed_text}\n{online_text}\nThis setup contains: PartyUp {SETUP_LABEL}");
+        let mut content = format!("{banner}Titanfall 2 folder:\n{folder_text}\n\nInstalled: {installed_text}\n{online_text}\nThis setup contains: PartyUp {SETUP_LABEL}");
         if on_labs {
             content.push_str("\n\n\u{1f9ea} You're on the Labs playtest. Thanks for testing! Send a bug report after each session.");
         }
@@ -201,7 +188,7 @@ fn main() {
             Some(9) => {
                 let Some(dir) = ensure_folder(&mut game) else { continue };
                 if online.as_ref().map(|r| r.is_err()).unwrap_or(true) {
-                    online = Some(ui::busy("Checking GitHub...", "Looking for PartyUp releases.", || fetch_releases_timeout(30)));
+                    online = ui::busy_cancel("Checking GitHub...", "Looking for PartyUp releases. Cancel to stop.", || fetch_releases_timeout(30));
                 }
                 match &online {
                     Some(Ok(list)) => {
@@ -241,7 +228,7 @@ fn main() {
             Some(2) => {
                 let Some(dir) = ensure_folder(&mut game) else { continue };
                 if online.as_ref().map(|r| r.is_err()).unwrap_or(true) {
-                    online = Some(ui::busy("Checking GitHub...", "Looking for PartyUp releases.", || fetch_releases_timeout(30)));
+                    online = ui::busy_cancel("Checking GitHub...", "Looking for PartyUp releases. Cancel to stop.", || fetch_releases_timeout(30));
                 }
                 match &online {
                     Some(Ok(list)) => {
@@ -449,9 +436,10 @@ fn install_release(game: &mut Option<PathBuf>, dir: PathBuf, release: &Release) 
         return;
     }
     let url = release.zip_url.clone();
-    let data = match ui::busy("Downloading...", &format!("PartyUp {} from GitHub.", release.label), move || download(&url)) {
-        Ok(d) => d,
-        Err(e) => {
+    let data = match ui::busy_cancel("Downloading...", &format!("PartyUp {} from GitHub. Cancel to stop.", release.label), move || download(&url)) {
+        None => return,
+        Some(Ok(d)) => d,
+        Some(Err(e)) => {
             ui::message(ui::Icon::Error, "Download failed", &format!("{e}\n\nYou can download it yourself from:\n{RELEASES_PAGE}"));
             return;
         }
@@ -497,7 +485,7 @@ fn plain_notes(md: &str, max: usize) -> String {
 const FIREWALL_RULE: &str = "PartyUp Northstar hosting (UDP 37015)";
 
 fn network_check_flow() {
-    let lines = ui::busy("Checking your network...", "UPnP, your internet address, IPv6 and Windows Firewall. About 10 seconds.", network_check);
+    let Some(lines) = ui::busy_cancel("Checking your network...", "UPnP, your internet address, IPv6 and Windows Firewall. Up to 10 seconds. Cancel to stop.", network_check) else { return };
     let firewall_ok = lines.iter().any(|l| l.starts_with("Windows Firewall: allowed"));
     let text = lines.join("\n");
     let mut buttons = Vec::new();
@@ -569,10 +557,14 @@ fn network_check() -> Vec<String> {
     use std::net::{IpAddr, Ipv4Addr, SocketAddr};
     use std::time::Duration;
     let text = |url: &str| http_get_timeout(url, "text/plain", 6).ok().map(|b| String::from_utf8_lossy(&b).trim().to_string());
+    // The slow lookups run side by side.
+    let ipv4_job = std::thread::spawn(move || text("https://api.ipify.org").and_then(|t| t.parse::<Ipv4Addr>().ok()));
+    let ipv6_job = std::thread::spawn(move || text("https://api6.ipify.org").filter(|t| t.contains(':')));
+    let firewall_job = std::thread::spawn(firewall_rule_exists);
     let mut lines = Vec::new();
     let local = local_ipv4();
     lines.push(format!("This PC: {}", local.map(|i| i.to_string()).unwrap_or_else(|| "not found (are you online?)".into())));
-    let public = text("https://api.ipify.org").and_then(|t| t.parse::<Ipv4Addr>().ok());
+    let public = ipv4_job.join().ok().flatten();
     lines.push(format!("Public IPv4: {}", public.map(|i| i.to_string()).unwrap_or_else(|| "couldn't check".into())));
 
     let gw = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }).ok();
@@ -600,9 +592,9 @@ fn network_check() -> Vec<String> {
         }
         None => lines.push("Router (UPnP): no answer (UPnP is off or unsupported)".into()),
     }
-    let ipv6 = text("https://api6.ipify.org").filter(|t| t.contains(':'));
+    let ipv6 = ipv6_job.join().ok().flatten();
     lines.push(format!("Public IPv6: {}", if ipv6.is_some() { "yes" } else { "no" }));
-    let firewall = firewall_rule_exists();
+    let firewall = firewall_job.join().unwrap_or(false);
     lines.push(format!(
         "Windows Firewall: {}",
         if firewall { "allowed (PartyUp rule for UDP 37015)" } else { "no PartyUp rule yet (Windows may block players when you host)" }
@@ -650,7 +642,7 @@ fn bug_report(game: &Path, installed: Option<&str>) {
     }
     let game = game.to_path_buf();
     let installed = installed.map(str::to_string);
-    let result = ui::busy("Making the bug report...", "Collecting logs and running a network check.", move || make_bug_report(&game, installed.as_deref()));
+    let Some(result) = ui::busy_cancel("Making the bug report...", "Collecting logs and running a network check. Cancel to stop.", move || make_bug_report(&game, installed.as_deref())) else { return };
     match result {
         Ok(path) => {
             let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", path.display())).spawn();
@@ -1314,6 +1306,8 @@ mod ui {
 
     struct Busy {
         done: std::sync::atomic::AtomicBool,
+        /// Cancel / X closes the window even if the work isn't finished.
+        cancellable: bool,
     }
 
     unsafe extern "system" fn busy_callback(hwnd: windows_sys::Win32::Foundation::HWND, msg: TASKDIALOG_NOTIFICATIONS, _w: usize, _l: isize, data: isize) -> i32 {
@@ -1333,7 +1327,7 @@ mod ui {
             }
             // Keep the window open until the work is finished.
             m if m == TDN_BUTTON_CLICKED => {
-                if done {
+                if done || busy.cancellable {
                     0
                 } else {
                     1
@@ -1347,7 +1341,7 @@ mod ui {
     pub fn busy<T: Send>(heading: &str, content: &str, work: impl FnOnce() -> T + Send) -> T {
         use std::sync::atomic::Ordering;
         use std::sync::Arc;
-        let busy = Arc::new(Busy { done: std::sync::atomic::AtomicBool::new(false) });
+        let busy = Arc::new(Busy { done: std::sync::atomic::AtomicBool::new(false), cancellable: false });
         let flag = busy.clone();
         std::thread::scope(|scope| {
         let handle = scope.spawn(move || {
@@ -1381,6 +1375,51 @@ mod ui {
         }
         handle.join().expect("background work failed")
         })
+    }
+
+    /// Like `busy`, but Cancel or the X closes the window right away and returns None; the work
+    /// finishes in the background and its result is dropped.
+    pub fn busy_cancel<T: Send + 'static>(heading: &str, content: &str, work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
+        use std::sync::atomic::Ordering;
+        use std::sync::{Arc, Mutex};
+        let busy = Arc::new(Busy { done: std::sync::atomic::AtomicBool::new(false), cancellable: true });
+        let result: Arc<Mutex<Option<T>>> = Arc::new(Mutex::new(None));
+        let (flag, slot) = (busy.clone(), result.clone());
+        std::thread::spawn(move || {
+            let out = work();
+            if let Ok(mut g) = slot.lock() {
+                *g = Some(out);
+            }
+            flag.done.store(true, Ordering::SeqCst);
+        });
+
+        let title = wide(TITLE);
+        let heading = wide(heading);
+        let content = wide(content);
+        unsafe {
+            let mut cfg: TASKDIALOGCONFIG = std::mem::zeroed();
+            cfg.cbSize = std::mem::size_of::<TASKDIALOGCONFIG>() as u32;
+            cfg.hInstance = GetModuleHandleW(std::ptr::null());
+            cfg.dwFlags = TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_CALLBACK_TIMER | TDF_POSITION_RELATIVE_TO_WINDOW | TDF_ALLOW_DIALOG_CANCELLATION;
+            cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+            cfg.pszWindowTitle = title.as_ptr();
+            cfg.Anonymous1.pszMainIcon = 1 as _;
+            cfg.pszMainInstruction = heading.as_ptr();
+            cfg.pszContent = content.as_ptr();
+            cfg.cxWidth = 260;
+            cfg.pfCallback = Some(busy_callback);
+            cfg.lpCallbackData = Arc::as_ptr(&busy) as isize;
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            if !busy.done.load(Ordering::SeqCst) {
+                let mut pressed = 0i32;
+                TaskDialogIndirect(&cfg, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut());
+            }
+        }
+        if busy.done.load(Ordering::SeqCst) {
+            result.lock().ok().and_then(|mut g| g.take())
+        } else {
+            None
+        }
     }
 
     fn show(heading: &str, content: &str, buttons: &[(i32, String)], links: bool, icon: Option<Icon>) -> Option<i32> {
