@@ -10,6 +10,9 @@
 //!   - Launch Northstar
 //!   - Tools: open the mod or log folder, restore the previous version, turn PartyUp back on in
 //!     Northstar, change the Titanfall 2 folder, uninstall (optionally with saved settings)
+//!   - Check My Network: can this PC host a private match (UPnP, CGNAT, double NAT, IPv6,
+//!     Windows Firewall), with a one-click firewall fix
+//!   - Labs: shows you're on a Labs playtest, sends a bug report zip, Leave Labs
 //! Installing closes Titanfall 2 first if you say so, and keeps a backup of the old version that
 //! is put back automatically if the install fails.
 //!
@@ -117,7 +120,11 @@ fn main() {
             (Some(Ok(_)), None) => "Online: nothing newer than this setup.".to_string(),
             _ => "Couldn't check online (offline?).".to_string(),
         };
+        let on_labs = installed.is_some() && saved_label().map(|l| l.to_ascii_lowercase().contains("labs")).unwrap_or(false);
         let mut content = format!("Titanfall 2 folder:\n{folder_text}\n\nInstalled: {installed_text}\n{online_text}\nThis setup contains: PartyUp {SETUP_LABEL}");
+        if on_labs {
+            content.push_str("\n\n\u{1f9ea} You're on the Labs playtest. Thanks for testing! Send a bug report after each session.");
+        }
         if disabled {
             content.push_str("\n\n\u{26a0} PartyUp is turned off in Northstar. Use Tools to turn it on.");
         }
@@ -136,13 +143,57 @@ fn main() {
             Some(_) => format!("Repair PartyUp {SETUP_LABEL}\nReinstalls the files. Your settings and groups are kept."),
         };
         buttons.push((1, bundled_label));
-        buttons.push((2, "Choose a version online\nStable, beta or alpha from GitHub, with release notes.".to_string()));
         if installed.is_some() && game.as_deref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false) {
             buttons.push((6, "Launch Northstar\nStarts Titanfall 2 with Northstar and PartyUp.".to_string()));
         }
+        buttons.push((7, "Check My Network\nCan this PC host a private match? UPnP, CGNAT, Windows Firewall.".to_string()));
+        if on_labs {
+            buttons.push((8, "Send a Labs bug report\nPacks your logs and versions into a zip on your Desktop.".to_string()));
+            buttons.push((9, "Leave Labs\nGo back to the stable (or alpha) version.".to_string()));
+        }
+        buttons.push((2, "Choose a version online\nStable, beta, alpha or Labs from GitHub, with release notes.".to_string()));
         buttons.push((3, "Tools\nFolders and logs, restore previous version, change folder, uninstall.".to_string()));
 
-        match ui::choose(&format!("PartyUp Manager: Steam parties for Northstar"), &content, &buttons) {
+        let title = if on_labs { "PartyUp Manager (Labs playtest)" } else { "PartyUp Manager: Steam parties for Northstar" };
+        match ui::choose(title, &content, &buttons) {
+            Some(7) => network_check_flow(),
+            Some(8) => {
+                if let Some(dir) = &game {
+                    bug_report(dir, installed.as_deref());
+                }
+            }
+            Some(9) => {
+                let Some(dir) = ensure_folder(&mut game) else { continue };
+                if online.as_ref().map(|r| r.is_err()).unwrap_or(true) {
+                    online = Some(ui::busy("Checking GitHub...", "Looking for PartyUp releases.", || fetch_releases_timeout(30)));
+                }
+                match &online {
+                    Some(Ok(list)) => {
+                        let ch = Channels::from(list.as_slice());
+                        let mut opts = Vec::new();
+                        if let Some(s) = &ch.stable {
+                            opts.push((1, format!("Go back to stable {}\nThe recommended version.", s.label)));
+                        }
+                        if let Some(a) = &ch.alpha {
+                            opts.push((2, format!("Go to alpha {}\nNewest features outside Labs.", a.label)));
+                        }
+                        if opts.is_empty() {
+                            ui::message(ui::Icon::Info, "Nothing to go back to", &format!("No stable or alpha release was found online.\n\n{RELEASES_PAGE}"));
+                        } else {
+                            let pick = match ui::choose("Leave Labs", "Your saved groups and settings are kept. Thanks for testing!", &opts) {
+                                Some(1) => ch.stable.clone(),
+                                Some(2) => ch.alpha.clone(),
+                                _ => None,
+                            };
+                            if let Some(rel) = pick {
+                                install_release(&mut game, dir, &rel);
+                            }
+                        }
+                    }
+                    Some(Err(e)) => ui::message(ui::Icon::Error, "Couldn't reach GitHub", &format!("{e}\n\n{RELEASES_PAGE}")),
+                    None => {}
+                }
+            }
             Some(1) => {
                 let Some(dir) = ensure_folder(&mut game) else { continue };
                 run_with_retry(&mut game, dir, |d| install_zip(d, PACKAGE_ZIP).map(|m| (m, SETUP_LABEL.to_string())));
@@ -197,6 +248,12 @@ fn tools(game: &mut Option<PathBuf>, installed: Option<&str>, disabled: bool) {
     if !strays.is_empty() {
         buttons.push((5, format!("Remove {} old or duplicate copie{}\nOld PartyUp copies in R2Northstar\\mods can load twice.", strays.len(), if strays.len() == 1 { "" } else { "s" })));
     }
+    if !firewall_rule_exists() {
+        buttons.push((8, "Allow hosting through Windows Firewall\nAdds one rule for UDP 37015 (admin prompt).".to_string()));
+    }
+    if game.is_some() && installed.is_some() {
+        buttons.push((9, "Make a bug report\nYour logs, versions and a network check in a zip on your Desktop.".to_string()));
+    }
     buttons.push((6, "Change Titanfall 2 folder\nPick the folder that contains NorthstarLauncher.exe.".to_string()));
     if installed.is_some() || !strays.is_empty() {
         buttons.push((7, "Uninstall PartyUp\nRemoves every installed version.".to_string()));
@@ -226,6 +283,14 @@ fn tools(game: &mut Option<PathBuf>, installed: Option<&str>, disabled: bool) {
                 let _ = d;
             }
         }
+        (8, _) => {
+            add_firewall_rule();
+            std::thread::sleep(std::time::Duration::from_secs(3));
+            if firewall_rule_exists() {
+                ui::message(ui::Icon::Info, "Done", "Windows Firewall now lets players reach your private match on UDP 37015.");
+            }
+        }
+        (9, Some(d)) => bug_report(&d, installed),
         (6, _) => {
             if let Some(p) = pick_game_folder(game.as_deref()) {
                 save_game_dir(&p);
@@ -382,6 +447,220 @@ fn plain_notes(md: &str, max: usize) -> String {
         }
     }
     out.trim().to_string()
+}
+
+// ---------------------------------------------------------------- Check My Network
+
+const FIREWALL_RULE: &str = "PartyUp Northstar hosting (UDP 37015)";
+
+fn network_check_flow() {
+    let lines = ui::busy("Checking your network...", "UPnP, your internet address, IPv6 and Windows Firewall. About 10 seconds.", network_check);
+    let firewall_ok = lines.iter().any(|l| l.starts_with("Windows Firewall: allowed"));
+    let text = lines.join("\n");
+    let mut buttons = Vec::new();
+    if !firewall_ok {
+        buttons.push((1, "Allow hosting through Windows Firewall\nAdds one rule for UDP 37015. Windows asks for admin permission.".to_string()));
+    }
+    buttons.push((2, "Copy the result\nPaste it into the Labs chat or a GitHub issue.".to_string()));
+    match ui::choose("Can I host?", &text, &buttons) {
+        Some(1) => {
+            add_firewall_rule();
+            for _ in 0..20 {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                if firewall_rule_exists() {
+                    ui::message(ui::Icon::Info, "Done", "Windows Firewall now lets players reach your private match on UDP 37015.");
+                    return;
+                }
+            }
+            ui::message(ui::Icon::Error, "The firewall rule wasn't added", "Windows didn't add the rule (the admin prompt may have been declined). You can try again from Check My Network.");
+        }
+        Some(2) => copy_to_clipboard(&text),
+        _ => {}
+    }
+}
+
+fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
+    use std::os::windows::process::CommandExt;
+    cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+}
+
+fn firewall_rule_exists() -> bool {
+    let out = hidden(&mut std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={FIREWALL_RULE}")])).output();
+    match out {
+        Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("37015"),
+        Err(_) => false,
+    }
+}
+
+/// Adds the inbound rule through an admin prompt (UAC).
+fn add_firewall_rule() {
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let verb = wide("runas");
+    let file = wide("netsh.exe");
+    let params = wide(&format!("advfirewall firewall add rule name=\"{FIREWALL_RULE}\" dir=in action=allow protocol=UDP localport=37015"));
+    unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), params.as_ptr(), std::ptr::null(), SW_HIDE) };
+}
+
+fn copy_to_clipboard(text: &str) {
+    use std::io::Write;
+    if let Ok(mut child) = hidden(&mut std::process::Command::new("clip")).stdin(std::process::Stdio::piped()).spawn() {
+        if let Some(stdin) = child.stdin.as_mut() {
+            let _ = stdin.write_all(text.as_bytes());
+        }
+        let _ = child.wait();
+    }
+}
+
+fn local_ipv4() -> Option<std::net::Ipv4Addr> {
+    let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    s.connect("8.8.8.8:80").ok()?;
+    match s.local_addr().ok()?.ip() {
+        std::net::IpAddr::V4(ip) => Some(ip),
+        _ => None,
+    }
+}
+
+fn network_check() -> Vec<String> {
+    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+    use std::time::Duration;
+    let text = |url: &str| http_get_timeout(url, "text/plain", 6).ok().map(|b| String::from_utf8_lossy(&b).trim().to_string());
+    let mut lines = Vec::new();
+    let local = local_ipv4();
+    lines.push(format!("This PC: {}", local.map(|i| i.to_string()).unwrap_or_else(|| "not found (are you online?)".into())));
+    let public = text("https://api.ipify.org").and_then(|t| t.parse::<Ipv4Addr>().ok());
+    lines.push(format!("Public IPv4: {}", public.map(|i| i.to_string()).unwrap_or_else(|| "couldn't check".into())));
+
+    let gw = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }).ok();
+    let mut wan: Option<Ipv4Addr> = None;
+    let mut mapped = false;
+    match &gw {
+        Some(gw) => {
+            match gw.get_external_ip() {
+                Ok(IpAddr::V4(ip)) => {
+                    wan = Some(ip);
+                    lines.push(format!("Router (UPnP): found, internet address {ip}"));
+                }
+                _ => lines.push("Router (UPnP): found, but it didn't give its address".into()),
+            }
+            if let Some(l) = local {
+                match gw.add_port(igd_next::PortMappingProtocol::UDP, 37015, SocketAddr::new(IpAddr::V4(l), 37015), 60, "PartyUp network check") {
+                    Ok(()) => {
+                        mapped = true;
+                        let _ = gw.remove_port(igd_next::PortMappingProtocol::UDP, 37015);
+                        lines.push("UPnP port test: the router opened UDP 37015 (closed it again)".into());
+                    }
+                    Err(e) => lines.push(format!("UPnP port test: the router refused ({e})")),
+                }
+            }
+        }
+        None => lines.push("Router (UPnP): no answer (UPnP is off or unsupported)".into()),
+    }
+    let ipv6 = text("https://api6.ipify.org").filter(|t| t.contains(':'));
+    lines.push(format!("Public IPv6: {}", if ipv6.is_some() { "yes" } else { "no" }));
+    let firewall = firewall_rule_exists();
+    lines.push(format!(
+        "Windows Firewall: {}",
+        if firewall { "allowed (PartyUp rule for UDP 37015)" } else { "no PartyUp rule yet (Windows may block players when you host)" }
+    ));
+
+    let cgnat = wan.map(|w| { let o = w.octets(); o[0] == 100 && (64..=127).contains(&o[1]) }).unwrap_or(false);
+    let double_nat = wan.map(|w| (w.is_private() || w.is_link_local()) && !cgnat).unwrap_or(false);
+    lines.push(String::new());
+    let relay = "Host Private Match will use the Steam relay instead (no port forwarding; loadouts reset).";
+    lines.push(if public.is_none() && gw.is_none() {
+        "RESULT: couldn't reach the internet, so nothing could be checked.".to_string()
+    } else if cgnat {
+        format!("RESULT: CGNAT. Your provider shares one public address, so UPnP and port forwarding can't work. {relay}")
+    } else if double_nat {
+        format!("RESULT: double NAT (another router in front of yours). Put the modem in bridge mode, or: {relay}")
+    } else if mapped {
+        "RESULT: GOOD. UPnP works: Host Private Match opens the port for you, with normal sign-in and saved loadouts.".to_string()
+    } else if gw.is_some() {
+        format!("RESULT: UPnP is on but refused the port. Forward UDP 37015 by hand, or: {relay}")
+    } else {
+        format!("RESULT: no UPnP. Turn UPnP on in your router or forward UDP 37015 by hand. Otherwise: {relay}")
+    });
+    lines
+}
+
+// ---------------------------------------------------------------- Labs bug report
+
+fn desktop_dir() -> PathBuf {
+    let home = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
+    for d in [home.join("Desktop"), home.join("OneDrive").join("Desktop")] {
+        if d.is_dir() {
+            return d;
+        }
+    }
+    home
+}
+
+fn bug_report(game: &Path, installed: Option<&str>) {
+    if !ui::confirm(
+        "Send a Labs bug report?",
+        "This makes a zip on your Desktop with:\n\u{2022} your two newest Northstar logs (they include your Steam name)\n\u{2022} your Northstar mod list\n\u{2022} PartyUp versions and a network check\n\nNothing is uploaded. Send the zip to the PartyUp dev (Discord or a GitHub issue).",
+        "Make the bug report",
+    ) {
+        return;
+    }
+    let game = game.to_path_buf();
+    let installed = installed.map(str::to_string);
+    let result = ui::busy("Making the bug report...", "Collecting logs and running a network check.", move || make_bug_report(&game, installed.as_deref()));
+    match result {
+        Ok(path) => {
+            let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", path.display())).spawn();
+            ui::message(ui::Icon::Info, "Bug report ready", &format!("Saved to:\n{}\n\nSend it with a short note on what you were doing when it went wrong.", path.display()));
+        }
+        Err(e) => ui::message(ui::Icon::Error, "Couldn't make the bug report", &e),
+    }
+}
+
+fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, String> {
+    use std::io::Write;
+    use zip::write::SimpleFileOptions;
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let path = desktop_dir().join(format!("PartyUp-bug-report-{stamp}.zip"));
+    let file = fs::File::create(&path).map_err(|e| format!("Can't create {}: {e}", path.display()))?;
+    let mut zip = zip::ZipWriter::new(file);
+    let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+
+    let northstar = game.join("R2Northstar");
+    let mut report = String::new();
+    report.push_str(&format!("PartyUp Manager {SETUP_LABEL}\n"));
+    report.push_str(&format!("Installed: {} (label {})\n", installed.unwrap_or("none"), saved_label().unwrap_or_default()));
+    report.push_str(&format!("Game folder: {}\n", game.display()));
+    report.push_str(&format!("Running: {}\n", running_game_processes().join(", ")));
+    report.push_str(&format!("PartyUp disabled in Northstar: {}\n", is_disabled(&northstar)));
+    report.push_str(&format!("Old copies in mods: {}\n", stray_copies(game).len()));
+    if let Ok(o) = hidden(&mut std::process::Command::new("cmd").args(["/c", "ver"])).output() {
+        report.push_str(&format!("Windows: {}\n", String::from_utf8_lossy(&o.stdout).trim()));
+    }
+    report.push_str("\nNetwork check:\n");
+    for l in network_check() {
+        report.push_str(&format!("  {l}\n"));
+    }
+    zip.start_file("report.txt", opts).map_err(|e| e.to_string())?;
+    zip.write_all(report.as_bytes()).map_err(|e| e.to_string())?;
+
+    if let Ok(text) = fs::read(northstar.join("enabledmods.json")) {
+        zip.start_file("enabledmods.json", opts).map_err(|e| e.to_string())?;
+        zip.write_all(&text).map_err(|e| e.to_string())?;
+    }
+    let mut logs: Vec<(std::time::SystemTime, PathBuf)> = fs::read_dir(northstar.join("logs"))
+        .map(|d| d.flatten().filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path()))).collect())
+        .unwrap_or_default();
+    logs.retain(|(_, p)| p.extension().map(|x| x == "txt" || x == "log").unwrap_or(false));
+    logs.sort_by(|a, b| b.0.cmp(&a.0));
+    for (_, log) in logs.into_iter().take(2) {
+        if let Ok(data) = fs::read(&log) {
+            zip.start_file(format!("logs/{}", log.file_name().unwrap_or_default().to_string_lossy()), opts).map_err(|e| e.to_string())?;
+            zip.write_all(&data).map_err(|e| e.to_string())?;
+        }
+    }
+    zip.finish().map_err(|e| e.to_string())?;
+    Ok(path)
 }
 
 // ---------------------------------------------------------------- GitHub releases
