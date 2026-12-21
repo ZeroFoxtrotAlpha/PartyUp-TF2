@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0-labs.1 (Labs playtest: private matches)
+
+Invited playtest build. Everything from 1.4.0 alpha, plus:
+- **Host Private Match** with no port forwarding: UPnP self-check, then Steam relay fallback, random password managed by PartyUp, party follows you in. **Host Through Steam Relay Only** skips UPnP.
+- Every chat command now has a button on the Party page (nothing is chat-only except chatting).
+- **More → Diagnostics** shows hosting state: mode, password, relay port and connection, server settings.
+- Crash safety: if the game closes while hosting through the relay, the server settings are put back on the next start.
+- PartyUp Manager: new **Labs** channel. Labs builds only show under *Choose a version online*, and are only offered as updates to people already on Labs.
+- Bundled **PartyUp-HostTest.exe** in the release to check your network first.
+
 ## 1.4.0 (alpha)
 - **New Party page.** Networks > Inbox is now **Party**: one page for everything you'd otherwise type in chat.
   - **Party actions:** create, invite, join an invite, rejoin, ready check / I'm ready, quick chat, party name, save and invite groups, leave.

@@ -305,7 +305,12 @@ fn choose_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&st
     let ch = Channels::from(releases);
     let mut text = format!("Installed: {}\n", installed.map(|v| format!("PartyUp {v}")).unwrap_or_else(|| "not installed".into()));
     let mut buttons = Vec::new();
-    for (id, rel, what) in [(1, &ch.stable, "the recommended version"), (2, &ch.beta, "testing; may have bugs"), (3, &ch.alpha, "newest features, least tested")] {
+    for (id, rel, what) in [
+        (1, &ch.stable, "the recommended version"),
+        (2, &ch.beta, "testing; may have bugs"),
+        (3, &ch.alpha, "newest features, least tested"),
+        (4, &ch.labs, "invited playtest of one experimental feature"),
+    ] {
         if let Some(r) = rel {
             text.push_str(&format!("Newest {}: {}\n", r.channel(), r.label));
             let same = installed.map(|v| version_cmp(&r.version, v).is_eq()).unwrap_or(false);
@@ -320,6 +325,7 @@ fn choose_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&st
         Some(1) => ch.stable,
         Some(2) => ch.beta,
         Some(3) => ch.alpha,
+        Some(4) => ch.labs,
         _ => None,
     };
     if let Some(release) = pick {
@@ -394,9 +400,14 @@ impl Release {
     fn is_alpha(&self) -> bool {
         self.label.to_ascii_lowercase().contains("alpha")
     }
+    fn is_labs(&self) -> bool {
+        self.label.to_ascii_lowercase().contains("labs")
+    }
     fn channel(&self) -> &'static str {
         if !self.prerelease {
             "stable"
+        } else if self.is_labs() {
+            "labs"
         } else if self.is_alpha() {
             "alpha"
         } else {
@@ -411,15 +422,18 @@ struct Channels {
     stable: Option<Release>,
     beta: Option<Release>,
     alpha: Option<Release>,
+    /// Labs playtests: only shown under "Choose a version online", only offered as an update to labs users.
+    labs: Option<Release>,
 }
 
 impl Channels {
     fn from(releases: &[Release]) -> Self {
         let stable = releases.iter().find(|r| !r.prerelease).cloned();
         let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
-        let beta = releases.iter().find(|r| r.prerelease && !r.is_alpha()).filter(newer).cloned();
-        let alpha = releases.iter().find(|r| r.prerelease && r.is_alpha()).filter(newer).cloned();
-        Channels { stable, beta, alpha }
+        let beta = releases.iter().find(|r| r.prerelease && !r.is_alpha() && !r.is_labs()).filter(newer).cloned();
+        let alpha = releases.iter().find(|r| r.prerelease && r.is_alpha() && !r.is_labs()).filter(newer).cloned();
+        let labs = releases.iter().find(|r| r.prerelease && r.is_labs()).cloned();
+        Channels { stable, beta, alpha, labs }
     }
 
     /// A newer release on the channel you're on (stable unless you installed a beta or alpha).
@@ -432,6 +446,9 @@ impl Channels {
         }
         if label.contains("alpha") {
             options.push(&self.alpha);
+        }
+        if label.contains("labs") {
+            options.push(&self.labs);
         }
         options
             .into_iter()
@@ -478,7 +495,7 @@ fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
 }
 
 fn newest_online(include_beta: bool) -> Result<Option<Release>, String> {
-    Ok(fetch_releases()?.into_iter().find(|r| include_beta || !r.prerelease))
+    Ok(fetch_releases()?.into_iter().find(|r| !r.is_labs() && (include_beta || !r.prerelease)))
 }
 
 fn download(url: &str) -> Result<Vec<u8>, String> {

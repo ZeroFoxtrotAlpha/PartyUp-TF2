@@ -16,7 +16,7 @@ global function PartyUp_QuickChat
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
-const string PARTYUP_VERSION = "1.4.0"
+const string PARTYUP_VERSION = "1.5.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 const float WEBHOOK_MIN_GAP = 60.0
@@ -35,6 +35,7 @@ struct
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
 	string savedServerPassword = ""
+	bool hostChecked = false
 } file
 
 array<string> function PartyUp_QuickChat()
@@ -375,6 +376,14 @@ array<string> function PartyUp_DiagLines()
 	}
 	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
 	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) + ", webhook " + ( GetConVarString( "party_webhook" ) != "" ) )
+	if ( st.steam && "hostMode" in st )
+	{
+		string mode = expect string( st.hostMode )
+		string kind = expect string( st.hostKind )
+		lines.append( "Hosting: " + ( mode == "" ? "off" : mode ) + ( mode == "upnp" ? " (" + st.hostAddr + ")" : "" ) + ", password " + ( GetConVarString( "party_host_password" ) != "" ? "set by PartyUp" : "none" ) )
+		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
+		lines.append( "Server: insecure auth " + GetConVarString( "ns_auth_allow_insecure" ) + ", listed " + GetConVarString( "ns_report_server_to_masterserver" ) )
+	}
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
 
@@ -388,6 +397,21 @@ array<string> function PartyUp_DiagLines()
 void function PartyUp_HostThink( table st )
 {
 	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
+
+	// Crash safety: if the game closed while hosting through the relay, put the server
+	// settings back the first time we see we're not hosting.
+	if ( !file.hostChecked )
+	{
+		file.hostChecked = true
+		if ( mode == "" && GetConVarBool( "party_relay_hosting" ) )
+		{
+			ClientCommand( "ns_auth_allow_insecure 0" )
+			ClientCommand( "ns_report_server_to_masterserver 1" )
+			SetConVarBool( "party_relay_hosting", false )
+			printt( "[PartyUp] Restored server settings left over from relay hosting." )
+		}
+	}
+
 	if ( mode != file.lastHostMode )
 	{
 		bool hosting = mode == "upnp" || mode == "relay"
@@ -413,11 +437,13 @@ void function PartyUp_HostThink( table st )
 			// and keep the match out of the public server list.
 			ClientCommand( "ns_auth_allow_insecure 1" )
 			ClientCommand( "ns_report_server_to_masterserver 0" )
+			SetConVarBool( "party_relay_hosting", true )
 		}
 		else if ( file.lastHostMode == "relay" )
 		{
 			ClientCommand( "ns_auth_allow_insecure 0" )
 			ClientCommand( "ns_report_server_to_masterserver 1" )
+			SetConVarBool( "party_relay_hosting", false )
 		}
 		file.lastHostMode = mode
 	}

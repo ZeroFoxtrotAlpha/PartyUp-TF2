@@ -175,7 +175,10 @@ void function PartyUp_HubRender()
 		{
 			string hostMode = "hostMode" in st ? expect string( st.hostMode ) : ""
 			if ( hostMode == "" )
+			{
 				PartyUp_HubAdd( labels, "host", "Host Private Match (no port forwarding)" )
+				PartyUp_HubAdd( labels, "hostrelay", "Host Through Steam Relay Only" )
+			}
 			else if ( hostMode == "checking" )
 				PartyUp_HubAdd( labels, "none", "Checking UPnP..." )
 			else
@@ -379,6 +382,9 @@ void function PartyUp_HubActionClicked( var button )
 			break
 		case "host":
 			PartyUp_HubRun( "host" )
+			break
+		case "hostrelay":
+			PartyUp_HubRun( "host relay" )
 			break
 		case "hoststop":
 			PartyUp_HubRun( "host stop" )
