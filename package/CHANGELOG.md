@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0: Native Steam P2P Gameplay and UI Polish
+## 1.5.0
 **Private matches over native Steam P2P.** The party leader presses **Private Match** in the lobby (or **Host Private Match** on the Party page, or `/p host`) and the whole party is pulled in over Steam's network: no port forwarding, no router settings, no passwords, and nobody sees anyone's IP. Only party members get through.
 
 - **Your loadouts come with you** into relay matches, with progression on, and after every map change.
