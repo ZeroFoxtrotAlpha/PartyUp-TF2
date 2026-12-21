@@ -43,7 +43,6 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 
 ## Social
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-- [ ] **Clan / group mode:** persistent groups bigger than 8, with roles and a shared roster.
 - [ ] **Party loadout sharing:** send your loadout to the party; others can copy it with one click. *(On hold: writing loadouts safely needs in-game testing.)*
 - [ ] **Party stats:** end-of-match summary of the party's kills, deaths, and best player.
 
@@ -95,4 +94,4 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] Follow-the-leader fixes: no pull-back after leaving, clean leader changes, retry limit and crash cleanup (1.1.1 beta)
 - [x] Setup that shows the installed version, can change the folder and updates from GitHub (1.1.1 beta)
 - [x] In-game Invite Friends with search, and lobby party chat (1.1.0)
-- [x] Steam parties, follow the leader, `/p` party chat, password sharing (1.0)
+- [x] Steam parties, follow the leader, `/p` party chat (1.0; password sharing removed in 1.5.0-labs.3)
