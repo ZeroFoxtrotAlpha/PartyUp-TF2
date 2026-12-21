@@ -6,10 +6,10 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 
 | Branch | Channel | What it is | Tag | Release |
 |---|---|---|---|---|
-| `main` | **Stable** | The stable release. What everyone should use. | `1.6.0` | Normal release ("Latest"), Thunderstore |
-| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.6.0-beta.1` | Pre-release |
-| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.6.0-alpha.1` | Pre-release |
-| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.6.0-labs.1` | Pre-release, invited testers |
+| `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest"), Thunderstore |
+| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.7.0-beta.1` | Pre-release |
+| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.7.0-alpha.1` | Pre-release |
+| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.0-labs.1` | Pre-release, invited testers |
 
 - Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`).
 - **Set the release's target to the matching branch**, so GitHub's "Source code" download matches the build.

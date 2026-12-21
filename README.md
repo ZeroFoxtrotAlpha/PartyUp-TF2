@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `main`, the stable channel (PartyUp 1.5.0).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+> **You're on `main`, the stable channel (PartyUp 1.6.0).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
 
 ## Screenshots
 
@@ -44,10 +44,10 @@ PartyUp has two things that ship separately, each with its own branches and rele
 
 | Branch | What it is | Current release |
 |---|---|---|
-| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0) |
-| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.5.0) until the next beta |
-| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.5.0) until the next alpha |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.5.0) until the next playtest (1.6) |
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.0) |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.6.0) until the next beta |
+| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.6.0) until the next alpha |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.0) until the next playtest (1.7) |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
 
@@ -213,9 +213,9 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 ## Roadmap
 
 Coming next (each is its own release):
-- **1.6: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
-- **1.7: Steam and Discord:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, and Discord presence and invites.
-- **1.8: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
+- **1.7: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
+- **1.8: Steam and Discord:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, and Discord presence and invites.
+- **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
 - **2.0: Party voice chat** through Steam, across servers.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
