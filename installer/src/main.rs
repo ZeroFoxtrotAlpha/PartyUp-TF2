@@ -10,7 +10,7 @@
 //!   - Uninstall
 //!
 //! For scripts: PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]
-//! /update installs the newest GitHub release (/beta includes pre-releases). /quiet shows no windows;
+//! /update installs the newest GitHub release (/beta or /alpha includes pre-releases). /quiet shows no windows;
 //! the exit code is 0 on success.
 #![windows_subsystem = "windows"]
 
@@ -59,7 +59,7 @@ fn main() {
         let result = if has("/uninstall") {
             uninstall(&dir)
         } else if has("/update") {
-            match newest_online(has("/beta")) {
+            match newest_online(has("/beta") || has("/alpha")) {
                 Ok(Some(rel)) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)),
                 Ok(None) => Err("No downloadable release found on GitHub.".into()),
                 Err(e) => Err(e),
@@ -99,7 +99,7 @@ fn main() {
         };
         let mut buttons = vec![
             (1, install_label),
-            (2, "Check online for updates\nDownloads the newest PartyUp from GitHub, including betas.".to_string()),
+            (2, "Check online for updates\nDownloads PartyUp from GitHub: stable, beta or alpha.".to_string()),
             (3, "Change Titanfall 2 folder\nPick the folder that contains NorthstarLauncher.exe.".to_string()),
         ];
         if installed.is_some() {
@@ -185,7 +185,10 @@ fn check_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&str
         }
     };
     let stable = releases.iter().find(|r| !r.prerelease);
-    let beta = releases.iter().find(|r| r.prerelease).filter(|b| stable.map(|s| version_cmp(&b.version, &s.version).is_gt()).unwrap_or(true));
+    // Pre-releases: tags with "alpha" are the alpha channel, other pre-releases are beta.
+    let newer_than_stable = |r: &&Release| stable.map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
+    let beta = releases.iter().find(|r| r.prerelease && !r.label.to_ascii_lowercase().contains("alpha")).filter(newer_than_stable);
+    let alpha = releases.iter().find(|r| r.prerelease && r.label.to_ascii_lowercase().contains("alpha")).filter(newer_than_stable);
 
     let have = installed.unwrap_or("none");
     let mut buttons = Vec::new();
@@ -197,18 +200,23 @@ fn check_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&str
     }
     if let Some(b) = beta {
         text.push_str(&format!("Newest beta: {}\n", b.label));
-        buttons.push((2, format!("Install beta {}\n{} (pre-release; may have bugs)", b.label, b.name)));
+        buttons.push((2, format!("Install beta {}\n{} (testing; may have bugs)", b.label, b.name)));
+    }
+    if let Some(a) = alpha {
+        text.push_str(&format!("Newest alpha: {}\n", a.label));
+        buttons.push((3, format!("Install alpha {}\n{} (newest features, least tested)", a.label, a.name)));
     }
     if buttons.is_empty() {
         ui::message(ui::Icon::Info, "No releases found", &format!("Couldn't find a downloadable PartyUp release.\n\n{RELEASES_PAGE}"));
         return;
     }
-    let up_to_date = stable.map(|s| installed.map(|v| !version_cmp(&s.version, v).is_gt()).unwrap_or(false)).unwrap_or(false) && beta.is_none();
+    let up_to_date = stable.map(|s| installed.map(|v| !version_cmp(&s.version, v).is_gt()).unwrap_or(false)).unwrap_or(false) && beta.is_none() && alpha.is_none();
     let heading = if up_to_date { format!("You're up to date ({have})") } else { "Updates available".to_string() };
 
     let pick = match ui::choose(&heading, &text, &buttons) {
         Some(1) => stable,
         Some(2) => beta,
+        Some(3) => alpha,
         _ => None,
     };
     let Some(release) = pick else { return };

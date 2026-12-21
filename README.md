@@ -37,6 +37,16 @@ Client-side only. Servers don't need it, and there's nothing to host.
 - Northstar installed.
 - Everyone in the party has PartyUp installed.
 
+## Release channels
+
+| Channel | Version | Where | For |
+|---|---|---|---|
+| **Stable** | 1.1.0 | [Latest release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) | Everyone |
+| **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
+| **Alpha** | 1.3.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
+
+`main` always has the latest code. PartyUp-Setup's **Check online for updates** offers the newest stable, beta and alpha releases separately.
+
 ## Install
 
 > **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
@@ -216,7 +226,7 @@ Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add
 
 **Installer:** copy that zip to `installer/PartyUp.zip`, then run `cargo build --release --target x86_64-pc-windows-gnu` in `installer/`.
 
-For scripts, the installer also takes `PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success. The version label shown in the window comes from `installer/label.txt`.
+For scripts, the installer also takes `PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` or `/alpha` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success. The version label shown in the window comes from `installer/label.txt`.
 
 **Release:**
 1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.
