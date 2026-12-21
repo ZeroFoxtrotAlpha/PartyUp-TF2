@@ -21,7 +21,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 Everything that happens inside a match, shipped together as one update.
 - [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
 - [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
-- [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard. *(On hold: needs changes to Northstar's scoreboard that clash with HUD mods.)*
+- [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard.
 - [ ] **Party markers:** party members get a distinct outline or color in-match *(may need a server add-on)*.
 - [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
 - [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
