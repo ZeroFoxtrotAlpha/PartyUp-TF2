@@ -4,6 +4,10 @@ Steam parties for Northstar. Invite your Steam friends from inside the game, and
 
 Client-side only. Servers don't need it, and there's nothing to host.
 
+![Invite Friends screen](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/invite-friends.png)
+
+![Lobby party chat](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/party-chat.png)
+
 ## Requirements
 
 - Titanfall 2 **owned on Steam**, with Steam running (launching from FlightCore is fine)

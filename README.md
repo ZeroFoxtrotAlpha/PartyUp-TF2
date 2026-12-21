@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" width="160" alt="PartyUp icon"></p>
+
 # PartyUp
 
 **Steam parties for Titanfall 2 Northstar.** Invite your Steam friends from inside the game, and your party follows you to whatever server you join. The lobby's NETWORK chat box becomes party chat, and `/p` sends party chat from a match.
@@ -5,6 +7,20 @@
 Client-side only. Servers don't need it, and there's nothing to host.
 
 **[⬇ Download PartyUp-Setup.exe](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+
+## Screenshots
+
+**Invite Friends:** your Steam friends list in the game, with search (friends' names blurred here).
+
+![Invite Friends screen](docs/images/invite-friends.png)
+
+**Lobby party chat:** the bottom chat box shows your party and carries party messages.
+
+![Lobby party chat](docs/images/party-chat.png)
+
+**Party screen:** create a party, invite friends, follow or leave.
+
+![Party screen](docs/images/party-screen.png)
 
 ## Features
 
