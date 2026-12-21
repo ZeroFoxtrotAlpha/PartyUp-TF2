@@ -2,7 +2,7 @@
 name = "partyup-setup"
 version = "1.4.0"
 edition = "2021"
-description = "Installs or removes the PartyUp Northstar mod"
+description = "Installs, updates and manages the PartyUp Northstar mod"
 license = "MIT"
 build = "build.rs"
 
@@ -16,7 +16,7 @@ winreg = "0.52"
 serde_json = { version = "1", features = ["preserve_order"] }
 rfd = { version = "0.15", default-features = false, features = ["common-controls-v6"] }
 ureq = { version = "2", default-features = false, features = ["tls"] }
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_WindowsAndMessaging"] }
 
 [build-dependencies]
 embed-resource = "3"

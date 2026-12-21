@@ -12,6 +12,7 @@
 - **Ready up from the page:** I'm Ready / not ready, the leader can cancel a ready check, and each member shows [READY] or [waiting] with a ready count. Chat: `/p unready`, `/p readycheck cancel`.
 - **Groups and People...** on the page lists saved groups, favorites, muted and blocked players, and removes them by name.
 - **More...** on the page: diagnostics, check for updates, Discord webhook, key bind tips and the full command list.
+- **PartyUp Manager** (the setup exe): one-click update for your channel with release notes, closes Titanfall 2 for you before installing, keeps a backup and rolls back automatically if an install fails, Restore previous version, Launch Northstar, open the mod and log folders, turn PartyUp back on if it's disabled, clean up old copies, and uninstall with or without your saved settings.
 - Removed: votes (`/p vote`), invite links (`/p link`) and mod list sharing (`/p mods`).
 - Fixed: party messages showed twice in the lobby chat.
 - Fixed: auto-rejoin only remembers parties that had other people in them (a solo party ends when you close the game), and a failed join is reported once.

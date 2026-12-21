@@ -45,13 +45,11 @@ Client-side only. Servers don't need it, and there's nothing to host.
 | **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
 | **Alpha** | 1.4.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
 
-`main` always has the latest code. PartyUp-Setup's **Check online for updates** offers the newest stable, beta and alpha releases separately.
+`main` always has the latest code. The PartyUp Manager's **Choose a version online** offers the newest stable, beta and alpha releases separately, and it tells you when the channel you're on has an update.
 
 ## Install
 
 > **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
-
-Close Titanfall 2 first.
 
 ### Option 1: PartyUp-Setup.exe (easiest)
 
@@ -59,13 +57,18 @@ Close Titanfall 2 first.
 2. Double-click it and press **Install**.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
 
-The setup window shows your Titanfall 2 folder and the installed PartyUp version, and lets you:
-- **Install / Update** to the version built into the setup (old versions are removed first)
-- **Check online for updates**: download the newest release, or the newest beta, straight from GitHub
-- **Change Titanfall 2 folder**: it finds Titanfall 2 through Steam (all library drives) and remembers your choice
-- **Uninstall**
+It opens the **PartyUp Manager**, which shows your Titanfall 2 folder, the installed version, whether the game is running, and whether there's an update:
+- **Update to PartyUp x.y.z**: one click when the channel you're on (stable, beta or alpha) has a newer release. You see the release notes first.
+- **Install / Update / Repair** with the version built into the setup.
+- **Choose a version online**: the newest stable, beta and alpha from GitHub, with release notes.
+- **Launch Northstar** once PartyUp is installed.
+- **Tools**: open the PartyUp folder or Northstar's logs, restore the previous version, turn PartyUp back on if Northstar has it switched off, remove old copies from `R2Northstar\mods`, change the Titanfall 2 folder, and uninstall (with or without your saved groups and settings).
 
-If something fails, you can try again or pick another folder.
+It handles the fiddly parts for you:
+- If Titanfall 2 or the PartyUp helper is running, it offers to close them before touching any files.
+- It finds Titanfall 2 through Steam (all library drives) and remembers the folder.
+- The version you replace is kept as a backup. If an install fails partway, the backup is put back automatically, and **Tools → Restore the previous version** rolls back by hand.
+- Downloads show a progress window. If something fails, you can try again or pick another folder.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
@@ -83,7 +86,7 @@ The folder name must match exactly, and `manifest.json` must sit directly inside
 
 ### Uninstall
 
-Run `PartyUp-Setup.exe` and press **Uninstall**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
+Run `PartyUp-Setup.exe` and pick **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
 
 ## Using it
 

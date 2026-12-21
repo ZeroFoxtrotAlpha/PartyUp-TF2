@@ -3,11 +3,15 @@
 //! FlightCore won't install mods that contain a plugin, so this puts PartyUp where Northstar
 //! loads it: Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/.
 //!
-//! The window shows the Titanfall 2 folder and the installed version, and offers:
-//!   - Install / update to the version built into this setup
-//!   - Check online: download the newest PartyUp release (or beta) from GitHub
-//!   - Change the Titanfall 2 folder (remembered for next time)
-//!   - Uninstall
+//! The manager window shows the Titanfall 2 folder, the installed version, whether the game is
+//! running and whether a newer release is online, and offers:
+//!   - Install / update (one click to the newest online release, or the version built into this setup)
+//!   - Choose a version online (stable, beta, alpha), with its release notes
+//!   - Launch Northstar
+//!   - Tools: open the mod or log folder, restore the previous version, turn PartyUp back on in
+//!     Northstar, change the Titanfall 2 folder, uninstall (optionally with saved settings)
+//! Installing closes Titanfall 2 first if you say so, and keeps a backup of the old version that
+//! is put back automatically if the install fails.
 //!
 //! For scripts: PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]
 //! /update installs the newest GitHub release (/beta or /alpha includes pre-releases). /quiet shows no windows;
@@ -24,7 +28,7 @@ const SETUP_LABEL: &str = env!("PARTYUP_LABEL");
 const AUTHOR: &str = "zerofoxtrotalpha";
 const MOD_NAME: &str = "PartyUp";
 const TITANFALL_APPID: &str = "1237970";
-const TITLE: &str = "PartyUp Setup";
+const TITLE: &str = "PartyUp Manager";
 const RELEASES_API: &str = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases?per_page=30";
 const RELEASES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases";
 const SETTINGS_KEY: &str = "Software\\ZeroFoxtrotAlpha\\PartyUp";
@@ -56,16 +60,27 @@ fn main() {
         let Some(dir) = game.clone().or_else(|| if quiet { None } else { pick_game_folder(None) }) else {
             std::process::exit(3);
         };
+        if quiet {
+            procs::kill(&["partyupsteam.exe"]);
+        } else if !close_game_if_running() {
+            std::process::exit(4);
+        }
         let result = if has("/uninstall") {
             uninstall(&dir)
         } else if has("/update") {
             match newest_online(has("/beta") || has("/alpha")) {
-                Ok(Some(rel)) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)),
+                Ok(Some(rel)) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)).map(|m| {
+                    save_label(&rel.label);
+                    m
+                }),
                 Ok(None) => Err("No downloadable release found on GitHub.".into()),
                 Err(e) => Err(e),
             }
         } else {
-            install_zip(&dir, PACKAGE_ZIP)
+            install_zip(&dir, PACKAGE_ZIP).map(|m| {
+                save_label(SETUP_LABEL);
+                m
+            })
         };
         if !quiet {
             match &result {
@@ -76,60 +91,164 @@ fn main() {
         std::process::exit(if result.is_ok() { 0 } else { 1 });
     }
 
-    // ---- the setup window
+    // ---- the manager window
+    // Look online for a newer release (a few seconds at most, so offline PCs aren't held up).
+    let online = std::thread::spawn(|| fetch_releases_timeout(4));
+    let mut online = online.join().ok();
     loop {
         let installed = game.as_deref().and_then(installed_version);
+        let running = running_game_processes();
+        let channels = online.as_ref().and_then(|r| r.as_ref().ok()).map(|r| Channels::from(r.as_slice()));
+        let newest = channels.as_ref().and_then(|c| c.best_for(installed.as_deref(), saved_channel().as_deref()));
+        let disabled = game.as_deref().map(|g| is_disabled(&g.join("R2Northstar"))).unwrap_or(false);
+
         let folder_text = match &game {
             Some(p) => p.display().to_string(),
-            None => "Not found yet. Choose it below.".to_string(),
+            None => "Not found yet. Choose it under Tools.".to_string(),
         };
-        let installed_text = match &installed {
-            Some(v) => format!("PartyUp {v}"),
-            None => "Not installed".to_string(),
+        let installed_text = match (&installed, saved_label()) {
+            (Some(v), Some(label)) if label.starts_with(v.as_str()) => format!("PartyUp {label}"),
+            (Some(v), _) => format!("PartyUp {v}"),
+            (None, _) => "Not installed".to_string(),
         };
-        let content = format!(
-            "Titanfall 2 folder:\n{folder_text}\n\nInstalled: {installed_text}\nThis setup contains: PartyUp {SETUP_LABEL}\n\nClose Titanfall 2 before making changes."
-        );
+        let online_text = match (&online, &newest) {
+            (_, Some(rel)) => format!("Update available: PartyUp {} ({})", rel.label, rel.channel()),
+            (Some(Ok(_)), None) if installed.is_some() => "Up to date.".to_string(),
+            (Some(Ok(_)), None) => "Online: nothing newer than this setup.".to_string(),
+            _ => "Couldn't check online (offline?).".to_string(),
+        };
+        let mut content = format!("Titanfall 2 folder:\n{folder_text}\n\nInstalled: {installed_text}\n{online_text}\nThis setup contains: PartyUp {SETUP_LABEL}");
+        if disabled {
+            content.push_str("\n\n\u{26a0} PartyUp is turned off in Northstar. Use Tools to turn it on.");
+        }
+        if !running.is_empty() {
+            content.push_str(&format!("\n\n\u{26a0} Running now: {}. It will be closed before changes are made.", running.join(", ")));
+        }
 
-        let install_label = match &installed {
+        let mut buttons = Vec::new();
+        if let Some(rel) = &newest {
+            buttons.push((5, format!("Update to PartyUp {}\nDownloads the newest {} release and shows what's new.", rel.label, rel.channel())));
+        }
+        let bundled_label = match &installed {
             None => format!("Install PartyUp {SETUP_LABEL}\nThe version built into this setup."),
             Some(v) if version_cmp(v, &bundled).is_lt() => format!("Update to PartyUp {SETUP_LABEL}\nReplaces {v} with the version built into this setup."),
             Some(v) if version_cmp(v, &bundled).is_gt() => format!("Install PartyUp {SETUP_LABEL} (older)\nReplaces the newer {v} you have now."),
-            Some(_) => format!("Reinstall PartyUp {SETUP_LABEL}\nRepairs the installed files."),
+            Some(_) => format!("Repair PartyUp {SETUP_LABEL}\nReinstalls the files. Your settings and groups are kept."),
         };
-        let mut buttons = vec![
-            (1, install_label),
-            (2, "Check online for updates\nDownloads PartyUp from GitHub: stable, beta or alpha.".to_string()),
-            (3, "Change Titanfall 2 folder\nPick the folder that contains NorthstarLauncher.exe.".to_string()),
-        ];
-        if installed.is_some() {
-            buttons.push((4, "Uninstall PartyUp\nRemoves every installed version.".to_string()));
+        buttons.push((1, bundled_label));
+        buttons.push((2, "Choose a version online\nStable, beta or alpha from GitHub, with release notes.".to_string()));
+        if installed.is_some() && game.as_deref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false) {
+            buttons.push((6, "Launch Northstar\nStarts Titanfall 2 with Northstar and PartyUp.".to_string()));
         }
+        buttons.push((3, "Tools\nFolders and logs, restore previous version, change folder, uninstall.".to_string()));
 
-        let choice = ui::choose(&format!("PartyUp {SETUP_LABEL}: Steam parties for Northstar"), &content, &buttons);
-        match choice {
+        match ui::choose(&format!("PartyUp Manager: Steam parties for Northstar"), &content, &buttons) {
             Some(1) => {
                 let Some(dir) = ensure_folder(&mut game) else { continue };
-                run_with_retry(&mut game, dir, |d| install_zip(d, PACKAGE_ZIP));
+                run_with_retry(&mut game, dir, |d| install_zip(d, PACKAGE_ZIP).map(|m| (m, SETUP_LABEL.to_string())));
+            }
+            Some(5) => {
+                let (Some(rel), Some(dir)) = (newest.clone(), ensure_folder(&mut game)) else { continue };
+                install_release(&mut game, dir, &rel);
             }
             Some(2) => {
                 let Some(dir) = ensure_folder(&mut game) else { continue };
-                check_online(&mut game, dir, installed.as_deref());
-            }
-            Some(3) => {
-                if let Some(p) = pick_game_folder(game.as_deref()) {
-                    save_game_dir(&p);
-                    game = Some(p);
+                if online.as_ref().map(|r| r.is_err()).unwrap_or(true) {
+                    online = Some(ui::busy("Checking GitHub...", "Looking for PartyUp releases.", || fetch_releases_timeout(30)));
+                }
+                match &online {
+                    Some(Ok(list)) => {
+                        let list = list.clone();
+                        choose_online(&mut game, dir, installed.as_deref(), &list);
+                    }
+                    Some(Err(e)) => ui::message(ui::Icon::Error, "Couldn't check for updates", &format!("{e}\n\nYou can download releases yourself from:\n{RELEASES_PAGE}")),
+                    None => {}
                 }
             }
-            Some(4) => {
-                let Some(dir) = game.clone() else { continue };
-                if ui::confirm("Uninstall PartyUp?", &format!("This removes PartyUp from:\n{}", dir.display()), "Uninstall") {
-                    run_with_retry(&mut game, dir, uninstall);
+            Some(6) => {
+                if let Some(dir) = &game {
+                    launch_northstar(dir);
+                    return;
                 }
             }
+            Some(3) => tools(&mut game, installed.as_deref(), disabled),
             _ => return,
         }
+    }
+}
+
+/// The Tools page.
+fn tools(game: &mut Option<PathBuf>, installed: Option<&str>, disabled: bool) {
+    let backup = game.as_deref().and_then(backup_version);
+    let strays = game.as_deref().map(stray_copies).unwrap_or_default();
+    let mut buttons = Vec::new();
+    if game.is_some() {
+        if installed.is_some() {
+            buttons.push((1, "Open the PartyUp folder\nWhere the mod is installed.".to_string()));
+        }
+        buttons.push((2, "Open Northstar's logs\nFor bug reports: send the newest log.".to_string()));
+    }
+    if disabled {
+        buttons.push((3, "Turn PartyUp on in Northstar\nIt's installed but switched off in your mod list.".to_string()));
+    }
+    if let Some(v) = &backup {
+        buttons.push((4, format!("Restore the previous version ({v})\nSwaps back to the version you had before the last update.")));
+    }
+    if !strays.is_empty() {
+        buttons.push((5, format!("Remove {} old or duplicate copie{}\nOld PartyUp copies in R2Northstar\\mods can load twice.", strays.len(), if strays.len() == 1 { "" } else { "s" })));
+    }
+    buttons.push((6, "Change Titanfall 2 folder\nPick the folder that contains NorthstarLauncher.exe.".to_string()));
+    if installed.is_some() || !strays.is_empty() {
+        buttons.push((7, "Uninstall PartyUp\nRemoves every installed version.".to_string()));
+    }
+    let Some(choice) = ui::choose("Tools", "", &buttons) else { return };
+    let dir = game.clone();
+    match (choice, dir) {
+        (1, Some(d)) => {
+            if let Some(p) = installed_packages(&d.join("R2Northstar").join("packages")).into_iter().next() {
+                open_folder(&p);
+            }
+        }
+        (2, Some(d)) => open_folder(&d.join("R2Northstar").join("logs")),
+        (3, Some(d)) => match set_enabled(&d.join("R2Northstar"), installed) {
+            Ok(()) => ui::message(ui::Icon::Info, "Done", "PartyUp is turned on. Restart Titanfall 2 if it's open."),
+            Err(e) => ui::message(ui::Icon::Error, "Something went wrong", &e),
+        },
+        (4, Some(d)) => {
+            if ui::confirm("Restore the previous version?", &format!("Puts back PartyUp {} and keeps the current one as the backup.", backup.unwrap_or_default()), "Restore") {
+                run_with_retry(game, d, |g| restore_backup(g).map(|v| (format!("PartyUp {v} is back."), v)));
+            }
+        }
+        (5, Some(d)) => {
+            if close_game_if_running() {
+                let removed = strays.iter().filter(|p| fs::remove_dir_all(p).is_ok()).count();
+                ui::message(ui::Icon::Info, "Done", &format!("Removed {removed} of {}.", strays.len()));
+                let _ = d;
+            }
+        }
+        (6, _) => {
+            if let Some(p) = pick_game_folder(game.as_deref()) {
+                save_game_dir(&p);
+                *game = Some(p);
+            }
+        }
+        (7, Some(d)) => {
+            let buttons = [
+                (1, "Uninstall, keep my settings\nSaved groups, recent players and settings stay for next time.".to_string()),
+                (2, "Uninstall and remove my settings\nAlso deletes %APPDATA%\\PartyUp.".to_string()),
+            ];
+            let Some(how) = ui::choose("Uninstall PartyUp?", &format!("This removes PartyUp from:\n{}", d.display()), &buttons) else { return };
+            run_with_retry(game, d, move |g| {
+                let msg = uninstall(g)?;
+                if how == 2 {
+                    if let Some(appdata) = std::env::var_os("APPDATA") {
+                        let _ = fs::remove_dir_all(PathBuf::from(appdata).join("PartyUp"));
+                    }
+                }
+                Ok((msg, String::new()))
+            });
+        }
+        _ => {}
     }
 }
 
@@ -144,19 +263,24 @@ fn ensure_folder(game: &mut Option<PathBuf>) -> Option<PathBuf> {
     game.clone()
 }
 
-/// Runs an install/uninstall step, offering Try Again or another folder if it fails.
-fn run_with_retry(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&Path) -> Result<String, String>) {
+/// Runs an install/uninstall step, closing the game first and offering Try Again or another
+/// folder if it fails. The step returns the message to show and the version label to remember.
+fn run_with_retry(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&Path) -> Result<(String, String), String> + Sync) {
     loop {
-        match step(&dir) {
-            Ok(done) => {
+        if !close_game_if_running() {
+            return;
+        }
+        match ui::busy("Working...", "Installing PartyUp files.", || step(&dir)) {
+            Ok((done, label)) => {
                 save_game_dir(&dir);
+                save_label(&label);
                 *game = Some(dir);
                 ui::message(ui::Icon::Info, "Done", &done);
                 return;
             }
             Err(e) => {
                 let text = format!(
-                    "{e}\n\nFolder: {}\n\nIf Titanfall 2 is running, close it and try again. If this is the wrong folder, choose the right one.",
+                    "{e}\n\nFolder: {}\n\nIf this is the wrong folder, choose the right one.",
                     dir.display()
                 );
                 let buttons = [
@@ -176,67 +300,155 @@ fn run_with_retry(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&P
     }
 }
 
-fn check_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&str>) {
-    let releases = match fetch_releases() {
-        Ok(r) => r,
-        Err(e) => {
-            ui::message(ui::Icon::Error, "Couldn't check for updates", &format!("{e}\n\nYou can download releases yourself from:\n{RELEASES_PAGE}"));
-            return;
-        }
-    };
-    let stable = releases.iter().find(|r| !r.prerelease);
-    // Pre-releases: tags with "alpha" are the alpha channel, other pre-releases are beta.
-    let newer_than_stable = |r: &&Release| stable.map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
-    let beta = releases.iter().find(|r| r.prerelease && !r.label.to_ascii_lowercase().contains("alpha")).filter(newer_than_stable);
-    let alpha = releases.iter().find(|r| r.prerelease && r.label.to_ascii_lowercase().contains("alpha")).filter(newer_than_stable);
-
-    let have = installed.unwrap_or("none");
-    let mut buttons = Vec::new();
+/// Picks a stable, beta or alpha release from the list.
+fn choose_online(game: &mut Option<PathBuf>, dir: PathBuf, installed: Option<&str>, releases: &[Release]) {
+    let ch = Channels::from(releases);
     let mut text = format!("Installed: {}\n", installed.map(|v| format!("PartyUp {v}")).unwrap_or_else(|| "not installed".into()));
-    if let Some(s) = stable {
-        text.push_str(&format!("Newest release: {}\n", s.label));
-        let newer = installed.map(|v| version_cmp(&s.version, v).is_gt()).unwrap_or(true);
-        buttons.push((1, format!("{} {}\n{}", if newer { "Install" } else { "Reinstall" }, s.label, s.name)));
-    }
-    if let Some(b) = beta {
-        text.push_str(&format!("Newest beta: {}\n", b.label));
-        buttons.push((2, format!("Install beta {}\n{} (testing; may have bugs)", b.label, b.name)));
-    }
-    if let Some(a) = alpha {
-        text.push_str(&format!("Newest alpha: {}\n", a.label));
-        buttons.push((3, format!("Install alpha {}\n{} (newest features, least tested)", a.label, a.name)));
+    let mut buttons = Vec::new();
+    for (id, rel, what) in [(1, &ch.stable, "the recommended version"), (2, &ch.beta, "testing; may have bugs"), (3, &ch.alpha, "newest features, least tested")] {
+        if let Some(r) = rel {
+            text.push_str(&format!("Newest {}: {}\n", r.channel(), r.label));
+            let same = installed.map(|v| version_cmp(&r.version, v).is_eq()).unwrap_or(false);
+            buttons.push((id, format!("{} {} {}\n{} ({what})", if same { "Reinstall" } else { "Install" }, r.channel(), r.label, r.name)));
+        }
     }
     if buttons.is_empty() {
         ui::message(ui::Icon::Info, "No releases found", &format!("Couldn't find a downloadable PartyUp release.\n\n{RELEASES_PAGE}"));
         return;
     }
-    let up_to_date = stable.map(|s| installed.map(|v| !version_cmp(&s.version, v).is_gt()).unwrap_or(false)).unwrap_or(false) && beta.is_none() && alpha.is_none();
-    let heading = if up_to_date { format!("You're up to date ({have})") } else { "Updates available".to_string() };
-
-    let pick = match ui::choose(&heading, &text, &buttons) {
-        Some(1) => stable,
-        Some(2) => beta,
-        Some(3) => alpha,
+    let pick = match ui::choose("Choose a version", &text, &buttons) {
+        Some(1) => ch.stable,
+        Some(2) => ch.beta,
+        Some(3) => ch.alpha,
         _ => None,
     };
-    let Some(release) = pick else { return };
+    if let Some(release) = pick {
+        install_release(game, dir, &release);
+    }
+}
+
+/// Shows the release notes, then downloads and installs the release.
+fn install_release(game: &mut Option<PathBuf>, dir: PathBuf, release: &Release) {
+    let notes = plain_notes(&release.notes, 1400);
+    let text = if notes.is_empty() { release.name.clone() } else { notes };
+    if !ui::confirm(&format!("Install PartyUp {}?", release.label), &text, &format!("Download and install {}", release.label)) {
+        return;
+    }
     let url = release.zip_url.clone();
-    run_with_retry(game, dir, move |d| download(&url).and_then(|zip| install_zip(d, &zip)));
+    let data = match ui::busy("Downloading...", &format!("PartyUp {} from GitHub.", release.label), move || download(&url)) {
+        Ok(d) => d,
+        Err(e) => {
+            ui::message(ui::Icon::Error, "Download failed", &format!("{e}\n\nYou can download it yourself from:\n{RELEASES_PAGE}"));
+            return;
+        }
+    };
+    let label = release.label.clone();
+    run_with_retry(game, dir, move |d| install_zip(d, &data).map(|m| (m, label.clone())));
+}
+
+/// Release notes from GitHub markdown, as short plain text.
+fn plain_notes(md: &str, max: usize) -> String {
+    let mut out = String::new();
+    for line in md.lines() {
+        let mut l = line.trim().trim_start_matches('#').trim_start_matches('>').trim().replace("**", "").replace('`', "");
+        if l.starts_with("- ") || l.starts_with("* ") {
+            l = format!("\u{2022} {}", &l[2..]);
+        }
+        if l.starts_with("![") || l.starts_with("<") {
+            continue;
+        }
+        // [text](link) -> text
+        while let (Some(a), Some(b)) = (l.find("]("), l.find('[')) {
+            let Some(c) = l[a..].find(')') else { break };
+            if b > a {
+                break;
+            }
+            l = format!("{}{}{}", &l[..b], &l[b + 1..a], &l[a + c + 1..]);
+        }
+        if l.is_empty() && out.ends_with("\n\n") {
+            continue;
+        }
+        out.push_str(&l);
+        out.push('\n');
+        if out.chars().count() > max {
+            let cut: String = out.chars().take(max).collect();
+            return format!("{}...\n\nFull notes: {RELEASES_PAGE}", cut.trim_end());
+        }
+    }
+    out.trim().to_string()
 }
 
 // ---------------------------------------------------------------- GitHub releases
 
+#[derive(Clone)]
 struct Release {
     name: String,
     label: String, // tag as shown, e.g. "1.1.1-beta"
     version: String,
     prerelease: bool,
     zip_url: String,
+    notes: String,
+}
+
+impl Release {
+    fn is_alpha(&self) -> bool {
+        self.label.to_ascii_lowercase().contains("alpha")
+    }
+    fn channel(&self) -> &'static str {
+        if !self.prerelease {
+            "stable"
+        } else if self.is_alpha() {
+            "alpha"
+        } else {
+            "beta"
+        }
+    }
+}
+
+/// The newest release of each channel. Pre-releases only count if they're newer than stable:
+/// tags with "alpha" are the alpha channel, other pre-releases are beta.
+struct Channels {
+    stable: Option<Release>,
+    beta: Option<Release>,
+    alpha: Option<Release>,
+}
+
+impl Channels {
+    fn from(releases: &[Release]) -> Self {
+        let stable = releases.iter().find(|r| !r.prerelease).cloned();
+        let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
+        let beta = releases.iter().find(|r| r.prerelease && !r.is_alpha()).filter(newer).cloned();
+        let alpha = releases.iter().find(|r| r.prerelease && r.is_alpha()).filter(newer).cloned();
+        Channels { stable, beta, alpha }
+    }
+
+    /// A newer release on the channel you're on (stable unless you installed a beta or alpha).
+    fn best_for(&self, installed: Option<&str>, label: Option<&str>) -> Option<Release> {
+        let have = installed?;
+        let label = label.unwrap_or("").to_ascii_lowercase();
+        let mut options = vec![&self.stable];
+        if label.contains("beta") || label.contains("alpha") {
+            options.push(&self.beta);
+        }
+        if label.contains("alpha") {
+            options.push(&self.alpha);
+        }
+        options
+            .into_iter()
+            .flatten()
+            .filter(|r| version_cmp(&r.version, have).is_gt())
+            .max_by(|a, b| version_cmp(&a.version, &b.version))
+            .cloned()
+    }
 }
 
 /// Downloadable releases, newest version first.
 fn fetch_releases() -> Result<Vec<Release>, String> {
-    let body = http_get(RELEASES_API, "application/vnd.github+json")?;
+    fetch_releases_timeout(60)
+}
+
+fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
+    let body = http_get_timeout(RELEASES_API, "application/vnd.github+json", secs)?;
     let json: serde_json::Value = serde_json::from_slice(&body).map_err(|e| format!("GitHub sent something unexpected ({e})."))?;
     let mut out = Vec::new();
     for r in json.as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
@@ -257,6 +469,7 @@ fn fetch_releases() -> Result<Vec<Release>, String> {
             version: tag,
             prerelease: r["prerelease"].as_bool().unwrap_or(false),
             zip_url: zip["browser_download_url"].as_str().unwrap_or("").to_string(),
+            notes: r["body"].as_str().unwrap_or("").to_string(),
         });
     }
     out.retain(|r| !r.zip_url.is_empty());
@@ -275,10 +488,14 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
 }
 
 fn http_get(url: &str, accept: &str) -> Result<Vec<u8>, String> {
+    http_get_timeout(url, accept, 120)
+}
+
+fn http_get_timeout(url: &str, accept: &str, secs: u64) -> Result<Vec<u8>, String> {
     let resp = ureq::get(url)
         .set("User-Agent", "PartyUp-Setup")
         .set("Accept", accept)
-        .timeout(std::time::Duration::from_secs(60))
+        .timeout(std::time::Duration::from_secs(secs))
         .call()
         .map_err(|e| match e {
             ureq::Error::Status(code, _) => format!("GitHub answered with error {code}."),
@@ -351,6 +568,23 @@ fn save_game_dir(dir: &Path) {
     use winreg::enums::HKEY_CURRENT_USER;
     if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
         let _ = key.set_value("GamePath", &dir.display().to_string());
+    }
+}
+
+/// The label of the last version installed by this manager, e.g. "1.4.0-alpha".
+fn saved_label() -> Option<String> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("Installed").ok().filter(|s: &String| !s.is_empty())
+}
+
+fn saved_channel() -> Option<String> {
+    saved_label()
+}
+
+fn save_label(label: &str) {
+    use winreg::enums::HKEY_CURRENT_USER;
+    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
+        let _ = key.set_value("Installed", &label.to_string());
     }
 }
 
@@ -442,17 +676,66 @@ fn installed_version(game: &Path) -> Option<String> {
     })
 }
 
+/// Where the previous version is kept: R2Northstar\partyup-backup (outside packages, so
+/// Northstar doesn't load it).
+fn backup_dir(game: &Path) -> PathBuf {
+    game.join("R2Northstar").join("partyup-backup")
+}
+
+fn backup_version(game: &Path) -> Option<String> {
+    let dir = installed_packages(&backup_dir(game)).into_iter().next()?;
+    let text = fs::read_to_string(dir.join("manifest.json")).ok()?;
+    let manifest: serde_json::Value = serde_json::from_str(&text).ok()?;
+    manifest["version_number"].as_str().map(str::to_string)
+}
+
+/// Moves the installed copies into the backup folder, replacing the old backup.
+fn move_to_backup(game: &Path) -> Result<Vec<PathBuf>, String> {
+    let packages = game.join("R2Northstar").join("packages");
+    let current = installed_packages(&packages);
+    if current.is_empty() {
+        return Ok(Vec::new());
+    }
+    let backup = backup_dir(game);
+    let _ = fs::remove_dir_all(&backup);
+    fs::create_dir_all(&backup).map_err(|e| format!("Can't create {}: {e}", backup.display()))?;
+    let mut moved = Vec::new();
+    for old in current {
+        let to = backup.join(old.file_name().unwrap_or_default());
+        fs::rename(&old, &to).map_err(|e| format!("Can't move the old version out of the way ({}): {e}", old.display()))?;
+        moved.push(to);
+    }
+    Ok(moved)
+}
+
+/// Puts moved copies back after a failed install.
+fn undo_backup(game: &Path, moved: &[PathBuf]) {
+    let packages = game.join("R2Northstar").join("packages");
+    for dir in moved {
+        let _ = fs::rename(dir, packages.join(dir.file_name().unwrap_or_default()));
+    }
+}
+
 fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
     let version = zip_version(zip_bytes)?;
     let northstar = game.join("R2Northstar");
     let packages = northstar.join("packages");
     fs::create_dir_all(&packages).map_err(|e| format!("Can't create {}: {e}", packages.display()))?;
 
-    for old in installed_packages(&packages) {
-        fs::remove_dir_all(&old).map_err(|e| format!("Can't remove the old version in {}: {e}", old.display()))?;
-    }
-
+    let moved = move_to_backup(game)?;
     let target = packages.join(format!("{AUTHOR}-{MOD_NAME}-{version}"));
+    if let Err(e) = extract(zip_bytes, &target).and_then(|_| set_enabled(&northstar, Some(&version))) {
+        let _ = fs::remove_dir_all(&target);
+        undo_backup(game, &moved);
+        return Err(format!("{e}\n\nYour previous PartyUp was put back."));
+    }
+    Ok(format!(
+        "PartyUp {version} is installed in:\n{}\n\nStart Titanfall 2 with Northstar as usual (FlightCore works), then open PartyUp > Party in the lobby.",
+        target.display()
+    ))
+}
+
+fn extract(zip_bytes: &[u8], target: &Path) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
     for i in 0..zip.len() {
         let mut file = zip.by_index(i).map_err(|e| e.to_string())?;
@@ -469,22 +752,172 @@ fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
         file.read_to_end(&mut data).map_err(|e| e.to_string())?;
         fs::write(&out, data).map_err(|e| format!("Can't write {}: {e}", out.display()))?;
     }
+    Ok(())
+}
 
-    set_enabled(&northstar, Some(&version))?;
-    Ok(format!(
-        "PartyUp {version} is installed in:\n{}\n\nStart Titanfall 2 with Northstar as usual (FlightCore works), then open Networks > Party in the lobby.",
-        target.display()
-    ))
+/// Swaps the backup and the installed version. Returns the restored version.
+fn restore_backup(game: &Path) -> Result<String, String> {
+    let backup = backup_dir(game);
+    let saved: Vec<PathBuf> = installed_packages(&backup);
+    let Some(version) = backup_version(game) else { return Err("There's no previous version to restore.".into()) };
+    let packages = game.join("R2Northstar").join("packages");
+    // Park the backup, move the current install into the backup slot, then bring the old one in.
+    let parked = game.join("R2Northstar").join("partyup-restore");
+    let _ = fs::remove_dir_all(&parked);
+    fs::rename(&backup, &parked).map_err(|e| format!("Can't read the backup: {e}"))?;
+    if let Err(e) = move_to_backup(game) {
+        let _ = fs::rename(&parked, &backup);
+        return Err(e);
+    }
+    for dir in saved {
+        let name = dir.file_name().unwrap_or_default().to_owned();
+        fs::rename(parked.join(&name), packages.join(&name)).map_err(|e| format!("Can't restore {}: {e}", name.to_string_lossy()))?;
+    }
+    let _ = fs::remove_dir_all(&parked);
+    set_enabled(&game.join("R2Northstar"), Some(&version))?;
+    Ok(version)
 }
 
 fn uninstall(game: &Path) -> Result<String, String> {
     let northstar = game.join("R2Northstar");
-    let found = installed_packages(&northstar.join("packages"));
+    let mut found = installed_packages(&northstar.join("packages"));
+    found.extend(stray_copies(game));
     for old in &found {
         fs::remove_dir_all(old).map_err(|e| format!("Can't remove {}: {e}", old.display()))?;
     }
+    let _ = fs::remove_dir_all(backup_dir(game));
     set_enabled(&northstar, None)?;
     Ok(if found.is_empty() { "PartyUp wasn't installed. Nothing to remove.".into() } else { "PartyUp is uninstalled.".into() })
+}
+
+/// Old copies of PartyUp in R2Northstar\mods (manual installs), which would load twice.
+fn stray_copies(game: &Path) -> Vec<PathBuf> {
+    fs::read_dir(game.join("R2Northstar").join("mods"))
+        .map(|entries| {
+            entries
+                .flatten()
+                .map(|e| e.path())
+                .filter(|p| p.is_dir() && p.file_name().and_then(|n| n.to_str()).map(|n| n.to_lowercase().contains("partyup")).unwrap_or(false))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// True if enabledmods.json lists PartyUp with every version switched off.
+fn is_disabled(northstar: &Path) -> bool {
+    let Ok(text) = fs::read_to_string(northstar.join("enabledmods.json")) else { return false };
+    let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else { return false };
+    match json.get(MOD_NAME) {
+        Some(serde_json::Value::Bool(b)) => !b,
+        Some(serde_json::Value::Object(versions)) => !versions.is_empty() && versions.values().all(|v| v == &serde_json::Value::Bool(false)),
+        _ => false,
+    }
+}
+
+// ---------------------------------------------------------------- the running game
+
+/// Titanfall 2, Northstar and the PartyUp helper, if any are running.
+fn running_game_processes() -> Vec<String> {
+    let mut names: Vec<String> = procs::list()
+        .into_iter()
+        .filter_map(|(_, name)| {
+            let lower = name.to_ascii_lowercase();
+            match lower.as_str() {
+                "titanfall2.exe" => Some("Titanfall 2".to_string()),
+                "northstarlauncher.exe" => Some("Northstar".to_string()),
+                "partyupsteam.exe" => Some("the PartyUp helper".to_string()),
+                _ => None,
+            }
+        })
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}
+
+/// Asks to close the game (and the helper) if they're running. False if the user backed out.
+fn close_game_if_running() -> bool {
+    loop {
+        let running = running_game_processes();
+        if running.is_empty() {
+            return true;
+        }
+        let game_open = running.iter().any(|n| n != "the PartyUp helper");
+        if !game_open {
+            // Only the helper is left (it exits shortly after the game); close it quietly.
+            procs::kill(&["partyupsteam.exe"]);
+            std::thread::sleep(std::time::Duration::from_millis(500));
+            continue;
+        }
+        let buttons = [
+            (1, "Close Titanfall 2 for me\nUnsaved progress in a match is lost.".to_string()),
+            (2, "I closed it, continue".to_string()),
+        ];
+        match ui::choose("Titanfall 2 is running", &format!("Running now: {}.\n\nPartyUp's files are in use while the game is open.", running.join(", ")), &buttons) {
+            Some(1) => {
+                procs::kill(&["titanfall2.exe", "northstarlauncher.exe", "partyupsteam.exe"]);
+                std::thread::sleep(std::time::Duration::from_secs(2));
+            }
+            Some(2) => std::thread::sleep(std::time::Duration::from_millis(500)),
+            _ => return false,
+        }
+    }
+}
+
+fn launch_northstar(game: &Path) {
+    let exe = game.join("NorthstarLauncher.exe");
+    if let Err(e) = std::process::Command::new(&exe).current_dir(game).spawn() {
+        ui::message(ui::Icon::Error, "Couldn't start Northstar", &format!("{}: {e}", exe.display()));
+    }
+}
+
+fn open_folder(dir: &Path) {
+    let _ = fs::create_dir_all(dir);
+    let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
+}
+
+mod procs {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+    use windows_sys::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
+
+    /// (process id, exe name) for every running process.
+    pub fn list() -> Vec<(u32, String)> {
+        let mut out = Vec::new();
+        unsafe {
+            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+            if snap.is_null() || snap as isize == -1 {
+                return out;
+            }
+            let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+            entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+            if Process32FirstW(snap, &mut entry) != 0 {
+                loop {
+                    let len = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
+                    out.push((entry.th32ProcessID, String::from_utf16_lossy(&entry.szExeFile[..len])));
+                    if Process32NextW(snap, &mut entry) == 0 {
+                        break;
+                    }
+                }
+            }
+            CloseHandle(snap);
+        }
+        out
+    }
+
+    pub fn kill(names: &[&str]) {
+        for (pid, name) in list() {
+            if names.iter().any(|n| name.eq_ignore_ascii_case(n)) {
+                unsafe {
+                    let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+                    if !h.is_null() {
+                        TerminateProcess(h, 0);
+                        CloseHandle(h);
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// Marks PartyUp enabled for `version` in enabledmods.json, or removes its entry.
@@ -538,6 +971,77 @@ mod ui {
 
     pub fn confirm(heading: &str, content: &str, yes: &str) -> bool {
         show(heading, content, &[(1, yes.to_string())], false, None) == Some(1)
+    }
+
+    struct Busy {
+        done: std::sync::atomic::AtomicBool,
+    }
+
+    unsafe extern "system" fn busy_callback(hwnd: windows_sys::Win32::Foundation::HWND, msg: TASKDIALOG_NOTIFICATIONS, _w: usize, _l: isize, data: isize) -> i32 {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageW, IDCANCEL};
+        let busy = &*(data as *const Busy);
+        let done = busy.done.load(std::sync::atomic::Ordering::SeqCst);
+        match msg {
+            m if m == TDN_CREATED => {
+                SendMessageW(hwnd, TDM_SET_PROGRESS_BAR_MARQUEE as u32, 1, 30);
+                0
+            }
+            m if m == TDN_TIMER => {
+                if done {
+                    SendMessageW(hwnd, TDM_CLICK_BUTTON as u32, IDCANCEL as usize, 0);
+                }
+                0
+            }
+            // Keep the window open until the work is finished.
+            m if m == TDN_BUTTON_CLICKED => {
+                if done {
+                    0
+                } else {
+                    1
+                }
+            }
+            _ => 0,
+        }
+    }
+
+    /// Runs `work` on a background thread while a progress window is shown, and returns its result.
+    pub fn busy<T: Send>(heading: &str, content: &str, work: impl FnOnce() -> T + Send) -> T {
+        use std::sync::atomic::Ordering;
+        use std::sync::Arc;
+        let busy = Arc::new(Busy { done: std::sync::atomic::AtomicBool::new(false) });
+        let flag = busy.clone();
+        std::thread::scope(|scope| {
+        let handle = scope.spawn(move || {
+            let out = work();
+            flag.done.store(true, Ordering::SeqCst);
+            out
+        });
+
+        let title = wide(TITLE);
+        let heading = wide(heading);
+        let content = wide(content);
+        unsafe {
+            let mut cfg: TASKDIALOGCONFIG = std::mem::zeroed();
+            cfg.cbSize = std::mem::size_of::<TASKDIALOGCONFIG>() as u32;
+            cfg.hInstance = GetModuleHandleW(std::ptr::null());
+            cfg.dwFlags = TDF_SHOW_MARQUEE_PROGRESS_BAR | TDF_CALLBACK_TIMER | TDF_POSITION_RELATIVE_TO_WINDOW;
+            cfg.dwCommonButtons = TDCBF_CANCEL_BUTTON;
+            cfg.pszWindowTitle = title.as_ptr();
+            cfg.Anonymous1.pszMainIcon = 1 as _;
+            cfg.pszMainInstruction = heading.as_ptr();
+            cfg.pszContent = content.as_ptr();
+            cfg.cxWidth = 260;
+            cfg.pfCallback = Some(busy_callback);
+            cfg.lpCallbackData = Arc::as_ptr(&busy) as isize;
+            // Only show the window if the work takes a moment.
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            if !busy.done.load(Ordering::SeqCst) {
+                let mut pressed = 0i32;
+                TaskDialogIndirect(&cfg, &mut pressed, std::ptr::null_mut(), std::ptr::null_mut());
+            }
+        }
+        handle.join().expect("background work failed")
+        })
     }
 
     fn show(heading: &str, content: &str, buttons: &[(i32, String)], links: bool, icon: Option<Icon>) -> Option<i32> {
