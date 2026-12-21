@@ -25,6 +25,10 @@ struct
 	array<string> settings // setting id for each setting button
 	array<string> memberNames
 	string lastNotice = ""
+	// The Party column can switch to a sub-list (dialogs only hold 4 buttons):
+	// "main", "quick", "member", "people" or "more". modeName is the member for "member".
+	string mode = "main"
+	string modeName = ""
 } file
 
 void function PartyUp_AddHubMenu()
@@ -82,6 +86,7 @@ void function PartyUp_HubNotice( string text )
 
 void function PartyUp_HubOpened()
 {
+	file.mode = "main"
 	Hud_SetText( file.statusLabel, file.lastNotice )
 	PartyUp_HubRender()
 	thread PartyUp_HubRefresh()
@@ -126,7 +131,16 @@ void function PartyUp_HubRender()
 	// ---- party actions
 	array<string> labels
 	file.actions = []
-	if ( !st.steam )
+	if ( file.mode == "member" && ( !inParty || !file.memberNames.contains( file.modeName ) ) )
+		file.mode = "main"
+	if ( !st.steam && file.mode != "more" )
+		file.mode = "main"
+	Hud_SetText( Hud_GetChild( file.menu, "HeaderA" ), PartyUp_HubModeTitle( streamer ) )
+	if ( file.mode != "main" )
+	{
+		PartyUp_HubSubmenu( labels, leader, streamer )
+	}
+	else if ( !st.steam )
 	{
 		PartyUp_HubAdd( labels, "none", "Steam isn't connected yet..." )
 	}
@@ -223,6 +237,16 @@ void function PartyUp_HubRender()
 	string update = PartyUp_UpdateNotice()
 	if ( update != "" )
 		info.append( update )
+	if ( file.mode == "people" && st.steam )
+	{
+		info = [
+			"Saved groups: " + PartyUp_HubListText( st, "groups", false ),
+			"Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ),
+			"Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ),
+			"Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ),
+			"Type a name in the box at the top, then pick on the left."
+		]
+	}
 	PartyUp_HubFill( file.infoLines, info )
 
 	// ---- members (click for options)
@@ -303,6 +327,13 @@ void function PartyUp_HubActionClicked( var button )
 	string action = file.actions[ index ]
 	string text = PartyUp_HubText()
 
+	if ( file.mode != "main" )
+	{
+		PartyUp_HubSubmenuClicked( action )
+		PartyUp_HubRender()
+		return
+	}
+
 	switch ( action )
 	{
 		case "create":
@@ -330,13 +361,11 @@ void function PartyUp_HubActionClicked( var button )
 			PartyUp_HubRun( "readycheck cancel" )
 			break
 		case "people":
-			PartyUp_HubPeopleDialog()
-			break
 		case "more":
-			PartyUp_HubMoreDialog()
+			file.mode = action
 			break
 		case "quick":
-			PartyUp_HubQuickDialog()
+			file.mode = "quick"
 			break
 		case "name":
 			PartyUp_HubRun( "name " + text )
@@ -441,64 +470,128 @@ void function PartyUp_HubMemberClicked( var button )
 		PartyUp_HubNotice( "That's you." )
 		return
 	}
-	bool streamer = GetConVarBool( "party_streamer" )
-
-	DialogData dialogData
-	dialogData.header = streamer ? "PARTY MEMBER" : name
-	dialogData.message = "What do you want to do?"
-	if ( st.leader )
-	{
-		AddDialogButton( dialogData, "Make Party Leader", void function() : ( name ) { PartyUp_HubRun( "lead " + name ) } )
-		AddDialogButton( dialogData, "Remove from Party", void function() : ( name ) { PartyUp_HubRun( "kick " + name ) } )
-	}
-	AddDialogButton( dialogData, "Mute in Party Chat", void function() : ( name ) { PartyUp_HubRun( "mute " + name ) } )
-	AddDialogButton( dialogData, "Unmute", void function() : ( name ) { PartyUp_HubRun( "unmute " + name ) } )
-	AddDialogButton( dialogData, "Add to Favorites", void function() : ( name ) { PartyUp_HubRun( "fav " + name ) } )
-	AddDialogButton( dialogData, "Block", void function() : ( name ) { PartyUp_HubRun( "block " + name ) } )
-	AddDialogButton( dialogData, "#CANCEL" )
-	OpenDialog( dialogData )
+	file.mode = "member"
+	file.modeName = name
+	PartyUp_HubRender()
 }
 
-void function PartyUp_HubQuickDialog()
+// ---------------------------------------------------------------- sub-lists in the Party column
+
+string function PartyUp_HubModeTitle( bool streamer )
 {
-	DialogData dialogData
-	dialogData.header = "QUICK CHAT"
-	dialogData.message = "Send to your party:"
-	// Same numbers as /p q: 1 Ready!, 2 Need help!, 4 On my way., 5 Regroup!, 8 GG!
-	array<string> labels = [ "Ready!", "Need help!", "On my way.", "Regroup!", "GG!" ]
-	array<int> numbers = [ 1, 2, 4, 5, 8 ]
-	for ( int i = 0; i < labels.len(); i++ )
+	switch ( file.mode )
 	{
-		int number = numbers[ i ]
-		AddDialogButton( dialogData, labels[ i ], void function() : ( number ) { PartyUp_HubRun( "q " + number ) } )
+		case "quick":
+			return "QUICK CHAT"
+		case "member":
+			return streamer ? "PARTY MEMBER" : file.modeName.toupper()
+		case "people":
+			return "GROUPS AND PEOPLE"
+		case "more":
+			return "MORE"
 	}
-	AddDialogButton( dialogData, "#CANCEL" )
-	OpenDialog( dialogData )
+	return "PARTY"
 }
 
-// Saved groups, favorites, muted and blocked people, with ways to remove them.
-void function PartyUp_HubPeopleDialog()
+void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool streamer )
 {
-	table st = PartyUp_HubStatus()
-	if ( !st.steam )
+	PartyUp_HubAdd( labels, "back", "<  Back" )
+	array<string> quick = PartyUp_QuickChat()
+	switch ( file.mode )
+	{
+		case "quick":
+			for ( int i = 0; i < quick.len(); i++ )
+				PartyUp_HubAdd( labels, "q" + ( i + 1 ), quick[ i ] )
+			break
+
+		case "member":
+			if ( leader )
+			{
+				PartyUp_HubAdd( labels, "lead", "Make Party Leader" )
+				PartyUp_HubAdd( labels, "kick", "Remove from Party" )
+			}
+			PartyUp_HubAdd( labels, "mute", "Mute in Party Chat" )
+			PartyUp_HubAdd( labels, "unmute", "Unmute" )
+			PartyUp_HubAdd( labels, "fav", "Add to Favorites" )
+			PartyUp_HubAdd( labels, "unfav", "Remove from Favorites" )
+			PartyUp_HubAdd( labels, "block", "Block" )
+			break
+
+		case "people":
+			PartyUp_HubAdd( labels, "fav", "Add to Favorites (name in box)" )
+			PartyUp_HubAdd( labels, "unfav", "Remove from Favorites (name in box)" )
+			PartyUp_HubAdd( labels, "block", "Block (name in box)" )
+			PartyUp_HubAdd( labels, "unblock", "Unblock (name in box)" )
+			PartyUp_HubAdd( labels, "mute", "Mute (name in box)" )
+			PartyUp_HubAdd( labels, "unmute", "Unmute (name in box)" )
+			PartyUp_HubAdd( labels, "groupdelete", "Delete Saved Group (name in box)" )
+			break
+
+		case "more":
+			PartyUp_HubAdd( labels, "diag", "Diagnostics" )
+			PartyUp_HubAdd( labels, "update", "Check for Updates" )
+			if ( GetConVarString( "party_webhook" ) != "" )
+				PartyUp_HubAdd( labels, "webhookoff", "Turn Off Discord Webhook" )
+			else
+				PartyUp_HubAdd( labels, "webhook", "Set Discord Webhook (link in box)" )
+			PartyUp_HubAdd( labels, "keys", "Key Bind Tips" )
+			PartyUp_HubAdd( labels, "help", "All Chat Commands" )
+			break
+	}
+}
+
+void function PartyUp_HubSubmenuClicked( string action )
+{
+	if ( action == "back" )
+	{
+		file.mode = "main"
 		return
-	bool streamer = GetConVarBool( "party_streamer" )
-	string message = "Saved groups: " + PartyUp_HubListText( st, "groups", false ) + "\n"
-	message += "Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ) + "\n"
-	message += "Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ) + "\n"
-	message += "Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ) + "\n\n"
-	message += "Type a group or player name in the box at the top, then pick below. Block works on anyone in your party or Steam friends list."
+	}
 
-	DialogData dialogData
-	dialogData.header = "GROUPS AND PEOPLE"
-	dialogData.message = message
-	AddDialogButton( dialogData, "Delete Saved Group", void function() { PartyUp_HubWithText( "group delete " ) } )
-	AddDialogButton( dialogData, "Remove from Favorites", void function() { PartyUp_HubWithText( "unfav " ) } )
-	AddDialogButton( dialogData, "Unmute", void function() { PartyUp_HubWithText( "unmute " ) } )
-	AddDialogButton( dialogData, "Block", void function() { PartyUp_HubWithText( "block " ) } )
-	AddDialogButton( dialogData, "Unblock", void function() { PartyUp_HubWithText( "unblock " ) } )
-	AddDialogButton( dialogData, "#CANCEL" )
-	OpenDialog( dialogData )
+	switch ( file.mode )
+	{
+		case "quick":
+			PartyUp_HubRun( "q " + action.slice( 1 ) )
+			file.mode = "main"
+			return
+
+		case "member":
+			PartyUp_HubRun( action + " " + file.modeName )
+			if ( action == "lead" || action == "kick" || action == "block" )
+				file.mode = "main"
+			return
+
+		case "people":
+			if ( action == "groupdelete" )
+				PartyUp_HubWithText( "group delete " )
+			else
+				PartyUp_HubWithText( action + " " )
+			return
+
+		case "more":
+			switch ( action )
+			{
+				case "diag":
+					PartyUp_HubLinesDialog( "DIAGNOSTICS", PartyUp_DiagLines() )
+					break
+				case "update":
+					PartyUp_HubRun( "update" )
+					break
+				case "webhook":
+					PartyUp_HubWithText( "webhook " )
+					break
+				case "webhookoff":
+					PartyUp_HubRun( "webhook off" )
+					break
+				case "keys":
+					PartyUp_HubLinesDialog( "KEY BINDS", PartyUp_KeyLines() )
+					break
+				case "help":
+					PartyUp_HubLinesDialog( "CHAT COMMANDS", PartyUp_HelpLines() )
+					break
+			}
+			return
+	}
 }
 
 string function PartyUp_HubListText( table st, string key, bool hideNames )
@@ -526,25 +619,6 @@ void function PartyUp_HubWithText( string command )
 		return
 	}
 	PartyUp_HubRun( command + text )
-}
-
-// Things that used to be chat-only: webhook, diagnostics, updates, key binds, the command list.
-void function PartyUp_HubMoreDialog()
-{
-	bool webhookOn = GetConVarString( "party_webhook" ) != ""
-	DialogData dialogData
-	dialogData.header = "MORE"
-	dialogData.message = "Discord webhook: " + ( webhookOn ? "ON" : "OFF" ) + ". To set one, paste the webhook link in the box at the top first; when you lead, joining a server posts it to that channel."
-	AddDialogButton( dialogData, "Diagnostics", void function() { PartyUp_HubLinesDialog( "DIAGNOSTICS", PartyUp_DiagLines() ) } )
-	AddDialogButton( dialogData, "Check for Updates", void function() { PartyUp_HubRun( "update" ) } )
-	if ( webhookOn )
-		AddDialogButton( dialogData, "Turn Off Discord Webhook", void function() { PartyUp_HubRun( "webhook off" ) } )
-	else
-		AddDialogButton( dialogData, "Set Discord Webhook (link in box)", void function() { PartyUp_HubWithText( "webhook " ) } )
-	AddDialogButton( dialogData, "Key Bind Tips", void function() { PartyUp_HubLinesDialog( "KEY BINDS", PartyUp_KeyLines() ) } )
-	AddDialogButton( dialogData, "All Chat Commands", void function() { PartyUp_HubLinesDialog( "CHAT COMMANDS", PartyUp_HelpLines() ) } )
-	AddDialogButton( dialogData, "#CANCEL" )
-	OpenDialog( dialogData )
 }
 
 void function PartyUp_HubLinesDialog( string header, array<string> lines )

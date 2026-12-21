@@ -10,8 +10,9 @@
 - Fixed: a ready check with only the leader now finishes right away; `/p group` on its own lists your groups.
 - The lobby's NETWORKS heading and the chat box's "NETWORK |" label now say PARTYUP.
 - **Ready up from the page:** I'm Ready / not ready, the leader can cancel a ready check, and each member shows [READY] or [waiting] with a ready count. Chat: `/p unready`, `/p readycheck cancel`.
-- **Groups and People...** on the page lists saved groups, favorites, muted and blocked players, and removes them by name.
+- **Groups and People...** on the page lists saved groups, favorites, muted and blocked players, and adds or removes them by name (favorite, block, mute and their undo, delete group).
 - **More...** on the page: diagnostics, check for updates, Discord webhook, key bind tips and the full command list.
+- **Quick Chat...** has all 8 messages. Quick Chat, member options, Groups and People and More open as lists in the Party column with a Back button (Titanfall's popups only fit 4 buttons).
 - **PartyUp Manager** (the setup exe): one-click update for your channel with release notes, closes Titanfall 2 for you before installing, keeps a backup and rolls back automatically if an install fails, Restore previous version, Launch Northstar, open the mod and log folders, turn PartyUp back on if it's disabled, clean up old copies, and uninstall with or without your saved settings.
 - Removed: votes (`/p vote`), invite links (`/p link`) and mod list sharing (`/p mods`).
 - Fixed: party messages showed twice in the lobby chat.

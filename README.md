@@ -99,7 +99,7 @@ Open it from any of these:
 
 It has everything you'd otherwise type in chat:
 - **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, saved groups, leave
-- **Groups and People...:** your saved groups, favorites, muted and blocked players, and removing them
+- **Groups and People...:** your saved groups, favorites, muted and blocked players; add or remove anyone by name
 - **More...:** diagnostics, check for updates, Discord webhook, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
 - **Members:** click someone to make them leader, remove them, mute, favorite or block

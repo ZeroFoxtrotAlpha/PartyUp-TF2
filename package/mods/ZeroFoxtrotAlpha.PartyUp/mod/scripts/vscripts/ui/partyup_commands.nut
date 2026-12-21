@@ -12,6 +12,7 @@ global function PartyUp_ExtrasThink
 global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
+global function PartyUp_QuickChat
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
