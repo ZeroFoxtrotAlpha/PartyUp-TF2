@@ -898,6 +898,10 @@ fn start_relay(s: &Steam, p: &mut Party) {
     p.tunnel = Some(net::Tunnel::host(api, others(s, p)));
     p.host_mode = "relay".into();
     p.host_addr.clear();
+    // No match password through the relay: only party members get through it anyway, and a
+    // password is one more thing that can stop a member joining. (UPnP matches keep theirs,
+    // since they're reachable from the internet.)
+    p.host_pass.clear();
     s.set_data(p.lobby, "host", &format!("relay:{}", s.me()));
     p.notice("Hosting through the Steam relay: no port forwarding needed. Party members join automatically. Their loadouts reset for this match.");
 }
