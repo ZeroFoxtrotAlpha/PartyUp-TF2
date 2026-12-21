@@ -1,7 +1,7 @@
 untyped
 // PartyUp extra commands and settings (1.2): leader transfer, ready check, kick, party name,
 // mute/block, Do Not Disturb, private parties, quick chat, diagnostics,
-// update notice, Discord webhook, sound cues, and keeping settings in sync with the helper.
+// update notice, sound cues, and keeping settings in sync with the helper.
 //
 // Used by the "party" console command and by "/p ..." in chat (the client script calls
 // PartyUp_ChatCommand through RunUIScript).
@@ -9,17 +9,16 @@ untyped
 global function PartyUp_ChatCommand
 global function PartyUp_RunCommand
 global function PartyUp_ExtrasThink
-global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 global function PartyUp_QuickChat
+global function PartyUp_LeadsPartyNotHosting
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
-const string PARTYUP_VERSION = "1.4.0"
+const string PARTYUP_VERSION = "1.6.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
-const float WEBHOOK_MIN_GAP = 60.0
 
 struct
 {
@@ -28,13 +27,12 @@ struct
 	float blockSyncAt = -1.0
 	bool updateChecked = false
 	string updateAvailable = ""
-	string lastWebhookServer = ""
-	float lastWebhookAt = -999.0
-	// Hosting a private match: waiting for the helper's UPnP check / relay to start it.
+	// Hosting a private match: waiting for the helper to start the Steam relay.
 	bool hostPending = false
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
 	string savedServerPassword = ""
+	bool hostChecked = false
 } file
 
 array<string> function PartyUp_QuickChat()
@@ -46,10 +44,10 @@ array<string> function PartyUp_HelpLines()
 {
 	return [
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
-		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
+		"/p ready | /p unready (the leader can only start once everyone is ready) | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
-		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
-		"/p host (private match: tries UPnP, falls back to the Steam relay) | /p host relay | /p host stop",
+		"/p rejoin (last party) | /p back (rejoin the match) | /p keys (key binding tips)",
+		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -98,14 +96,6 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Reply( "Usage: /p lead <name>" )
 			else
 				PartyUp_Send( "LEAD", arg )
-			return true
-
-		case "readycheck":
-		case "rc":
-			if ( onOff == "cancel" || onOff == "end" || onOff == "stop" )
-				PartyUp_Send( "READYEND", "" )
-			else
-				PartyUp_Send( "READYCHECK", "" )
 			return true
 
 		case "unready":
@@ -225,42 +215,34 @@ bool function PartyUp_RunCommand( string text )
 			return true
 		}
 
-		case "group":
-		case "groups":
-		{
-			array<string> parts = split( arg, " " )
-			string action = parts.len() > 0 ? strip( parts[0] ).tolower() : ""
-			if ( parts.len() > 0 )
-				parts.remove( 0 )
-			if ( action == "" )
-				action = "list"
-			string groupName = PartyUp_JoinWords( parts )
-			if ( action == "save" )
-				PartyUp_Send( "GROUPSAVE", groupName )
-			else if ( action == "invite" )
-				PartyUp_Send( "GROUPINVITE", groupName )
-			else if ( action == "delete" || action == "remove" )
-				PartyUp_Send( "GROUPDELETE", groupName )
-			else if ( action == "list" )
-				PartyUp_Send( "GROUPLIST", "" )
-			else
-				PartyUp_Reply( "Usage: /p group save <name> | /p group invite <name> | /p group delete <name> | /p group list" )
-			return true
-		}
-
 		case "host":
 			if ( onOff == "stop" || onOff == "off" )
 			{
 				PartyUp_Send( "HOSTSTOP", "" )
 				return true
 			}
+			if ( PartyUp_WaitingForReady() )
+			{
+				PartyUp_ShowNotReady()
+				return true
+			}
 			file.hostPending = true
 			file.hostPendingSince = Time()
-			PartyUp_Send( "HOST", onOff == "relay" || onOff == "upnp" ? onOff : "auto" )
+			PartyUp_Send( "HOST", "" )
+			return true
+
+		case "netcheck":
+		case "network":
+			PartyUp_Send( "NETCHECK", "" )
 			return true
 
 		case "unhost":
 			PartyUp_Send( "HOSTSTOP", "" )
+			return true
+
+		case "back":
+		case "rejoinmatch":
+			PartyUp_RejoinMatch()
 			return true
 
 		case "rejoin":
@@ -271,19 +253,6 @@ bool function PartyUp_RunCommand( string text )
 		case "binds":
 			foreach ( line in PartyUp_KeyLines() )
 				PartyUp_Reply( line )
-			return true
-
-		case "webhook":
-			if ( arg == "" || onOff == "off" )
-			{
-				SetConVarString( "party_webhook", "" )
-				PartyUp_Reply( "Discord webhook off." )
-			}
-			else
-			{
-				SetConVarString( "party_webhook", arg )
-				PartyUp_Reply( "Discord webhook set. When you lead a party, joining a server posts it there." )
-			}
 			return true
 
 		case "diag":
@@ -340,7 +309,7 @@ array<string> function PartyUp_KeyLines()
 {
 	return [
 		"Bind party commands to keys in the console (~), for example:",
-		"bind F5 \"party readycheck\"   (start a ready check)",
+		"bind F5 \"party ready\"   (ready up)",
 		"bind F6 \"party ready\"   (I'm ready)",
 		"bind F7 \"party q 1\"   (quick chat: Ready!)",
 		"bind F8 \"party menu\"   (open this page)"
@@ -374,7 +343,17 @@ array<string> function PartyUp_DiagLines()
 		lines.append( "Blocked: " + PartyUp_CountIds( expect string( st.blocked ) ) + ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
 	}
 	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
-	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) + ", webhook " + ( GetConVarString( "party_webhook" ) != "" ) )
+	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) )
+	if ( st.steam && "hostMode" in st )
+	{
+		string mode = expect string( st.hostMode )
+		string kind = expect string( st.hostKind )
+		lines.append( "Hosting: " + ( mode == "" ? "off" : "Steam relay" ) )
+		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
+		if ( "relayStats" in st && st.relayStats != "" )
+			lines.append( "Relay packets: " + st.relayStats )
+		lines.append( "Server: insecure auth " + PUC_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PUC_GetServerConVar( "ns_report_server_to_masterserver" ) )
+	}
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
 
@@ -383,48 +362,89 @@ array<string> function PartyUp_DiagLines()
 
 // ---------------------------------------------------------------- hosting a private match
 
-// The helper does the network part (UPnP self-check, then the Steam relay). Here we set up the
-// listen server to match and open the private match once the network side is ready.
+// For the lobby's Private Match button: true if we lead a party and aren't hosting yet.
+// Without a party you get Northstar's normal private match.
+bool function PartyUp_LeadsPartyNotHosting()
+{
+	table st = PartyUp_StatusTable()
+	if ( !st.steam || !st.inParty || !st.leader )
+		return false
+	if ( "hostMode" in st && st.hostMode != "" )
+		return false
+	return true
+}
+
+void function PartyUp_HostKeep( string name, string value )
+{
+	if ( PUC_GetServerConVar( name ) != value )
+		PUC_SetServerConVar( name, value )
+}
+
+// The helper runs the Steam relay. Here we set up the listen server to match and open the
+// private match once the relay is ready.
 void function PartyUp_HostThink( table st )
 {
 	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
+
+	// Crash safety: if the game closed while hosting through the relay, put the server
+	// settings back the first time we see we're not hosting.
+	if ( !file.hostChecked )
+	{
+		file.hostChecked = true
+		if ( mode == "" && GetConVarBool( "party_relay_hosting" ) )
+		{
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
+			SetConVarBool( "party_relay_hosting", false )
+			printt( "[PartyUp] Restored server settings left over from relay hosting." )
+		}
+	}
+
 	if ( mode != file.lastHostMode )
 	{
-		bool hosting = mode == "upnp" || mode == "relay"
-		bool wasHosting = file.lastHostMode == "upnp" || file.lastHostMode == "relay"
+		bool hosting = mode == "relay"
+		bool wasHosting = file.lastHostMode == "relay"
 		if ( hosting && !wasHosting )
 		{
-			// Lock the match with a fresh random password. Party members get it through the
-			// Steam party; nobody else can join, even though the match shows in the server list.
-			string password = "hostPass" in st ? expect string( st.hostPass ) : ""
-			file.savedServerPassword = GetConVarString( "ns_server_password" )
-			SetConVarString( "party_host_password", password )
-			ClientCommand( "ns_server_password \"" + password + "\"" )
+			// No password: only party members get through the relay. Clear any server password
+			// of your own for the match, and put it back afterwards.
+			file.savedServerPassword = PUC_GetServerConVar( "ns_server_password" )
+			PUC_SetServerConVar( "ns_server_password", "" )
 		}
 		else if ( !hosting && wasHosting )
 		{
-			SetConVarString( "party_host_password", "" )
-			ClientCommand( "ns_server_password \"" + file.savedServerPassword + "\"" )
+			PUC_SetServerConVar( "ns_server_password", file.savedServerPassword )
 		}
 
 		if ( mode == "relay" )
 		{
 			// Members connect straight to us through the relay, so skip master-server sign-in
 			// and keep the match out of the public server list.
-			ClientCommand( "ns_auth_allow_insecure 1" )
-			ClientCommand( "ns_report_server_to_masterserver 0" )
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "1" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "0" )
+			SetConVarBool( "party_relay_hosting", true )
 		}
 		else if ( file.lastHostMode == "relay" )
 		{
-			ClientCommand( "ns_auth_allow_insecure 0" )
-			ClientCommand( "ns_report_server_to_masterserver 1" )
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
+			SetConVarBool( "party_relay_hosting", false )
 		}
 		file.lastHostMode = mode
 	}
 
+	// Starting a private match re-runs autoexec_ns_server.cfg, which can overwrite these, so keep
+	// them in place for as long as we host.
+	if ( mode == "relay" )
+	{
+		PartyUp_HostKeep( "ns_server_password", "" )
+		PartyUp_HostKeep( "ns_auth_allow_insecure", "1" )
+		PartyUp_HostKeep( "ns_report_server_to_masterserver", "0" )
+	}
+
 	if ( !file.hostPending )
 		return
-	if ( mode == "upnp" || mode == "relay" )
+	if ( mode == "relay" )
 	{
 		file.hostPending = false
 		if ( IsConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
@@ -562,28 +582,6 @@ bool function PartyUp_IsNewer( string candidate, string current )
 	return false
 }
 
-// ---------------------------------------------------------------- Discord webhook
-
-// Called when the party leader's server is shared with the party.
-void function PartyUp_PostWebhook( string server, string partyName, string leaderName, int memberCount )
-{
-	string url = strip( GetConVarString( "party_webhook" ) )
-	if ( url == "" || server == "" )
-		return
-	if ( url.find( "https://discord.com/api/webhooks/" ) != 0 && url.find( "https://discordapp.com/api/webhooks/" ) != 0 )
-		return
-	if ( server == file.lastWebhookServer && Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP * 10.0 )
-		return
-	if ( Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP )
-		return
-	file.lastWebhookServer = server
-	file.lastWebhookAt = Time()
-
-	string who = partyName != "" ? partyName : leaderName + "'s party"
-	string content = "**" + who + "** (" + memberCount + "/8) is playing on **" + server + "** in Titanfall 2 Northstar. Come join! (PartyUp)"
-	NSHttpPostBody( url, EncodeJSON( { content = content } ) )
-}
-
 // ---------------------------------------------------------------- helpers
 
 int function PartyUp_CountIds( string csv )
@@ -654,6 +652,24 @@ bool function PUC_Say( string message )
 		return PartyUp_Say( message )
 	#else
 		return false
+	#endif
+}
+
+// Server settings for hosting go straight into the engine through the plugin.
+void function PUC_SetServerConVar( string name, string value )
+{
+	#if PARTYUP
+		PartyUp_SetServerConVar( name, value )
+	#else
+	#endif
+}
+
+string function PUC_GetServerConVar( string name )
+{
+	#if PARTYUP
+		return PartyUp_GetServerConVar( name )
+	#else
+		return "?"
 	#endif
 }
 
