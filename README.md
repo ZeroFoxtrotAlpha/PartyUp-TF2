@@ -58,18 +58,14 @@ Client-side only. Servers don't need it, and there's nothing to host.
 2. Double-click it. It installs right away (offering to close Titanfall 2 if it's open), then opens the PartyUp Manager (Launch Northstar, Check My Network, updates, bug reports, uninstall). Run it again any time to get back to the manager.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
 
-It opens the **PartyUp Manager**, which shows your Titanfall 2 folder, the installed version, whether the game is running, and whether there's an update:
-- **Update to PartyUp x.y.z**: one click when the channel you're on (stable, beta or alpha) has a newer release. You see the release notes first.
-- **Install / Update / Repair** with the version built into the setup.
-- **Choose a version online**: the newest stable, beta and alpha from GitHub, with release notes.
-- **Launch Northstar** once PartyUp is installed.
-- **Tools**: open the PartyUp folder or Northstar's logs, restore the previous version, turn PartyUp back on if Northstar has it switched off, remove old copies from `R2Northstar\mods`, change the Titanfall 2 folder, and uninstall (with or without your saved groups and settings).
+It opens the **PartyUp Manager**, one window with tabs. If PartyUp isn't installed yet (or is older), it installs straight away, offering to close Titanfall 2 first.
+- **Home**: your Titanfall 2 folder, the installed version, updates for your channel, **Install / Update / Repair**, **Launch Northstar**
+- **Versions**: the newest stable, beta, alpha and Labs builds from GitHub, with what's new, one click to install any of them
+- **Network**: **Check My Network** (UPnP, CGNAT, double NAT, IPv6), copy the result, and **Allow hosting through Windows Firewall**
+- **Tools**: open the PartyUp folder or Northstar's logs, restore the previous version, change the folder, uninstall (optionally with your saved groups and settings)
+- **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-It handles the fiddly parts for you:
-- If Titanfall 2 or the PartyUp helper is running, it offers to close them before touching any files.
-- It finds Titanfall 2 through Steam (all library drives) and remembers the folder.
-- The version you replace is kept as a backup. If an install fails partway, the backup is put back automatically, and **Tools → Restore the previous version** rolls back by hand.
-- Downloads show a progress window. If something fails, you can try again or pick another folder.
+Installing keeps a backup of the version you had and puts it back if something fails. Closing the window closes the manager.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
@@ -87,7 +83,7 @@ The folder name must match exactly, and `manifest.json` must sit directly inside
 
 ### Uninstall
 
-Run `PartyUp-Setup.exe` and pick **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
+Run `PartyUp-Setup.exe` and use **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
 
 ## Using it
 

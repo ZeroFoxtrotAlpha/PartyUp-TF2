@@ -11,10 +11,7 @@ Invited playtest build. Everything from 1.4.0 alpha, plus:
 - Every chat command now has a button on the Party page (nothing is chat-only except chatting).
 - **More → Diagnostics** shows hosting state: mode, password, relay port and connection, server settings.
 - Crash safety: if the game closes while hosting through the relay, the server settings are put back on the next start.
-- PartyUp Manager: **double-click installs right away** when PartyUp is missing or older (closing Titanfall 2 first if needed), then goes straight into the manager with an "installed" note and **Launch Northstar** at hand.
-- PartyUp Manager: progress windows (network check, downloads, bug reports, GitHub) can be closed with Cancel or the X, and the network check runs its lookups side by side so it's quicker.
-- PartyUp Manager for the Labs run: **Check My Network** (UPnP, CGNAT, double NAT, IPv6 and Windows Firewall, with a one-click **Allow hosting through Windows Firewall**), **Send a Labs bug report** (logs, mod list, versions and a network check zipped on your Desktop; nothing is uploaded), **Leave Labs** (back to stable or alpha), and the title and main page show when you're on Labs.
-- PartyUp Manager: new **Labs** channel. Labs builds only show under *Choose a version online*, and are only offered as updates to people already on Labs.
+- **New PartyUp Manager**: one window instead of a chain of pop-ups. Closing it closes the manager. Tabs: **Home** (status, install / update / repair, launch Northstar), **Versions** (stable, beta, alpha and Labs from GitHub, with what's new), **Network** (Check My Network, copy the result, Windows Firewall fix), **Tools** (folders and logs, restore the previous version, change folder, uninstall) and **Labs & bug reports** (bug report zip, Leave Labs). Work runs in the background with an activity log at the bottom. Double-clicking installs straight away when PartyUp is missing or older.
 - **Check My Network (can I host?)** in More (or `/p netcheck`): the HostTest checks run inside the game (UPnP, CGNAT, double NAT, IPv6) plus whether the Steam relay is available, with a plain-language result. **PartyUp-HostTest.exe** is still in the release for checking before installing.
 
 ## 1.4.0 (alpha)
