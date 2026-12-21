@@ -246,31 +246,6 @@ void function PartyUp_ResolveServerId( string serverName )
 	} )
 	file.resolvedId = ""
 
-	// The leader hosts through the Steam relay: connect through our end of the tunnel.
-	table relaySt = PartyUp_GetStatus()
-	if ( PartyUp_LeaderUsesRelay( relaySt ) )
-	{
-		if ( !( "tunnelPort" in relaySt ) || relaySt.tunnelPort == 0 )
-		{
-			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
-			return
-		}
-		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
-		// The leader's random match password, so the server lets us straight in.
-		if ( password != "" )
-			ClientCommand( "password \"" + password + "\"" )
-		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
-		float until = Time() + 30.0
-		while ( Time() < until )
-		{
-			wait 1.0
-			if ( PartyUp_InRemoteGame() )
-				return
-		}
-		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" )
-		return
-	}
-
 	NSRequestServerList()
 	float timeout = Time() + 15.0
 	while ( NSIsRequestingServerList() && Time() < timeout )
@@ -406,6 +381,31 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		table st = PartyUp_GetStatus()
 		if ( !st.steam || !st.inParty || st.leader || st.server != serverName || !GetConVarBool( "party_follow" ) )
 			return
+	}
+
+	// The leader hosts through the Steam relay: connect through our end of the tunnel.
+	table relaySt = PartyUp_GetStatus()
+	if ( PartyUp_LeaderUsesRelay( relaySt ) )
+	{
+		if ( !( "tunnelPort" in relaySt ) || relaySt.tunnelPort == 0 )
+		{
+			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
+			return
+		}
+		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
+		// The leader's random match password, so the server lets us straight in.
+		if ( password != "" )
+			ClientCommand( "password \"" + password + "\"" )
+		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
+		float until = Time() + 30.0
+		while ( Time() < until )
+		{
+			wait 1.0
+			if ( PartyUp_InRemoteGame() )
+				return
+		}
+		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" )
+		return
 	}
 
 	NSRequestServerList()
