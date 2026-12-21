@@ -43,8 +43,6 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [ ] **Clan / group mode:** persistent groups bigger than 8, with roles and a shared roster.
 - [ ] **Party loadout sharing:** send your loadout to the party; others can copy it with one click.
 - [ ] **Party stats:** end-of-match summary of the party's kills, deaths, and best player.
-- [ ] **Lobby music:** the leader picks lobby music that plays for the whole party.
-- [ ] **Scheduled sessions:** the leader sets "playing at 9 PM", and members get a Steam or Discord reminder.
 
 ## Discord
 - [ ] **Discord Rich Presence:** shows party size and server in Discord, with an "Ask to join" button.
