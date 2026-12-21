@@ -6,6 +6,7 @@ global function PartyUp_UIInit
 global function PartyUp_ConCommand
 global function PartyUp_OpenPartyDialog
 global function PartyUp_OpenInvite
+global function PartyUp_ShowPartyDialog
 
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_DELAY_MIDMATCH = 8.0
@@ -181,13 +182,19 @@ void function PartyUp_FollowFailed( string serverName, string reason )
 
 // ---------------------------------------------------------------- party screen
 
-void function PartyUp_OpenInvite( var button = null )
+// Menu/footer handlers must be exactly void functionref( var ): no default arguments.
+void function PartyUp_OpenInvite( var button )
 {
 	if ( !PartyUp_InviteFriends() )
-		PartyUp_OpenPartyDialog()
+		PartyUp_ShowPartyDialog()
 }
 
-void function PartyUp_OpenPartyDialog( var button = null )
+void function PartyUp_OpenPartyDialog( var button )
+{
+	PartyUp_ShowPartyDialog()
+}
+
+void function PartyUp_ShowPartyDialog()
 {
 	table st = PartyUp_GetStatus()
 	DialogData dialogData
@@ -259,7 +266,7 @@ void function PartyUp_DialogToggleFollow()
 void function PartyUp_ReopenDialog()
 {
 	WaitFrame()
-	PartyUp_OpenPartyDialog()
+	PartyUp_ShowPartyDialog()
 }
 
 // ---------------------------------------------------------------- console: party <command>
@@ -298,7 +305,7 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			PartyUp_Say( PartyUp_Join( args ) )
 			break
 		case "menu":
-			PartyUp_OpenPartyDialog()
+			PartyUp_ShowPartyDialog()
 			break
 		case "status":
 			PartyUp_PrintStatus()

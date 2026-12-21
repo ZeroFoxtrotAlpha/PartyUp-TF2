@@ -47,6 +47,6 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 ## Install
 
-Install from FlightCore's mod browser. To install by hand, extract the package into `R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.0.0/`.
+Install from FlightCore's mod browser. To install by hand, extract the package into `R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.0.1/`.
 
 The package has a native plugin (`plugins/PartyUp.dll`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).
