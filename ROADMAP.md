@@ -41,7 +41,6 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 
 ## Social
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-- [ ] **Party stats:** end-of-match summary of the party's kills, deaths, and best player.
 
 ## Discord
 - [ ] **Discord Rich Presence:** shows party size and server in Discord, with an "Ask to join" button.
