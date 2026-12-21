@@ -204,6 +204,20 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
                 p.notice(&format!("{} is ready ({have}/{need}).", who(s, p, from, true)));
             }
         }
+        "UNREADY" => {
+            if !p.ready_check || !p.ready.remove(&from) {
+                return;
+            }
+            let (have, need) = (p.members.iter().filter(|m| p.ready.contains(m)).count(), p.members.len());
+            p.notice(&format!("{} is no longer ready ({have}/{need}).", who(s, p, from, true)));
+        }
+        "READYEND" if from_leader => {
+            if p.ready_check {
+                p.ready_check = false;
+                p.ready.clear();
+                p.notice("The ready check was cancelled.");
+            }
+        }
         "KICK" if from_leader => {
             let target: u64 = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
             if target == s.me() {
@@ -250,7 +264,7 @@ fn remove_file(name: &str) {
 }
 
 /// Loads recent players and saved groups once.
-fn load_saved(p: &mut Party) {
+pub fn load_saved(p: &mut Party) {
     if p.loaded {
         return;
     }
@@ -597,7 +611,25 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             if !p.ready_check {
                 return p.notice("There's no ready check right now.");
             }
+            if p.ready.contains(&s.me()) {
+                return p.notice("You're already marked ready.");
+            }
             send_control(s, p, "READY");
+        }
+        "UNREADY" => {
+            if p.lobby == 0 || !p.ready_check {
+                return p.notice("There's no ready check right now.");
+            }
+            send_control(s, p, "UNREADY");
+        }
+        "READYEND" => {
+            if !is_leader(s, p) {
+                return p.notice("Only the party leader can cancel the ready check.");
+            }
+            if !p.ready_check {
+                return p.notice("There's no ready check right now.");
+            }
+            send_control(s, p, "READYEND");
         }
         "KICK" => {
             if !is_leader(s, p) {
@@ -749,6 +781,13 @@ pub fn say(s: &Steam, p: &mut Party, message: &str) {
     }
 }
 
+/// Names for a set of Steam IDs, as a JSON array body, sorted.
+fn names_json(s: &Steam, set: &HashSet<u64>) -> String {
+    let mut names: Vec<String> = set.iter().map(|id| s.name_of(*id)).filter(|n| !n.is_empty()).collect();
+    names.sort_by_key(|n| n.to_lowercase());
+    names.iter().map(|n| json_str(n)).collect::<Vec<_>>().join(",")
+}
+
 /// JSON snapshot for Squirrel's DecodeJSON.
 pub fn status_json(s: &Steam, p: &Party) -> String {
     let members = p.members.iter().map(|m| json_str(&s.name_of(*m))).collect::<Vec<_>>().join(",");
@@ -759,8 +798,11 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     };
     let invite = p.invite.map(|(_, from)| s.name_of(from)).unwrap_or_default();
     let party_name = if p.lobby != 0 { s.data(p.lobby, "name") } else { String::new() };
+    // One true/false per member, in the same order as "members": who has readied up.
+    let ready_list = p.members.iter().map(|m| (p.ready_check && p.ready.contains(m)).to_string()).collect::<Vec<_>>().join(",");
+    let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -780,6 +822,12 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&ids_csv(&p.blocked)),
         json_str(&ids_csv(&p.muted)),
         json_str(&ids_csv(&p.favorites)),
-        json_str(&if p.lobby != 0 { s.data(p.lobby, "serverId") } else { String::new() })
+        json_str(&if p.lobby != 0 { s.data(p.lobby, "serverId") } else { String::new() }),
+        ready_list,
+        p.ready_check && p.ready.contains(&s.me()),
+        names_json(s, &p.blocked),
+        names_json(s, &p.muted),
+        names_json(s, &p.favorites),
+        groups
     )
 }

@@ -12,6 +12,8 @@ global function PartyUp_ExtrasThink
 global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
+global function PartyUp_DiagLines
+global function PartyUp_KeyLines
 
 const string PARTYUP_VERSION = "1.4.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
@@ -38,7 +40,7 @@ array<string> function PartyUp_HelpLines()
 {
 	return [
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
-		"/p ready | /p readycheck | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
+		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
@@ -93,7 +95,15 @@ bool function PartyUp_RunCommand( string text )
 
 		case "readycheck":
 		case "rc":
-			PartyUp_Send( "READYCHECK", "" )
+			if ( onOff == "cancel" || onOff == "end" || onOff == "stop" )
+				PartyUp_Send( "READYEND", "" )
+			else
+				PartyUp_Send( "READYCHECK", "" )
+			return true
+
+		case "unready":
+		case "notready":
+			PartyUp_Send( "UNREADY", "" )
 			return true
 
 		case "ready":
@@ -237,9 +247,8 @@ bool function PartyUp_RunCommand( string text )
 
 		case "keys":
 		case "binds":
-			PartyUp_Reply( "Bind party commands to keys in the console (~), for example:" )
-			PartyUp_Reply( "bind F5 \"party readycheck\"  |  bind F6 \"party ready\"  |  bind F7 \"party q 1\"  |  bind F8 \"party menu\"" )
-			printt( "[PartyUp] Example key binds: bind F5 \"party readycheck\" ; bind F6 \"party ready\" ; bind F7 \"party q 1\" ; bind F8 \"party menu\"" )
+			foreach ( line in PartyUp_KeyLines() )
+				PartyUp_Reply( line )
 			return true
 
 		case "webhook":
@@ -295,6 +304,29 @@ void function PartyUp_Send( string name, string arg )
 
 void function PartyUp_Diagnostics()
 {
+	foreach ( line in PartyUp_DiagLines() )
+	{
+		printt( "[PartyUp] " + line )
+		if ( file.fromChat )
+			PUC_LocalNotice( line )
+	}
+	if ( file.fromChat )
+		PUC_LocalNotice( "The same report is in the console and your Northstar log, for bug reports." )
+}
+
+array<string> function PartyUp_KeyLines()
+{
+	return [
+		"Bind party commands to keys in the console (~), for example:",
+		"bind F5 \"party readycheck\"   (start a ready check)",
+		"bind F6 \"party ready\"   (I'm ready)",
+		"bind F7 \"party q 1\"   (quick chat: Ready!)",
+		"bind F8 \"party menu\"   (open this page)"
+	]
+}
+
+array<string> function PartyUp_DiagLines()
+{
 	table st = PartyUp_StatusTable()
 	array<string> lines
 	lines.append( "PartyUp scripts " + PARTYUP_VERSION + ( "helperVersion" in st ? ", helper " + st.helperVersion : "" ) )
@@ -324,14 +356,7 @@ void function PartyUp_Diagnostics()
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
 
-	foreach ( line in lines )
-	{
-		printt( "[PartyUp] " + line )
-		if ( file.fromChat )
-			PUC_LocalNotice( line )
-	}
-	if ( file.fromChat )
-		PUC_LocalNotice( "The same report is in the console and your Northstar log, for bug reports." )
+	return lines
 }
 
 // ---------------------------------------------------------------- every think tick (called by partyup_ui.nut)

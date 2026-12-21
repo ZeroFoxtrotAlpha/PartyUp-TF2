@@ -95,7 +95,9 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready check / I'm ready, quick chat, party name, saved groups, leave
+- **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, saved groups, leave
+- **Groups and People...:** your saved groups, favorites, muted and blocked players, and removing them
+- **More...:** diagnostics, check for updates, Discord webhook, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
 
@@ -127,7 +129,8 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p readycheck` / `/p ready` | Leader starts a ready check / answer it |
+| `/p readycheck` / `/p ready` / `/p unready` | Leader starts a ready check / mark yourself ready / take it back |
+| `/p readycheck cancel` | Leader cancels the ready check |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
 | `/p kick <name>` | Remove someone from the party (leader only) |

@@ -43,7 +43,8 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p readycheck` / `/p ready` | Leader starts a ready check / answer it |
+| `/p readycheck` / `/p ready` / `/p unready` | Leader starts a ready check / mark yourself ready / take it back |
+| `/p readycheck cancel` | Leader cancels the ready check |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
 | `/p kick <name>` | Remove someone from the party (leader only) |

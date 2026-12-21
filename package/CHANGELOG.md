@@ -9,6 +9,9 @@
 - The **Party** buttons in the main menu and the in-game menu open the Party page too (`party dialog` still opens the old dialog).
 - Fixed: a ready check with only the leader now finishes right away; `/p group` on its own lists your groups.
 - The lobby's NETWORKS heading and the chat box's "NETWORK |" label now say PARTYUP.
+- **Ready up from the page:** I'm Ready / not ready, the leader can cancel a ready check, and each member shows [READY] or [waiting] with a ready count. Chat: `/p unready`, `/p readycheck cancel`.
+- **Groups and People...** on the page lists saved groups, favorites, muted and blocked players, and removes them by name.
+- **More...** on the page: diagnostics, check for updates, Discord webhook, key bind tips and the full command list.
 - Removed: votes (`/p vote`), invite links (`/p link`) and mod list sharing (`/p mods`).
 - Fixed: party messages showed twice in the lobby chat.
 - Fixed: auto-rejoin only remembers parties that had other people in them (a solo party ends when you close the game), and a failed join is reported once.

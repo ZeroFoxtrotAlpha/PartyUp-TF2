@@ -7,7 +7,7 @@
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
 //!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
 //!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
-//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN,
+//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN, UNREADY, READYEND,
 //!    GROUPSAVE, GROUPINVITE, GROUPDELETE, GROUPLIST)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
@@ -92,6 +92,7 @@ fn main() {
     out.send("READY", &steam.my_name());
 
     let mut p = party::Party::default();
+    party::load_saved(&mut p);
 
     // Started by a Steam invite while the game was closed.
     let args = std::env::args().collect::<Vec<_>>().join(" ");

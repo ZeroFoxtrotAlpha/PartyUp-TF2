@@ -110,6 +110,7 @@ void function PartyUp_HubRender()
 	bool inParty = false
 	bool leader = false
 	bool readyCheck = false
+	bool meReady = false
 	if ( st.steam && st.inParty )
 	{
 		inParty = true
@@ -117,6 +118,8 @@ void function PartyUp_HubRender()
 			leader = true
 		if ( "readyCheck" in st && st.readyCheck )
 			readyCheck = true
+		if ( "meReady" in st && st.meReady )
+			meReady = true
 	}
 	bool streamer = GetConVarBool( "party_streamer" )
 
@@ -135,20 +138,32 @@ void function PartyUp_HubRender()
 			PartyUp_HubAdd( labels, "accept", "Join " + ( streamer ? "the" : expect string( st.invite ) + "'s" ) + " Party" )
 		PartyUp_HubAdd( labels, "rejoin", "Rejoin Last Party" )
 		PartyUp_HubAdd( labels, "groupinvite", "Invite Saved Group (name in box)" )
-		PartyUp_HubAdd( labels, "grouplist", "Show Saved Groups" )
+		PartyUp_HubAdd( labels, "people", "Groups and People..." )
+		PartyUp_HubAdd( labels, "more", "More..." )
 	}
 	else
 	{
 		PartyUp_HubAdd( labels, "invite", "Invite Friends" )
-		if ( leader )
-			PartyUp_HubAdd( labels, "readycheck", readyCheck ? "Ready Check Running..." : "Start Ready Check" )
-		else if ( readyCheck )
-			PartyUp_HubAdd( labels, "ready", "I'm Ready!" )
+		if ( readyCheck )
+		{
+			if ( meReady )
+				PartyUp_HubAdd( labels, "unready", "Ready  (click if you're not)" )
+			else
+				PartyUp_HubAdd( labels, "ready", ">> I'm Ready! <<" )
+			if ( leader )
+				PartyUp_HubAdd( labels, "readyend", "Cancel Ready Check" )
+		}
+		else if ( leader )
+		{
+			PartyUp_HubAdd( labels, "readycheck", "Start Ready Check" )
+		}
 		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		if ( leader )
 			PartyUp_HubAdd( labels, "name", "Set Party Name (from box)" )
 		PartyUp_HubAdd( labels, "groupsave", "Save Party as Group (name in box)" )
 		PartyUp_HubAdd( labels, "groupinvite", "Invite Saved Group (name in box)" )
+		PartyUp_HubAdd( labels, "people", "Groups and People..." )
+		PartyUp_HubAdd( labels, "more", "More..." )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
 	}
 	PartyUp_HubFill( file.actionButtons, labels )
@@ -190,7 +205,20 @@ void function PartyUp_HubRender()
 		string exact = ( "serverId" in st && st.serverId != "" ) ? " (exact)" : ""
 		info.append( "Leader is on: " + ( server == "" ? "menus / lobby" : server + exact ) )
 		if ( readyCheck )
-			info.append( "Ready check in progress" )
+		{
+			int readyCount = 0
+			foreach ( r in expect array( st.readyList ) )
+			{
+				if ( r )
+					readyCount++
+			}
+			int total = expect array( st.members ).len()
+			info.append( "READY CHECK: " + readyCount + "/" + total + " ready" + ( meReady ? "" : "   (you're not ready yet)" ) )
+		}
+		else if ( !leader )
+		{
+			info.append( "The leader can start a ready check." )
+		}
 	}
 	string update = PartyUp_UpdateNotice()
 	if ( update != "" )
@@ -205,9 +233,11 @@ void function PartyUp_HubRender()
 		string me = expect string( st.me )
 		string leaderName = expect string( st.leaderName )
 		int n = 0
+		array readyList = "readyList" in st ? expect array( st.readyList ) : []
 		foreach ( m in expect array( st.members ) )
 		{
 			string name = expect string( m )
+			bool isReady = n < readyList.len() && readyList[ n ] == true
 			n++
 			file.memberNames.append( name )
 			string shown = ( streamer && name != me ) ? "Party member " + n : name
@@ -215,6 +245,8 @@ void function PartyUp_HubRender()
 				shown += "  [Lead]"
 			if ( name == me )
 				shown += "  (you)"
+			if ( readyCheck )
+				shown = ( isReady ? "[READY]  " : "[waiting]  " ) + shown
 			memberLabels.append( shown )
 		}
 	}
@@ -291,6 +323,18 @@ void function PartyUp_HubActionClicked( var button )
 		case "ready":
 			PartyUp_HubRun( "ready" )
 			break
+		case "unready":
+			PartyUp_HubRun( "unready" )
+			break
+		case "readyend":
+			PartyUp_HubRun( "readycheck cancel" )
+			break
+		case "people":
+			PartyUp_HubPeopleDialog()
+			break
+		case "more":
+			PartyUp_HubMoreDialog()
+			break
 		case "quick":
 			PartyUp_HubQuickDialog()
 			break
@@ -303,9 +347,6 @@ void function PartyUp_HubActionClicked( var button )
 				PartyUp_HubNotice( "Type a group name in the box first." )
 			else
 				PartyUp_HubRun( "group " + ( action == "groupsave" ? "save " : "invite " ) + text )
-			break
-		case "grouplist":
-			PartyUp_HubRun( "group list" )
 			break
 		case "leave":
 			PU_HubLeave()
@@ -433,6 +474,93 @@ void function PartyUp_HubQuickDialog()
 	}
 	AddDialogButton( dialogData, "#CANCEL" )
 	OpenDialog( dialogData )
+}
+
+// Saved groups, favorites, muted and blocked people, with ways to remove them.
+void function PartyUp_HubPeopleDialog()
+{
+	table st = PartyUp_HubStatus()
+	if ( !st.steam )
+		return
+	bool streamer = GetConVarBool( "party_streamer" )
+	string message = "Saved groups: " + PartyUp_HubListText( st, "groups", false ) + "\n"
+	message += "Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ) + "\n"
+	message += "Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ) + "\n"
+	message += "Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ) + "\n\n"
+	message += "To remove one, type the group or player name in the box at the top, then pick below."
+
+	DialogData dialogData
+	dialogData.header = "GROUPS AND PEOPLE"
+	dialogData.message = message
+	AddDialogButton( dialogData, "Delete Saved Group", void function() { PartyUp_HubWithText( "group delete " ) } )
+	AddDialogButton( dialogData, "Remove from Favorites", void function() { PartyUp_HubWithText( "unfav " ) } )
+	AddDialogButton( dialogData, "Unmute", void function() { PartyUp_HubWithText( "unmute " ) } )
+	AddDialogButton( dialogData, "Unblock", void function() { PartyUp_HubWithText( "unblock " ) } )
+	AddDialogButton( dialogData, "#CANCEL" )
+	OpenDialog( dialogData )
+}
+
+string function PartyUp_HubListText( table st, string key, bool hideNames )
+{
+	if ( !( key in st ) )
+		return "none"
+	array list = expect array( st[ key ] )
+	if ( list.len() == 0 )
+		return "none"
+	if ( hideNames )
+		return list.len() + " (names hidden in streamer mode)"
+	array<string> names
+	foreach ( item in list )
+		names.append( expect string( item ) )
+	return PU_HubJoin( names, ", " )
+}
+
+// Runs a command that needs the name typed in the box.
+void function PartyUp_HubWithText( string command )
+{
+	string text = PartyUp_HubText()
+	if ( text == "" )
+	{
+		PartyUp_HubNotice( "Type the name in the box at the top first." )
+		return
+	}
+	PartyUp_HubRun( command + text )
+}
+
+// Things that used to be chat-only: webhook, diagnostics, updates, key binds, the command list.
+void function PartyUp_HubMoreDialog()
+{
+	bool webhookOn = GetConVarString( "party_webhook" ) != ""
+	DialogData dialogData
+	dialogData.header = "MORE"
+	dialogData.message = "Discord webhook: " + ( webhookOn ? "ON" : "OFF" ) + ". To set one, paste the webhook link in the box at the top first; when you lead, joining a server posts it to that channel."
+	AddDialogButton( dialogData, "Diagnostics", void function() { PartyUp_HubLinesDialog( "DIAGNOSTICS", PartyUp_DiagLines() ) } )
+	AddDialogButton( dialogData, "Check for Updates", void function() { PartyUp_HubRun( "update" ) } )
+	if ( webhookOn )
+		AddDialogButton( dialogData, "Turn Off Discord Webhook", void function() { PartyUp_HubRun( "webhook off" ) } )
+	else
+		AddDialogButton( dialogData, "Set Discord Webhook (link in box)", void function() { PartyUp_HubWithText( "webhook " ) } )
+	AddDialogButton( dialogData, "Key Bind Tips", void function() { PartyUp_HubLinesDialog( "KEY BINDS", PartyUp_KeyLines() ) } )
+	AddDialogButton( dialogData, "All Chat Commands", void function() { PartyUp_HubLinesDialog( "CHAT COMMANDS", PartyUp_HelpLines() ) } )
+	AddDialogButton( dialogData, "#CANCEL" )
+	OpenDialog( dialogData )
+}
+
+void function PartyUp_HubLinesDialog( string header, array<string> lines )
+{
+	DialogData dialogData
+	dialogData.header = header
+	dialogData.message = PU_HubJoin( lines, "\n" )
+	AddDialogButton( dialogData, "#OK" )
+	OpenDialog( dialogData )
+}
+
+string function PU_HubJoin( array<string> parts, string sep )
+{
+	string out = ""
+	foreach ( i, part in parts )
+		out += ( i == 0 ? "" : sep ) + part
+	return out
 }
 
 // ---------------------------------------------------------------- plugin bridge
