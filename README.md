@@ -109,11 +109,30 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | Command | What it does |
 |---|---|
 | `/p <message>` | Party chat |
-| `/p accept` | Join the party you were last invited to |
-| `/p leave` | Leave the party |
-| `/p stay` / `/p follow` | Turn following the leader off / on |
-| `/p invite` | Shows where Invite Friends is (Esc > Party > Invite Friends) |
-| `/p help` | List the commands |
+| `/p help` | List every command |
+| `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
+| `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
+| `/p link` | Invite link (`steam://joinlobby/...`) friends can open while Northstar is running |
+| `/p readycheck` / `/p ready` | Leader starts a ready check / answer it |
+| `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
+| `/p lead <name>` | Hand leadership to another member (leader only) |
+| `/p kick <name>` | Remove someone from the party (leader only) |
+| `/p name <name>` | Name your party (leader only) |
+| `/p mute <name>` / `/p unmute <name>` | Hide a member's party chat (until restart) |
+| `/p block <name>` / `/p unblock <name>` | No invites or party chat from someone (saved) |
+| `/p dnd on/off` | Do Not Disturb: ignore party invites |
+| `/p private on/off` | Make your party invite-only |
+| `/p delay <0-30>` | Seconds of warning before following the leader out of a match |
+| `/p sounds on/off` | Sounds for party chat and notices |
+| `/p compact on/off` | Keep party notices out of chat |
+| `/p streamer on/off` | Hide friends' names on screen |
+| `/p colorblind on/off` | Colorblind-friendly party chat colors |
+| `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
+| `/p diag` | Diagnostics for bug reports |
+| `/p update` | Check GitHub for a newer PartyUp |
+| `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
+
+Every `/p` command also works in the console as `party <command>`, for example `party readycheck`.
 
 ### Console commands
 

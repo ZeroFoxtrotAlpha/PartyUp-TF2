@@ -5,7 +5,8 @@
 //!
 //! Game -> helper (one command per line, fields separated by tabs):
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
-//!   FRIENDS | INVITEUSER\t<steamid>
+//!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
+//!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   FRIENDS\t<json>
@@ -124,6 +125,11 @@ fn main() {
                         "SAY" => party::say(&steam, &mut p, fields.next().unwrap_or("")),
                         "FRIENDS" => {
                             out.send("FRIENDS", &party::friends_json(&steam, &p));
+                        }
+                        "CMD" => {
+                            let name = fields.next().unwrap_or("").to_string();
+                            let arg = fields.next().unwrap_or("").to_string();
+                            party::command(&steam, &mut p, &name, &arg);
                         }
                         "INVITEUSER" => {
                             let user = fields.next().unwrap_or("").trim().parse::<u64>().unwrap_or(0);

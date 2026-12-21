@@ -36,12 +36,17 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 	// never send party commands to the game server
 	message.sendMessage = false
 
+	// Commands handled by the UI script (partyup_commands.nut).
+	array<string> words = split( rest, " " )
+	string first = words.len() > 0 ? words[0].tolower() : "help"
+	if ( PartyUp_UICommands().contains( first ) )
+	{
+		RunUIScript( "PartyUp_ChatCommand", rest == "" ? "help" : rest )
+		return message
+	}
+
 	switch ( rest.tolower() )
 	{
-		case "":
-		case "help":
-			PU_LocalNotice( "/p <message> party chat | /p invite | /p accept | /p leave | /p stay | /p follow" )
-			break
 		case "invite":
 			PU_LocalNotice( "To invite friends: open the menu (Esc), pick Party, then Invite Friends." )
 			break
@@ -69,6 +74,13 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 	return message
 }
 
+array<string> function PartyUp_UICommands()
+{
+	return [ "help", "?", "lead", "leader", "readycheck", "rc", "ready", "r", "kick", "name", "mute", "unmute",
+		"block", "unblock", "dnd", "private", "open", "sounds", "compact", "streamer", "colorblind", "delay",
+		"q", "quick", "link", "webhook", "diag", "status", "update" ]
+}
+
 void function PartyUp_ChatThink()
 {
 	for ( ;; )
@@ -84,11 +96,28 @@ void function PartyUp_ChatThink()
 			if ( !( "msg" in chat ) )
 				continue
 
+			// Compact mode: party notices stay in the console only.
+			if ( chat.system && GetConVarBool( "party_compact" ) )
+				continue
+
+			// Colorblind mode swaps magenta/blue for yellow/white.
+			bool colorblind = GetConVarBool( "party_colorblind" )
+			string systemColor = colorblind ? "\x1b[93m" : "\x1b[95m"
+			string nameColor = colorblind ? "\x1b[97m" : "\x1b[111m"
+
 			string text
 			if ( chat.system )
-				text = "\x1b[95m[Party] " + chat.msg
+			{
+				text = systemColor + "[Party] " + chat.msg
+			}
 			else
-				text = "\x1b[111m[Party] " + chat.name + ": \x1b[0m" + chat.msg
+			{
+				string name = expect string( chat.name )
+				// Streamer mode: hide other people's names.
+				if ( GetConVarBool( "party_streamer" ) && !( "me" in chat && chat.me ) )
+					name = "Party member"
+				text = nameColor + "[Party] " + name + ": \x1b[0m" + chat.msg
+			}
 
 			// 0 = the lobby's NETWORK chat box, 1 = the in-match chat box
 			NSChatWriteLine( 0, text )

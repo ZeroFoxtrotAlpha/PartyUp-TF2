@@ -9,7 +9,6 @@ global function PartyUp_OpenInvite
 global function PartyUp_ShowPartyDialog
 
 const float THINK_INTERVAL = 0.5
-const float FOLLOW_DELAY_MIDMATCH = 8.0
 const float FOLLOW_RETRY_COOLDOWN = 30.0
 const int FOLLOW_MAX_TRIES = 3
 const float PUBLISH_SETTLE = 2.0      // leader: a server must stay the same this long before it's shared
@@ -72,15 +71,18 @@ void function PartyUp_Think()
 	{
 		wait THINK_INTERVAL
 
+		bool hadNotice = false
 		for ( ;; )
 		{
 			string notice = PU_PollNotice()
 			if ( notice == "" )
 				break
 			printt( "[PartyUp] " + notice )
+			hadNotice = true
 		}
 
 		table st = PartyUp_GetStatus()
+		PartyUp_ExtrasThink( st, hadNotice )
 		PartyUp_UpdateChatLabel( st )
 		if ( !st.steam )
 		{
@@ -125,7 +127,11 @@ void function PartyUp_Think()
 			string pass = server == "" ? "" : GetConVarString( "party_share_password" )
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
+			{
 				file.lastPublished = key
+				array members = expect array( st.members )
+				PartyUp_PostWebhook( server, expect string( st.partyName ), expect string( st.leaderName ), members.len() )
+			}
 			continue
 		}
 
@@ -225,13 +231,25 @@ void function PartyUp_UpdateChatLabel( table st )
 	{
 		array members = expect array( st.members )
 		string leaderName = "leaderName" in st ? expect string( st.leaderName ) : ""
+		string me = "me" in st ? expect string( st.me ) : ""
+		bool streamer = GetConVarBool( "party_streamer" )
+		if ( "partyName" in st && st.partyName != "" )
+			label = "#" + st.partyName
 		label += " (" + members.len() + "/" + MAX_PARTY + ")"
 		array<string> names
+		int hidden = 0
 		foreach ( m in members )
 		{
 			string name = expect string( m )
+			if ( streamer && name != me )
+			{
+				hidden++
+				continue
+			}
 			names.append( name == leaderName ? name + " [Lead]" : name )
 		}
+		if ( hidden > 0 )
+			names.append( "+" + hidden + ( hidden == 1 ? " friend" : " friends" ) )
 		if ( names.len() > 0 )
 			label += " " + PartyUp_JoinWith( names, ", " )
 	}
@@ -258,8 +276,13 @@ void function PartyUp_FollowTo( string serverName, string password )
 
 	if ( IsConnected() && !IsLobby() )
 	{
-		PU_LocalNotice( "Following the party leader to " + serverName + " in " + int( FOLLOW_DELAY_MIDMATCH ) + "s. Type /p stay to stop following." )
-		wait FOLLOW_DELAY_MIDMATCH
+		float delay = GetConVarFloat( "party_follow_delay" )
+		delay = delay < 0.0 ? 0.0 : ( delay > 30.0 ? 30.0 : delay )
+		if ( delay > 0.0 )
+		{
+			PU_LocalNotice( "Following the party leader to " + serverName + " in " + int( delay ) + "s. Type /p stay to stop following." )
+			wait delay
+		}
 
 		// Leader may have moved again, or the player opted out.
 		table st = PartyUp_GetStatus()
@@ -375,16 +398,30 @@ void function PartyUp_ShowPartyDialog()
 	if ( st.inParty )
 	{
 		array members = expect array( st.members )
-		string message = "Leader: " + st.leaderName + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
+		bool streamer = GetConVarBool( "party_streamer" )
+		string message = ""
+		if ( "partyName" in st && st.partyName != "" )
+			message += "Party: " + st.partyName + "\n"
+		message += "Leader: " + ( streamer && !st.leader ? "(hidden)" : st.leaderName ) + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
 		foreach ( name in members )
-			message += "   " + name + "\n"
+			message += "   " + ( streamer && name != st.me ? "(hidden)" : name ) + "\n"
 		message += "\nLeader is on: " + ( st.server == "" ? "menus / lobby" : st.server )
 		if ( !st.leader )
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
-		message += "\n\nIn game, type /p <message> for party chat."
+		if ( "readyCheck" in st && st.readyCheck )
+			message += "\nReady check in progress."
+		message += "\n\nInvite link: " + ( "link" in st ? st.link : "" )
+		message += "\nChat with /p <message>. Type /p help for every command."
+		string update = PartyUp_UpdateNotice()
+		if ( update != "" )
+			message += "\n\n" + update
 		dialogData.message = message
 
 		AddDialogButton( dialogData, "Invite Friends", PartyUp_DialogInvite )
+		if ( st.leader )
+			AddDialogButton( dialogData, "Start Ready Check", PartyUp_DialogReadyCheck )
+		else if ( "readyCheck" in st && st.readyCheck )
+			AddDialogButton( dialogData, "I'm Ready", PartyUp_DialogReady )
 		if ( !st.leader )
 			AddDialogButton( dialogData, GetConVarBool( "party_follow" ) ? "Stop Following Leader" : "Follow Leader", PartyUp_DialogToggleFollow )
 		AddDialogButton( dialogData, "Leave Party", PartyUp_DialogLeave )
@@ -418,6 +455,16 @@ void function PartyUp_OpenInviteMenuAfterDialog()
 	WaitFrame()
 	WaitFrame()
 	PartyUp_OpenInviteMenu()
+}
+
+void function PartyUp_DialogReadyCheck()
+{
+	PU_Command( "READYCHECK", "" )
+}
+
+void function PartyUp_DialogReady()
+{
+	PU_Command( "READY", "" )
 }
 
 void function PartyUp_DialogCreate()
@@ -491,7 +538,12 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			PartyUp_PrintStatus()
 			break
 		default:
-			printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status" )
+			if ( !PartyUp_RunCommand( PartyUp_Join( args ) ) )
+			{
+				printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status" )
+				foreach ( line in PartyUp_HelpLines() )
+					printt( "[PartyUp] " + line )
+			}
 	}
 }
 
@@ -577,6 +629,15 @@ bool function PU_SetServer( string server, string password )
 {
 	#if PARTYUP
 		return PartyUp_SetServer( server, password )
+	#else
+		return false
+	#endif
+}
+
+bool function PU_Command( string name, string arg )
+{
+	#if PARTYUP
+		return PartyUp_Command( name, arg )
 	#else
 		return false
 	#endif

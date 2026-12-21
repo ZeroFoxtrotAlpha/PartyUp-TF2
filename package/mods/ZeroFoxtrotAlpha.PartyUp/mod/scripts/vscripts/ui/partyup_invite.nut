@@ -230,7 +230,7 @@ void function PartyUp_RenderFriends()
 		if ( index < file.shown.len() )
 		{
 			table f = file.shown[ index ]
-			Hud_SetText( button, f.name + "   -   " + PartyUp_FriendStatusText( f ) )
+			Hud_SetText( button, PartyUp_ShownName( expect string( f.name ) ) + "   -   " + PartyUp_FriendStatusText( f ) )
 			Hud_Show( button )
 		}
 		else
@@ -245,6 +245,14 @@ void function PartyUp_RenderFriends()
 		pageText += "   (" + file.shown.len() + " of " + file.friends.len() + " friends)"
 	Hud_SetText( file.pageLabel, pageText )
 	Hud_SetText( file.statusLabel, file.status )
+}
+
+// Streamer mode: show only the first letter (search still matches full names).
+string function PartyUp_ShownName( string name )
+{
+	if ( !GetConVarBool( "party_streamer" ) || name.len() == 0 )
+		return name
+	return name.slice( 0, 1 ) + "*****"
 }
 
 void function PartyUp_SetInviteStatus( string text )
@@ -282,7 +290,7 @@ void function PartyUp_OnFriendClicked( var button )
 	string name = expect string( f.name )
 	if ( f.inParty )
 	{
-		PartyUp_SetInviteStatus( name + " is already in your party." )
+		PartyUp_SetInviteStatus( PartyUp_ShownName( name ) + " is already in your party." )
 		return
 	}
 
@@ -290,11 +298,11 @@ void function PartyUp_OnFriendClicked( var button )
 	{
 		if ( !( "invited" in f ) )
 			f.invited <- true
-		PartyUp_SetInviteStatus( "Invite sent to " + name + ". They'll get it in Steam." )
+		PartyUp_SetInviteStatus( "Invite sent to " + PartyUp_ShownName( name ) + ". They'll get it in Steam." )
 	}
 	else
 	{
-		PartyUp_SetInviteStatus( "Couldn't invite " + name + ": Steam isn't connected." )
+		PartyUp_SetInviteStatus( "Couldn't invite " + PartyUp_ShownName( name ) + ": Steam isn't connected." )
 	}
 	PartyUp_RenderFriends()
 }

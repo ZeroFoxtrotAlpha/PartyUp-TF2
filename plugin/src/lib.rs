@@ -199,6 +199,7 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_create);
         register_sq_functions(partyup_invite);
         register_sq_functions(partyup_leave);
+        register_sq_functions(partyup_command);
         register_sq_functions(partyup_request_friends);
         register_sq_functions(partyup_get_friends);
         register_sq_functions(partyup_invite_user);
@@ -276,6 +277,13 @@ fn partyup_accept() -> Result<bool, String> {
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_SetServer")]
 fn partyup_set_server(server: String, password: String) -> Result<bool, String> {
     Ok(state_has("\"leader\":true") && send("SERVER", &[&server, &password]))
+}
+
+/// Party commands that need no reply: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE,
+/// BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE. Results come back as notices.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Command")]
+fn partyup_command(name: String, argument: String) -> Result<bool, String> {
+    Ok(send("CMD", &[name.trim(), &argument]))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Say")]

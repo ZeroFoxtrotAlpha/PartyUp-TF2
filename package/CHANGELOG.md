@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.2.0 (beta)
+Party tools:
+- **Ready check:** the leader starts one (`/p readycheck`, or the Party screen); members answer with `/p ready`.
+- **Hand over leadership:** `/p lead <name>`. **Remove someone:** `/p kick <name>` (leader only).
+- **Party name:** `/p name <name>`, shown in the lobby chat header and the Party screen.
+- **Invite links:** `/p link` gives a `steam://joinlobby/...` link (also on the Party screen). Friends open it while Northstar is running.
+- **Quick chat:** `/p q <1-8>` for Ready!, Need help!, Titan ready., On my way., Regroup!, and more.
+- **Version warning:** tells you when a party member runs a different PartyUp version.
+
+Privacy and control:
+- **Mute** (`/p mute <name>`) and **block** (`/p block <name>`, saved) for party chat and invites.
+- **Do Not Disturb:** `/p dnd on` ignores party invites.
+- **Private parties:** `/p private on` makes your party invite-only.
+- **Streamer mode:** `/p streamer on` hides friends' names in the invite list, party screen, chat header and party chat.
+
+Settings and polish:
+- **Follow warning time:** `/p delay <0-30>` (default 8 seconds; 0 follows right away).
+- **Sound cues** for party chat and party notices (`/p sounds off` to turn them off).
+- **Compact mode:** `/p compact on` keeps party notices out of chat.
+- **Colorblind-friendly colors:** `/p colorblind on`.
+- **Diagnostics:** `/p diag` prints versions, Steam status and party state, for bug reports.
+- **Update notice:** PartyUp tells you when a newer version is on GitHub (it only links; it never installs anything).
+- **Discord webhook:** `/p webhook <url>` posts the server your party is on to a Discord channel when you lead.
+- `/p help` lists every command.
+
 ## 1.1.1 (beta)
 Follow-the-leader fixes:
 - Leaving the leader's server yourself no longer pulls you straight back in. You follow again when the leader moves, or type `/p follow`.

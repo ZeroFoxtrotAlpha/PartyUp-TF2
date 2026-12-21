@@ -2,10 +2,14 @@
 #![allow(dead_code)]
 
 use crate::steam::*;
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 pub const MAX_PARTY: i32 = 8;
 const QUEUE_CAP: usize = 64;
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+const TITANFALL_APPID: u32 = 1237970;
+/// Party chat messages starting with this are PartyUp control messages, not shown as chat.
+const CONTROL: &str = "\u{1}PU ";
 
 #[derive(Default)]
 pub struct Party {
@@ -18,6 +22,14 @@ pub struct Party {
     invite: Option<(u64, u64)>, // (lobby, from)
     pub chat: VecDeque<String>,     // for the CLIENT vm (shown in game chat)
     pub notices: VecDeque<String>,  // for the UI vm (console + party screen)
+    pub chat_count: u64,            // party chat messages received, for sound cues
+    muted: HashSet<u64>,
+    blocked: HashSet<u64>,
+    dnd: bool,
+    private: bool,
+    ready_check: bool,
+    ready: HashSet<u64>,
+    version_warned: HashSet<u64>,
 }
 
 pub fn json_str(s: &str) -> String {
@@ -67,6 +79,7 @@ fn refresh_members(s: &Steam, p: &mut Party) {
         return;
     }
     p.members = s.members(p.lobby);
+    check_versions(s, p);
     let owner = s.owner(p.lobby);
     if p.owner != 0 && owner != p.owner && owner != 0 {
         let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", s.name_of(owner)) };
@@ -78,6 +91,101 @@ fn refresh_members(s: &Steam, p: &mut Party) {
         }
     }
     p.owner = owner;
+}
+
+/// Warns once per member who runs a different PartyUp version.
+fn check_versions(s: &Steam, p: &mut Party) {
+    let me = s.me();
+    for m in p.members.clone() {
+        if m == me || p.version_warned.contains(&m) {
+            continue;
+        }
+        let theirs = s.member_data(p.lobby, m, "ver");
+        if theirs.is_empty() {
+            continue; // not written yet, or PartyUp older than 1.2
+        }
+        if theirs != VERSION {
+            p.version_warned.insert(m);
+            p.notice(&format!(
+                "{} is on PartyUp {theirs} and you're on {VERSION}. Use the same version so following works the same for everyone.",
+                s.name_of(m)
+            ));
+        }
+    }
+}
+
+/// Party member whose name matches (exact first, then starts-with), case-insensitive.
+fn find_member(s: &Steam, p: &Party, name: &str) -> Option<u64> {
+    let want = name.trim().to_lowercase();
+    if want.is_empty() {
+        return None;
+    }
+    let names: Vec<(u64, String)> = p.members.iter().map(|m| (*m, s.name_of(*m).to_lowercase())).collect();
+    names.iter().find(|(_, n)| *n == want).or_else(|| names.iter().find(|(_, n)| n.starts_with(&want))).map(|(id, _)| *id)
+}
+
+/// Member, or Steam friend, whose name matches.
+fn find_person(s: &Steam, p: &Party, name: &str) -> Option<u64> {
+    find_member(s, p, name).or_else(|| {
+        let want = name.trim().to_lowercase();
+        let friends = s.friends();
+        friends
+            .iter()
+            .find(|f| f.name.to_lowercase() == want)
+            .or_else(|| friends.iter().find(|f| f.name.to_lowercase().starts_with(&want)))
+            .map(|f| f.id)
+    })
+}
+
+fn is_leader(s: &Steam, p: &Party) -> bool {
+    p.lobby != 0 && p.owner == s.me()
+}
+
+fn send_control(s: &Steam, p: &Party, body: &str) {
+    if p.lobby != 0 {
+        s.send_chat(p.lobby, &format!("{CONTROL}{body}"));
+    }
+}
+
+/// Handles a control message from a party member.
+fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
+    let mut words = body.split_whitespace();
+    let from_leader = from == p.owner;
+    match words.next().unwrap_or("") {
+        "READYCHECK" if from_leader => {
+            p.ready_check = true;
+            p.ready.clear();
+            p.ready.insert(from);
+            if from == s.me() {
+                p.notice(&format!("Ready check started (1/{}). Members type /p ready.", p.members.len()));
+            } else {
+                p.notice(&format!("{} started a ready check. Type /p ready when you're ready.", s.name_of(from)));
+            }
+        }
+        "READY" => {
+            if !p.ready_check {
+                return;
+            }
+            p.ready.insert(from);
+            let (have, need) = (p.members.iter().filter(|m| p.ready.contains(m)).count(), p.members.len());
+            if have >= need {
+                p.ready_check = false;
+                p.notice(&format!("Everyone is ready! ({have}/{need})"));
+            } else if from != s.me() || !is_leader(s, p) {
+                p.notice(&format!("{} is ready ({have}/{need}).", s.name_of(from)));
+            }
+        }
+        "KICK" if from_leader => {
+            let target: u64 = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
+            if target == s.me() {
+                leave(s, p);
+                p.notice(&format!("{} removed you from the party.", s.name_of(from)));
+            } else if target != 0 {
+                p.notice(&format!("{} was removed from the party.", s.name_of(target)));
+            }
+        }
+        _ => {}
+    }
 }
 
 pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
@@ -104,8 +212,14 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             }
             p.lobby = e.lobby;
             p.owner = 0;
+            p.version_warned.clear();
+            p.ready_check = false;
+            s.set_member_data(e.lobby, "ver", VERSION);
             refresh_members(s, p);
             p.owner = s.owner(e.lobby);
+            if p.owner == s.me() && p.private {
+                s.set_type(e.lobby, 0);
+            }
             s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
             s.set_rich_presence("status", "In a PartyUp party");
             if p.owner == s.me() {
@@ -147,6 +261,14 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 return;
             }
             if let Some((from, text)) = s.chat_entry(m.lobby, m.chat_id) {
+                if let Some(body) = text.strip_prefix(CONTROL) {
+                    on_control(s, p, from, body);
+                    return;
+                }
+                if p.muted.contains(&from) || p.blocked.contains(&from) {
+                    return;
+                }
+                p.chat_count += 1;
                 let me = from == s.me();
                 push(&mut p.chat, format!(
                     "{{\"system\":false,\"me\":{me},\"name\":{},\"msg\":{}}}",
@@ -165,6 +287,13 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
         }
         CB_LOBBY_INVITE => {
             if let Some(i) = read::<LobbyInvite>(data) {
+                if p.blocked.contains(&i.user) {
+                    return;
+                }
+                if p.dnd {
+                    log::info!("Ignored a party invite from {} (Do Not Disturb)", s.name_of(i.user));
+                    return;
+                }
                 if i.lobby != p.lobby {
                     p.invite = Some((i.lobby, i.user));
                     p.notice(&format!("{} invited you to a party. Open Networks > Party, or type /p accept.", s.name_of(i.user)));
@@ -196,6 +325,8 @@ pub fn leave(s: &Steam, p: &mut Party) {
     p.lobby = 0;
     p.owner = 0;
     p.members.clear();
+    p.ready_check = false;
+    p.ready.clear();
     s.clear_rich_presence();
 }
 
@@ -284,6 +415,100 @@ pub fn set_server(s: &Steam, p: &mut Party, server: &str, password: &str) {
     }
 }
 
+/// Generic commands from the game: "CMD\t<name>\t<argument>".
+pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
+    let arg = arg.trim();
+    match name {
+        "LEAD" => {
+            if !is_leader(s, p) {
+                return p.notice("Only the party leader can hand over leadership.");
+            }
+            match find_member(s, p, arg) {
+                Some(id) if id == s.me() => p.notice("You're already the leader."),
+                Some(id) => {
+                    if !s.set_owner(p.lobby, id) {
+                        p.notice("Steam wouldn't change the leader. Try again.");
+                    }
+                }
+                None => p.notice(&format!("No party member called \"{arg}\".")),
+            }
+        }
+        "READYCHECK" => {
+            if !is_leader(s, p) {
+                return p.notice("Only the party leader can start a ready check.");
+            }
+            send_control(s, p, "READYCHECK");
+        }
+        "READY" => {
+            if p.lobby == 0 {
+                return p.notice("You're not in a party.");
+            }
+            if !p.ready_check {
+                return p.notice("There's no ready check right now.");
+            }
+            send_control(s, p, "READY");
+        }
+        "KICK" => {
+            if !is_leader(s, p) {
+                return p.notice("Only the party leader can remove people.");
+            }
+            match find_member(s, p, arg) {
+                Some(id) if id == s.me() => p.notice("You can't remove yourself. Use /p leave."),
+                Some(id) => send_control(s, p, &format!("KICK {id}")),
+                None => p.notice(&format!("No party member called \"{arg}\".")),
+            }
+        }
+        "NAME" => {
+            if !is_leader(s, p) {
+                return p.notice("Only the party leader can name the party.");
+            }
+            let name: String = arg.chars().filter(|c| !c.is_control()).take(24).collect();
+            s.set_data(p.lobby, "name", &name);
+            p.notice(&if name.is_empty() { "Party name cleared.".to_string() } else { format!("Party is now called \"{name}\".") });
+        }
+        "MUTE" | "UNMUTE" => match find_member(s, p, arg) {
+            Some(id) if name == "MUTE" => {
+                p.muted.insert(id);
+                p.notice(&format!("Muted {} in party chat (until you restart).", s.name_of(id)));
+            }
+            Some(id) => {
+                p.muted.remove(&id);
+                p.notice(&format!("Unmuted {}.", s.name_of(id)));
+            }
+            None => p.notice(&format!("No party member called \"{arg}\".")),
+        },
+        "BLOCK" | "UNBLOCK" => match find_person(s, p, arg) {
+            Some(id) if name == "BLOCK" => {
+                p.blocked.insert(id);
+                p.notice(&format!("Blocked {}: no invites or party chat from them.", s.name_of(id)));
+            }
+            Some(id) => {
+                p.blocked.remove(&id);
+                p.notice(&format!("Unblocked {}.", s.name_of(id)));
+            }
+            None => p.notice(&format!("Couldn't find \"{arg}\" in your party or friends list.")),
+        },
+        "BLOCKLIST" => {
+            p.blocked = arg.split(',').filter_map(|v| v.trim().parse().ok()).collect();
+        }
+        "DND" => p.dnd = arg == "1",
+        "PRIVATE" => {
+            p.private = arg == "1";
+            if is_leader(s, p) {
+                s.set_type(p.lobby, if p.private { 0 } else { 1 });
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Comma-separated blocked Steam IDs, so the game can save them.
+pub fn blocked_csv(p: &Party) -> String {
+    let mut ids: Vec<String> = p.blocked.iter().map(|id| id.to_string()).collect();
+    ids.sort();
+    ids.join(",")
+}
+
 pub fn say(s: &Steam, p: &mut Party, message: &str) {
     let msg: String = message.trim().chars().take(240).collect();
     if p.lobby != 0 && !msg.is_empty() {
@@ -300,8 +525,10 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         Default::default()
     };
     let invite = p.invite.map(|(_, from)| s.name_of(from)).unwrap_or_default();
+    let party_name = if p.lobby != 0 { s.data(p.lobby, "name") } else { String::new() };
+    let link = if p.lobby != 0 { format!("steam://joinlobby/{TITANFALL_APPID}/{}/{}", p.lobby, p.owner) } else { String::new() };
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"link\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -310,6 +537,14 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         members,
         json_str(&server),
         json_str(&pass),
-        json_str(&invite)
+        json_str(&invite),
+        json_str(&party_name),
+        json_str(&link),
+        json_str(VERSION),
+        p.private,
+        p.dnd,
+        p.ready_check,
+        p.chat_count,
+        json_str(&blocked_csv(p))
     )
 }

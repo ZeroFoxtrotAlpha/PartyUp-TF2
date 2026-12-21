@@ -11,18 +11,11 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 
 ## Party basics
 - [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
-- [ ] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers.
-- [ ] **Ready check:** the leader asks "ready?", and members answer with one key before the party jumps to a new server.
-- [ ] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose.
-- [ ] **Kick member:** the leader can remove someone from the party.
-- [ ] **Party name and tag:** name your party; the tag shows in party chat and the HUD.
-- [ ] **Private / open parties:** open parties let friends of members join without an invite.
-- [ ] **Party password:** optional code to join a party from a link.
+- [ ] **Party password:** *(skipped for now: Steam lobbies can't enforce a password, so it would only be cosmetic)* optional code to join a party from a link.
 - [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
 
 ## Following and servers
 - [ ] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart.
-- [ ] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends".
 - [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
 - [ ] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them.
 - [ ] **Party mod list:** the leader shares a recommended mod list, and members see what to install.
@@ -45,7 +38,6 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 
 ## Social
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-- [ ] **Invite links:** copy a `steam://` link that joins your party, to paste in Discord.
 - [ ] **Recent players:** a list of people you played with recently, with a quick invite.
 - [ ] **Saved groups:** save a friend group ("Friday squad") and invite them all at once.
 - [ ] **Clan / group mode:** persistent groups bigger than 8, with roles and a shared roster.
@@ -56,30 +48,19 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 
 ## Discord
 - [ ] **Discord Rich Presence:** shows party size and server in Discord, with an "Ask to join" button.
-- [ ] **Discord webhook:** posts "Party is on <server>, come join" to a Discord channel.
 
 ## Comfort and accessibility
 - [ ] **Keybinds:** keys for party chat, the ready check, and opening the party screen.
 - [ ] **Full controller support** in the invite and party screens.
-- [ ] **Sound cues:** distinct sounds for party chat, invites, and following.
-- [ ] **Colorblind-friendly party colors** for chat and markers.
-- [ ] **Compact mode:** option to hide the party HUD and notifications while playing.
 - [ ] **Translations:** party screens in other languages.
 
 ## Privacy and control
-- [ ] **Do Not Disturb:** block party invites, or only accept them from favorites.
-- [ ] **Block list:** never receive party invites from certain people.
-- [ ] **Mute in party chat:** mute a member's party messages just for you.
-- [ ] **Streamer mode:** hides friends' names and server names on screen.
 - [ ] **OBS party overlay:** a local web page showing party members and status, for stream overlays.
 
 ## Community servers
 - [ ] **Party-friendly server badge:** servers running the PartyUp server add-on get a badge, plus team sync and reserved slots *(server add-on)*.
 
 ## Reliability and support
-- [ ] **Diagnostics button:** one click copies a report (versions, Steam status, recent errors) for bug reports.
-- [ ] **Version mismatch warning:** warns when party members run different PartyUp versions.
-- [ ] **In-game update notice:** the party screen says when a newer PartyUp is out, and links to the download. It doesn't install anything.
 
 ## Steam and install
 - [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
@@ -87,6 +68,26 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
 ## Done
+- [x] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers. *(1.2.0 beta)*
+- [x] **Ready check:** the leader asks "ready?", and members answer with one key before the party jumps to a new server. *(1.2.0 beta)*
+- [x] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose. *(1.2.0 beta)*
+- [x] **Kick member:** the leader can remove someone from the party. *(1.2.0 beta)*
+- [x] **Party name and tag:** name your party; the tag shows in party chat and the HUD. *(1.2.0 beta)*
+- [x] **Private / open parties:** open parties let friends of members join without an invite. *(1.2.0 beta)*
+- [x] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends". *(1.2.0 beta)*
+- [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the radial wheel is still planned)
+- [x] **Invite links:** copy a `steam://` link that joins your party, to paste in Discord. *(1.2.0 beta)*
+- [x] **Discord webhook:** posts "Party is on <server>, come join" to a Discord channel. *(1.2.0 beta)*
+- [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
+- [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*
+- [x] **Compact mode:** option to hide the party HUD and notifications while playing. *(1.2.0 beta)*
+- [x] **Do Not Disturb:** block party invites, or only accept them from favorites. *(1.2.0 beta; favorites-only isn't done yet)*
+- [x] **Block list:** never receive party invites from certain people. *(1.2.0 beta)*
+- [x] **Mute in party chat:** mute a member's party messages just for you. *(1.2.0 beta; session only)*
+- [x] **Streamer mode:** hides friends' names and server names on screen. *(1.2.0 beta; Steam's own notices can still show names)*
+- [x] **Diagnostics button:** one click copies a report (versions, Steam status, recent errors) for bug reports. *(1.2.0 beta; as `/p diag`)*
+- [x] **Version mismatch warning:** warns when party members run different PartyUp versions. *(1.2.0 beta)*
+- [x] **In-game update notice:** the party screen says when a newer PartyUp is out, and links to the download. It doesn't install anything. *(1.2.0 beta)*
 - [x] Follow-the-leader fixes: no pull-back after leaving, clean leader changes, retry limit and crash cleanup (1.1.1 beta)
 - [x] Setup that shows the installed version, can change the folder and updates from GitHub (1.1.1 beta)
 - [x] In-game Invite Friends with search, and lobby party chat (1.1.0)

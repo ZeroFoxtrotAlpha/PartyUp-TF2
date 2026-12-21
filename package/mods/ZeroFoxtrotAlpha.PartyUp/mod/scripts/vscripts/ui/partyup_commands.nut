@@ -1,0 +1,488 @@
+untyped
+// PartyUp extra commands and settings (1.2): leader transfer, ready check, kick, party name,
+// mute/block, Do Not Disturb, private parties, invite links, quick chat, diagnostics,
+// update notice, Discord webhook, sound cues, and keeping settings in sync with the helper.
+//
+// Used by the "party" console command and by "/p ..." in chat (the client script calls
+// PartyUp_ChatCommand through RunUIScript).
+
+global function PartyUp_ChatCommand
+global function PartyUp_RunCommand
+global function PartyUp_ExtrasThink
+global function PartyUp_PostWebhook
+global function PartyUp_UpdateNotice
+global function PartyUp_HelpLines
+
+const string PARTYUP_VERSION = "1.2.0"
+const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
+const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
+const float WEBHOOK_MIN_GAP = 60.0
+
+struct
+{
+	bool fromChat = false
+	var lastChatCount = null
+	float blockSyncAt = -1.0
+	bool updateChecked = false
+	string updateAvailable = ""
+	string lastWebhookServer = ""
+	float lastWebhookAt = -999.0
+} file
+
+array<string> function PartyUp_QuickChat()
+{
+	return [ "Ready!", "Need help!", "Titan ready.", "On my way.", "Regroup!", "Heading back to the lobby.", "One more match?", "GG!" ]
+}
+
+array<string> function PartyUp_HelpLines()
+{
+	return [
+		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow | /p link",
+		"/p ready | /p readycheck | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
+		"/p mute|unmute <name> | /p block|unblock <name> | /p dnd on|off | /p private on|off",
+		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
+	]
+}
+
+// ---------------------------------------------------------------- commands
+
+// From the client script: "/p <text>" where the first word is a command.
+void function PartyUp_ChatCommand( string text )
+{
+	file.fromChat = true
+	if ( !PartyUp_RunCommand( text ) )
+		PartyUp_Reply( "Unknown party command. Type /p help." )
+	file.fromChat = false
+}
+
+void function PartyUp_Reply( string text )
+{
+	if ( file.fromChat )
+		PUC_LocalNotice( text )
+	else
+		printt( "[PartyUp] " + text )
+}
+
+// Returns false if the command isn't one of these.
+bool function PartyUp_RunCommand( string text )
+{
+	array<string> words = split( strip( text ), " " )
+	if ( words.len() == 0 )
+		return false
+	string cmd = words[0].tolower()
+	words.remove( 0 )
+	string arg = PartyUp_JoinWords( words )
+	string onOff = arg.tolower()
+
+	switch ( cmd )
+	{
+		case "help":
+		case "?":
+			foreach ( line in PartyUp_HelpLines() )
+				PartyUp_Reply( line )
+			return true
+
+		case "lead":
+		case "leader":
+			if ( arg == "" )
+				PartyUp_Reply( "Usage: /p lead <name>" )
+			else
+				PartyUp_Send( "LEAD", arg )
+			return true
+
+		case "readycheck":
+		case "rc":
+			PartyUp_Send( "READYCHECK", "" )
+			return true
+
+		case "ready":
+		case "r":
+			PartyUp_Send( "READY", "" )
+			return true
+
+		case "kick":
+			if ( arg == "" )
+				PartyUp_Reply( "Usage: /p kick <name>" )
+			else
+				PartyUp_Send( "KICK", arg )
+			return true
+
+		case "name":
+			PartyUp_Send( "NAME", arg )
+			return true
+
+		case "mute":
+		case "unmute":
+		case "block":
+		case "unblock":
+			if ( arg == "" )
+				PartyUp_Reply( "Usage: /p " + cmd + " <name>" )
+			else
+				PartyUp_Send( cmd.toupper(), arg )
+			return true
+
+		case "dnd":
+			PartyUp_Toggle( "party_dnd", onOff, "Do Not Disturb (party invites are ignored)" )
+			return true
+
+		case "private":
+			PartyUp_Toggle( "party_private", onOff, "Private party (invite only)" )
+			return true
+
+		case "open":
+			SetConVarBool( "party_private", false )
+			PartyUp_Reply( "Party is open to your Steam friends." )
+			return true
+
+		case "sounds":
+			PartyUp_Toggle( "party_sounds", onOff, "Party sounds" )
+			return true
+
+		case "compact":
+			PartyUp_Toggle( "party_compact", onOff, "Compact mode (party notices hidden from chat)" )
+			return true
+
+		case "streamer":
+			PartyUp_Toggle( "party_streamer", onOff, "Streamer mode (friends' names hidden)" )
+			return true
+
+		case "colorblind":
+			PartyUp_Toggle( "party_colorblind", onOff, "Colorblind-friendly party colors" )
+			return true
+
+		case "delay":
+		{
+			if ( arg == "" )
+			{
+				PartyUp_Reply( "Follow warning mid-match: " + GetConVarFloat( "party_follow_delay" ) + "s. Set it with /p delay <0-30>." )
+				return true
+			}
+			int seconds = PartyUp_ParseInt( arg, -1 )
+			if ( seconds < 0 )
+			{
+				PartyUp_Reply( "Usage: /p delay <0-30>" )
+				return true
+			}
+			if ( seconds > 30 )
+				seconds = 30
+			SetConVarInt( "party_follow_delay", seconds )
+			PartyUp_Reply( "Follow warning mid-match set to " + seconds + "s." )
+			return true
+		}
+
+		case "q":
+		case "quick":
+		{
+			array<string> quick = PartyUp_QuickChat()
+			int pick = PartyUp_ParseInt( arg, 0 )
+			if ( pick < 1 || pick > quick.len() )
+			{
+				string list = ""
+				foreach ( i, line in quick )
+					list += ( i > 0 ? " | " : "" ) + ( i + 1 ) + " " + line
+				PartyUp_Reply( "Quick chat: /p q <number>. " + list )
+				return true
+			}
+			if ( !PUC_Say( quick[ pick - 1 ] ) )
+				PartyUp_Reply( "You're not in a party." )
+			return true
+		}
+
+		case "link":
+		{
+			table st = PartyUp_StatusTable()
+			if ( !st.steam || !st.inParty )
+			{
+				PartyUp_Reply( "Start a party first, then /p link gives you an invite link." )
+				return true
+			}
+			PartyUp_Reply( "Invite link: " + st.link )
+			PartyUp_Reply( "Friends open it in a browser or Steam chat while Northstar is running, and they join your party." )
+			printt( "[PartyUp] Invite link: " + st.link )
+			return true
+		}
+
+		case "webhook":
+			if ( arg == "" || onOff == "off" )
+			{
+				SetConVarString( "party_webhook", "" )
+				PartyUp_Reply( "Discord webhook off." )
+			}
+			else
+			{
+				SetConVarString( "party_webhook", arg )
+				PartyUp_Reply( "Discord webhook set. When you lead a party, joining a server posts it there." )
+			}
+			return true
+
+		case "diag":
+		case "status":
+			PartyUp_Diagnostics()
+			return true
+
+		case "update":
+			file.updateChecked = false
+			PartyUp_CheckForUpdate( true )
+			return true
+	}
+
+	return false
+}
+
+void function PartyUp_Toggle( string convar, string value, string label )
+{
+	bool on
+	if ( value == "on" || value == "1" || value == "true" )
+		on = true
+	else if ( value == "off" || value == "0" || value == "false" )
+		on = false
+	else
+		on = !GetConVarBool( convar )
+	SetConVarBool( convar, on )
+	PartyUp_Reply( label + ": " + ( on ? "ON" : "OFF" ) )
+}
+
+void function PartyUp_Send( string name, string arg )
+{
+	table st = PartyUp_StatusTable()
+	if ( !st.steam )
+	{
+		PartyUp_Reply( "Steam isn't connected yet." )
+		return
+	}
+	PUC_Command( name, arg )
+}
+
+void function PartyUp_Diagnostics()
+{
+	table st = PartyUp_StatusTable()
+	array<string> lines
+	lines.append( "PartyUp scripts " + PARTYUP_VERSION + ( "helperVersion" in st ? ", helper " + st.helperVersion : "" ) )
+	if ( !st.steam )
+	{
+		lines.append( "Steam: not connected (" + ( "error" in st ? st.error : "unknown" ) + ")" )
+	}
+	else
+	{
+		lines.append( "Steam: connected as " + st.me )
+		if ( st.inParty )
+		{
+			array members = expect array( st.members )
+			lines.append( "Party: " + members.len() + "/8, leader " + st.leaderName + ( st.leader ? " (you)" : "" ) + ( st.partyName != "" ? ", name \"" + st.partyName + "\"" : "" ) )
+			lines.append( "Leader's server: " + ( st.server == "" ? "none (menus/lobby)" : st.server ) )
+		}
+		else
+		{
+			lines.append( "Party: none" + ( st.invite != "" ? " (invite from " + st.invite + ")" : "" ) )
+		}
+		lines.append( "Private: " + st.private + ", Do Not Disturb: " + st.dnd + ", blocked: " + ( st.blocked == "" ? "nobody" : st.blocked ) )
+	}
+	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
+	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) + ", webhook " + ( GetConVarString( "party_webhook" ) != "" ) )
+	if ( file.updateAvailable != "" )
+		lines.append( "Update available: PartyUp " + file.updateAvailable )
+
+	foreach ( line in lines )
+	{
+		printt( "[PartyUp] " + line )
+		if ( file.fromChat )
+			PUC_LocalNotice( line )
+	}
+	if ( file.fromChat )
+		PUC_LocalNotice( "The same report is in the console and your Northstar log, for bug reports." )
+}
+
+// ---------------------------------------------------------------- every think tick (called by partyup_ui.nut)
+
+void function PartyUp_ExtrasThink( table st, bool hadNotice )
+{
+	if ( !file.updateChecked )
+		PartyUp_CheckForUpdate( false )
+
+	if ( !st.steam )
+		return
+
+	// Keep the helper's settings in step with the saved ones.
+	if ( st.dnd != GetConVarBool( "party_dnd" ) )
+		PUC_Command( "DND", GetConVarBool( "party_dnd" ) ? "1" : "0" )
+	if ( st.private != GetConVarBool( "party_private" ) )
+		PUC_Command( "PRIVATE", GetConVarBool( "party_private" ) ? "1" : "0" )
+
+	// Blocked people: send the saved list once, then save changes made with /p block.
+	if ( file.blockSyncAt < 0.0 )
+	{
+		PUC_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
+		file.blockSyncAt = Time()
+	}
+	else if ( Time() - file.blockSyncAt > 3.0 && st.blocked != GetConVarString( "party_blocked" ) )
+	{
+		SetConVarString( "party_blocked", expect string( st.blocked ) )
+	}
+
+	// Sound cues
+	bool sounds = GetConVarBool( "party_sounds" ) && !GetConVarBool( "party_compact" )
+	var chatCount = st.chatCount
+	if ( file.lastChatCount != null && chatCount != file.lastChatCount && sounds )
+		EmitUISound( "Menu.Accept" )
+	else if ( hadNotice && sounds )
+		EmitUISound( "UI_Networks_Invitation_Accepted" )
+	file.lastChatCount = chatCount
+}
+
+// ---------------------------------------------------------------- update notice
+
+void function PartyUp_CheckForUpdate( bool reportAlways )
+{
+	file.updateChecked = true
+	if ( !reportAlways && !GetConVarBool( "party_update_check" ) )
+		return
+
+	void functionref( HttpRequestResponse ) onSuccess = void function( HttpRequestResponse response ) : ( reportAlways )
+	{
+		if ( !NSIsSuccessHttpCode( response.statusCode ) )
+			return
+		table data = DecodeJSON( response.body )
+		if ( !( "tag_name" in data ) )
+			return
+		string latest = PartyUp_CleanVersion( expect string( data.tag_name ) )
+		if ( PartyUp_IsNewer( latest, PARTYUP_VERSION ) )
+		{
+			file.updateAvailable = latest
+			printt( "[PartyUp] PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "): " + RELEASES_URL )
+			PUC_LocalNotice( "PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "). Get it at " + RELEASES_URL )
+		}
+		else if ( reportAlways )
+		{
+			PartyUp_Reply( "You have the latest PartyUp (" + PARTYUP_VERSION + ")." )
+		}
+	}
+	void functionref( HttpRequestFailure ) onFailure = void function( HttpRequestFailure failure ) : ( reportAlways )
+	{
+		if ( reportAlways )
+			PartyUp_Reply( "Couldn't check for updates: " + failure.errorMessage )
+	}
+
+	table<string, array<string> > query
+	NSHttpGet( LATEST_API, query, onSuccess, onFailure )
+}
+
+string function PartyUp_UpdateNotice()
+{
+	return file.updateAvailable == "" ? "" : "PartyUp " + file.updateAvailable + " is out: " + RELEASES_URL
+}
+
+string function PartyUp_CleanVersion( string version )
+{
+	string v = strip( version )
+	if ( v.len() > 0 && ( v.slice( 0, 1 ) == "v" || v.slice( 0, 1 ) == "V" ) )
+		v = v.slice( 1 )
+	var dash = v.find( "-" )
+	if ( dash != null )
+		v = v.slice( 0, expect int( dash ) )
+	return v
+}
+
+// "1.10.0" vs "1.9.2", compared number by number
+bool function PartyUp_IsNewer( string candidate, string current )
+{
+	array<string> a = split( candidate, "." )
+	array<string> b = split( current, "." )
+	for ( int i = 0; i < 3; i++ )
+	{
+		int x = i < a.len() ? PartyUp_ParseInt( a[i], 0 ) : 0
+		int y = i < b.len() ? PartyUp_ParseInt( b[i], 0 ) : 0
+		if ( x != y )
+			return x > y
+	}
+	return false
+}
+
+// ---------------------------------------------------------------- Discord webhook
+
+// Called when the party leader's server is shared with the party.
+void function PartyUp_PostWebhook( string server, string partyName, string leaderName, int memberCount )
+{
+	string url = strip( GetConVarString( "party_webhook" ) )
+	if ( url == "" || server == "" )
+		return
+	if ( url.find( "https://discord.com/api/webhooks/" ) != 0 && url.find( "https://discordapp.com/api/webhooks/" ) != 0 )
+		return
+	if ( server == file.lastWebhookServer && Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP * 10.0 )
+		return
+	if ( Time() - file.lastWebhookAt < WEBHOOK_MIN_GAP )
+		return
+	file.lastWebhookServer = server
+	file.lastWebhookAt = Time()
+
+	string who = partyName != "" ? partyName : leaderName + "'s party"
+	string content = "**" + who + "** (" + memberCount + "/8) is playing on **" + server + "** in Titanfall 2 Northstar. Come join! (PartyUp)"
+	NSHttpPostBody( url, EncodeJSON( { content = content } ) )
+}
+
+// ---------------------------------------------------------------- helpers
+
+// Whole number from text, or `fallback` if it isn't one (tointeger() errors on bad input).
+int function PartyUp_ParseInt( string text, int fallback )
+{
+	string t = strip( text )
+	if ( t == "" || t.len() > 6 )
+		return fallback
+	for ( int i = 0; i < t.len(); i++ )
+	{
+		var c = t[i]
+		if ( c < '0' || c > '9' )
+			return fallback
+	}
+	return t.tointeger()
+}
+
+string function PartyUp_JoinWords( array<string> words )
+{
+	string out = ""
+	foreach ( i, w in words )
+		out += ( i > 0 ? " " : "" ) + w
+	return out
+}
+
+table function PartyUp_StatusTable()
+{
+	table st = DecodeJSON( PUC_StatusText() )
+	if ( !( "steam" in st ) )
+		st.steam <- false
+	return st
+}
+
+string function PUC_StatusText()
+{
+	#if PARTYUP
+		return PartyUp_Status()
+	#else
+		return "{\"steam\":false,\"error\":\"PartyUp plugin not loaded\"}"
+	#endif
+}
+
+bool function PUC_Command( string name, string arg )
+{
+	#if PARTYUP
+		return PartyUp_Command( name, arg )
+	#else
+		return false
+	#endif
+}
+
+bool function PUC_Say( string message )
+{
+	#if PARTYUP
+		return PartyUp_Say( message )
+	#else
+		return false
+	#endif
+}
+
+void function PUC_LocalNotice( string text )
+{
+	#if PARTYUP
+		PartyUp_LocalNotice( text )
+	#else
+	#endif
+}

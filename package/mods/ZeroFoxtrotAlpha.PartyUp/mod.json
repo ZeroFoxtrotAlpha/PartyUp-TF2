@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.1.1",
+	"Version": "1.2.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -20,6 +20,66 @@
 			"Name": "party_share_password",
 			"DefaultValue": "",
 			"HelpString": "Leader only: server password shared with party members"
+		},
+		{
+			"Name": "party_follow_delay",
+			"DefaultValue": "8",
+			"HelpString": "Seconds of warning before following the leader out of a match (0-30)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_sounds",
+			"DefaultValue": "1",
+			"HelpString": "Play sounds for party chat and party notices",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_compact",
+			"DefaultValue": "0",
+			"HelpString": "Hide party notices from chat (they still go to the console)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_dnd",
+			"DefaultValue": "0",
+			"HelpString": "Do Not Disturb: ignore party invites",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_private",
+			"DefaultValue": "0",
+			"HelpString": "When you lead a party, make it invite-only",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_streamer",
+			"DefaultValue": "0",
+			"HelpString": "Streamer mode: hide friends' names in PartyUp screens and party chat",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_colorblind",
+			"DefaultValue": "0",
+			"HelpString": "Colorblind-friendly party chat colors",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_webhook",
+			"DefaultValue": "",
+			"HelpString": "Discord webhook URL: posts the leader's server when you lead a party",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_update_check",
+			"DefaultValue": "1",
+			"HelpString": "Check GitHub for a newer PartyUp at startup",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_blocked",
+			"DefaultValue": "",
+			"HelpString": "Internal: Steam IDs you blocked with /p block",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
 		}
 	],
 	"ConCommands": [
@@ -27,7 +87,7 @@
 			"Name": "party",
 			"Function": "PartyUp_ConCommand",
 			"Context": "UI",
-			"HelpString": "party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status"
+			"HelpString": "party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status | help (more commands)"
 		}
 	],
 	"Scripts": [
@@ -37,6 +97,10 @@
 			"UICallback": {
 				"Before": "PartyUp_AddInviteMenu"
 			}
+		},
+		{
+			"Path": "ui/partyup_commands.nut",
+			"RunOn": "UI"
 		},
 		{
 			"Path": "ui/partyup_ui.nut",
