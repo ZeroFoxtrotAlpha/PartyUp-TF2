@@ -6,8 +6,10 @@
 //!      and normal sign-in keeps everyone's loadouts.
 //!   2. Steam relay: game traffic is carried over Steam's relay network (Steam Datagram Relay)
 //!      with ISteamNetworkingMessages, so nothing needs to be reachable from the internet.
-//!      Each member's helper opens a local UDP port; their game connects to 127.0.0.1:<port>,
+//!      Each member's helper opens a local UDP port; their game connects to 127.0.0.2:<port>,
 //!      and the host's helper hands the packets to the listen server on 127.0.0.1:37015.
+//!      Not 127.0.0.1 for the game: the engine treats that as its own local server and never
+//!      sends real packets there. 127.0.0.2 is still this PC (Windows loops back all of 127/8).
 //!      Direct connect needs ns_auth_allow_insecure 1 on the host, so loadouts reset.
 
 use std::collections::{HashMap, HashSet};
@@ -176,6 +178,22 @@ impl RelayStats {
     }
 }
 
+/// The address the member's game connects to (see the note at the top).
+pub const MEMBER_ADDR: Ipv4Addr = Ipv4Addr::new(127, 0, 0, 2);
+
+/// This PC's own addresses (the LAN address the default route uses), for the member's filter.
+fn own_addresses() -> Vec<IpAddr> {
+    let mut out = vec![];
+    if let Ok(s) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) {
+        if s.connect((Ipv4Addr::new(1, 1, 1, 1), 53)).is_ok() {
+            if let Ok(a) = s.local_addr() {
+                out.push(a.ip());
+            }
+        }
+    }
+    out
+}
+
 pub struct Tunnel {
     pub stats: Arc<RelayStats>,
     stop: Arc<AtomicBool>,
@@ -212,7 +230,10 @@ impl Tunnel {
                     }
                     st.received.fetch_add(1, Ordering::Relaxed);
                     let sock = peers.entry(from).or_insert_with(|| {
-                        let sock = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).expect("local UDP socket");
+                        // From 127.0.0.2, so the listen server sees an ordinary remote client.
+                        let sock = UdpSocket::bind((MEMBER_ADDR, 0))
+                            .or_else(|_| UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)))
+                            .expect("local UDP socket");
                         let _ = sock.connect(server);
                         let _ = sock.set_nonblocking(true);
                         sock
@@ -248,7 +269,10 @@ impl Tunnel {
 
     /// Member side: opens a local UDP port for the game and carries it to the host.
     pub fn member(api: RelayApi, host: u64) -> Result<Tunnel, String> {
-        let sock = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).map_err(|e| format!("couldn't open a local port ({e})"))?;
+        // Every local address, so the game can reach it as 127.0.0.2 or by this PC's LAN address
+        // (a manual fallback). Packets from anywhere but this PC are dropped below.
+        let sock = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).map_err(|e| format!("couldn't open a local port ({e})"))?;
+        let own = own_addresses();
         sock.set_nonblocking(true).map_err(|e| e.to_string())?;
         let port = Arc::new(AtomicU16::new(sock.local_addr().map(|a| a.port()).unwrap_or(0)));
         let stop = Arc::new(AtomicBool::new(false));
@@ -263,6 +287,9 @@ impl Tunnel {
             while !s.load(Ordering::Relaxed) {
                 let mut busy = false;
                 while let Ok((n, from)) = sock.recv_from(&mut buf) {
+                    if !from.ip().is_loopback() && !own.contains(&from.ip()) {
+                        continue;
+                    }
                     game = Some(from);
                     st.from_local.fetch_add(1, Ordering::Relaxed);
                     api.send_counted(host, &buf[..n], &st);

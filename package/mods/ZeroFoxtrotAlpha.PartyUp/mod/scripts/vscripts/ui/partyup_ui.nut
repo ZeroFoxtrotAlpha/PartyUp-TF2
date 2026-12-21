@@ -411,7 +411,8 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		// The leader's random match password, so the server lets us straight in.
 		if ( password != "" )
 			ClientCommand( "password \"" + password + "\"" )
-		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
+		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
+		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
 		float until = Time() + 30.0
 		while ( Time() < until )
 		{
