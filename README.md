@@ -6,7 +6,7 @@
 
 Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
-**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
 > **You're on `beta`, which should work but isn't stable yet and may have bugs.** Right now it's the same as stable 1.6.0. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
@@ -100,13 +100,13 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready up (I'm Ready / not ready, [READY] next to each member; the leader can only start once everyone is ready), quick chat, party name, leave
+- **Party:** create, invite, ready up (I'm Ready / not ready, [READY] next to each member; the leader can only start once everyone is ready), host a private match, rejoin, leave. Quick chat shows on the in-match Party menu
 - **People...:** a clickable list of your favorites, muted and blocked players and recent players; click someone to favorite, mute or block them (or undo it)
 - **More...:** diagnostics, check for updates, key bind tips and every chat command
-- **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
+- **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
 
-The text box at the top (party leader only) sets the party name. Everything else is a click.
+The party leader types a name in the box at the top and clicks **Set Party Name**. Everything else is a click.
 
 ### Inviting friends
 
