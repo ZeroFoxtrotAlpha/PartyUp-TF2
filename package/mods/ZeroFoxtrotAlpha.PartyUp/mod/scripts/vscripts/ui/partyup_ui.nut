@@ -23,6 +23,7 @@ struct
 	float retryAfter = 0.0
 	bool steamErrorShown = false
 	string chatLabel = ""
+	float chatLabelAt = -99.0
 
 	// leader: debounce loading screens
 	string pendingServer = "\x01"
@@ -351,9 +352,11 @@ void function PartyUp_UpdateChatLabel( table st )
 		label += " - not in a party. Pick Party under PartyUp to start one."
 	}
 
-	if ( label == file.chatLabel )
+	// Re-send now and then: the private lobby has its own chat box that needs the label too.
+	if ( label == file.chatLabel && Time() - file.chatLabelAt < 3.0 )
 		return
 	file.chatLabel = label
+	file.chatLabelAt = Time()
 	UICodeCallback_SetChatroomMode( label )
 }
 

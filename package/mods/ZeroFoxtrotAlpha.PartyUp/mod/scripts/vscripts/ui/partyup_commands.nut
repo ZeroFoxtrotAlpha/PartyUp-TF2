@@ -387,7 +387,7 @@ array<string> function PartyUp_DiagLines()
 		string kind = expect string( st.hostKind )
 		lines.append( "Hosting: " + ( mode == "" ? "off" : mode ) + ( mode == "upnp" ? " (" + st.hostAddr + ")" : "" ) + ", password " + ( GetConVarString( "party_host_password" ) != "" ? "set by PartyUp" : "none" ) )
 		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
-		lines.append( "Server: insecure auth " + GetConVarString( "ns_auth_allow_insecure" ) + ", listed " + GetConVarString( "ns_report_server_to_masterserver" ) )
+		lines.append( "Server: insecure auth " + PUC_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PUC_GetServerConVar( "ns_report_server_to_masterserver" ) )
 	}
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
@@ -396,6 +396,12 @@ array<string> function PartyUp_DiagLines()
 }
 
 // ---------------------------------------------------------------- hosting a private match
+
+void function PartyUp_HostKeep( string name, string value )
+{
+	if ( PUC_GetServerConVar( name ) != value )
+		PUC_SetServerConVar( name, value )
+}
 
 // The helper does the network part (UPnP self-check, then the Steam relay). Here we set up the
 // listen server to match and open the private match once the network side is ready.
@@ -410,8 +416,8 @@ void function PartyUp_HostThink( table st )
 		file.hostChecked = true
 		if ( mode == "" && GetConVarBool( "party_relay_hosting" ) )
 		{
-			ClientCommand( "ns_auth_allow_insecure 0" )
-			ClientCommand( "ns_report_server_to_masterserver 1" )
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
 			SetConVarBool( "party_relay_hosting", false )
 			printt( "[PartyUp] Restored server settings left over from relay hosting." )
 		}
@@ -426,31 +432,40 @@ void function PartyUp_HostThink( table st )
 			// Lock the match with a fresh random password. Party members get it through the
 			// Steam party; nobody else can join, even though the match shows in the server list.
 			string password = "hostPass" in st ? expect string( st.hostPass ) : ""
-			file.savedServerPassword = GetConVarString( "ns_server_password" )
+			file.savedServerPassword = PUC_GetServerConVar( "ns_server_password" )
 			SetConVarString( "party_host_password", password )
-			ClientCommand( "ns_server_password \"" + password + "\"" )
+			PUC_SetServerConVar( "ns_server_password", password )
 		}
 		else if ( !hosting && wasHosting )
 		{
 			SetConVarString( "party_host_password", "" )
-			ClientCommand( "ns_server_password \"" + file.savedServerPassword + "\"" )
+			PUC_SetServerConVar( "ns_server_password", file.savedServerPassword )
 		}
 
 		if ( mode == "relay" )
 		{
 			// Members connect straight to us through the relay, so skip master-server sign-in
 			// and keep the match out of the public server list.
-			ClientCommand( "ns_auth_allow_insecure 1" )
-			ClientCommand( "ns_report_server_to_masterserver 0" )
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "1" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "0" )
 			SetConVarBool( "party_relay_hosting", true )
 		}
 		else if ( file.lastHostMode == "relay" )
 		{
-			ClientCommand( "ns_auth_allow_insecure 0" )
-			ClientCommand( "ns_report_server_to_masterserver 1" )
+			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
 			SetConVarBool( "party_relay_hosting", false )
 		}
 		file.lastHostMode = mode
+	}
+
+	// Starting a private match re-runs autoexec_ns_server.cfg, which can overwrite these, so keep
+	// them in place for as long as we host.
+	if ( mode == "upnp" || mode == "relay" )
+	{
+		PartyUp_HostKeep( "ns_server_password", "hostPass" in st ? expect string( st.hostPass ) : "" )
+		PartyUp_HostKeep( "ns_auth_allow_insecure", mode == "relay" ? "1" : "0" )
+		PartyUp_HostKeep( "ns_report_server_to_masterserver", mode == "relay" ? "0" : "1" )
 	}
 
 	if ( !file.hostPending )
@@ -685,6 +700,24 @@ bool function PUC_Say( string message )
 		return PartyUp_Say( message )
 	#else
 		return false
+	#endif
+}
+
+// Server settings for hosting go straight into the engine through the plugin.
+void function PUC_SetServerConVar( string name, string value )
+{
+	#if PARTYUP
+		PartyUp_SetServerConVar( name, value )
+	#else
+	#endif
+}
+
+string function PUC_GetServerConVar( string name )
+{
+	#if PARTYUP
+		return PartyUp_GetServerConVar( name )
+	#else
+		return "?"
 	#endif
 }
 
