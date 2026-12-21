@@ -6,7 +6,9 @@
 
 Client-side only. Servers don't need it, and there's nothing to host.
 
-**[⬇ Download PartyUp-Manager.exe](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Current playtest: 1.5 private matches without port forwarding ([plan](docs/1.5-labs-playtest.md)). For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -39,37 +41,37 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 ## Release channels
 
-| Channel | Version | Where | For |
-|---|---|---|---|
-| **Stable** | 1.1.0 | [Latest release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) | Everyone |
-| **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
-| **Alpha** | 1.4.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
-| **Labs** | 1.5.0-labs.1 | [`labs` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs), pre-releases tagged `-labs` | Invited playtests of one experimental feature. Now: private matches without port forwarding ([plan](docs/1.5-labs-playtest.md)) |
+PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the Windows app that installs and updates it).
 
-`main` always has the latest code. The PartyUp Manager's **Choose a version online** offers the newest stable, beta and alpha releases separately, and it tells you when the channel you're on has an update.
+| Branch | What it is | Current release |
+|---|---|---|
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.0) |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.1.1-beta](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.1-beta) |
+| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.4.0-Alpha](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.4.0-Alpha) |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.5.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0-labs.1): private matches without port forwarding |
+| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
 
-## Branches and releases
-
-The mod ships on four channels (`main` stable, `beta`, `alpha`, `labs`) and the PartyUp Manager on its own two (`manager-stable`, `manager-testing`). See **[docs/branches.md](docs/branches.md)**.
+Pick your mod channel in the PartyUp Manager (Home → Channel). The manager updates itself from manager releases only; **Tools → Manager updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
 > **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
 
-### Option 1: PartyUp-Manager.exe (easiest)
+### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-<version>.exe` from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest).
-2. Double-click it. It installs right away (offering to close Titanfall 2 if it's open), then opens the PartyUp Manager (Launch Northstar, Check My Network, updates, bug reports, uninstall). Run it again any time to get back to the manager.
-3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
+1. Download `PartyUp-Manager-<version>.exe` from the [newest manager release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0).
+2. Double-click it. If PartyUp isn't installed, it installs the newest build on your channel right away (Stable unless you change it, offering to close Titanfall 2 first).
+3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) branch.
 
-It opens the **PartyUp Manager**, one window with tabs. The manager isn't tied to a PartyUp version: pick a **channel** on Home (Stable, Beta, Alpha or Labs) and it installs the newest build from GitHub. If PartyUp isn't installed yet, it does that straight away, offering to close Titanfall 2 first. Offline? **Tools → Install from a zip file**.
-- **Home**: your Titanfall 2 folder, the installed version, the channel you follow, **Install / Update / Repair**, **Launch Northstar**
-- **Versions**: the newest stable, beta, alpha and Labs builds from GitHub, with what's new, one click to install any of them
-- **Network**: **Check My Network** (UPnP, CGNAT, double NAT, IPv6), copy the result, and **Allow hosting through Windows Firewall**
-- **Tools**: open the PartyUp folder or Northstar's logs, install from a zip file, restore the previous version, change the folder, uninstall (optionally with your saved groups and settings)
+The manager is one window with tabs, and it isn't tied to a PartyUp version:
+- **Home**: your Titanfall 2 folder, the installed version, your **channel** (Stable, Beta, Alpha, Labs), **Install / Update / Repair**, **Launch Northstar**
+- **Versions**: the newest build on every channel, with what's new and one click to install any of them
+- **Network**: **Check My Network** (UPnP, CGNAT, double NAT, IPv6) and **Allow hosting through Windows Firewall**
+- **Tools**: PartyUp and log folders, install from a zip file, restore the previous version, change the folder, manager update track, uninstall
 - **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-Installing keeps a backup of the version you had and puts it back if something fails. Closing the window closes the manager. The manager also keeps itself up to date: when a newer one is attached to a release on your channel, Home offers **Update the manager**. It finds Titanfall 2 in Steam, the EA app or Origin.
+Installs keep a backup of the version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and keeps itself up to date. Closing the window closes the manager.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
@@ -238,7 +240,7 @@ Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add
 |---|---|
 | [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings. |
 | [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
-| [`installer/`](installer/) | `PartyUp-Manager.exe`. The package zip is built into the exe. |
+| [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 
 **Package:**
 1. Build: `cargo build --release --target x86_64-pc-windows-gnu` in `plugin/`.
@@ -246,7 +248,7 @@ Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add
 3. Put `steam_api64.dll` from the Steamworks SDK (`redistributable_bin/win64`) in `package/bin/`.
 4. Zip the *contents* of `package/`, so that `manifest.json` sits at the top level of the zip.
 
-**Installer:** copy that zip to `installer/PartyUp.zip`, then run `cargo build --release --target x86_64-pc-windows-gnu` in `installer/`.
+**Manager:** run `cargo build --release --target x86_64-pc-windows-gnu` in `installer/` and rename the exe to `PartyUp-Manager-<version>.exe`. Nothing is bundled into it; it downloads releases from GitHub.
 
 For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` or `/alpha` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success. The version label shown in the window comes from `installer/label.txt`.
 
@@ -254,7 +256,7 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.
 2. Add a `CHANGELOG.md` entry.
 3. Upload the zip to Thunderstore under team `zerofoxtrotalpha`.
-4. Attach the zip and the installer to a GitHub release.
+4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-v<version>` and attach `PartyUp-Manager-<version>.exe`.
 
 ## Credits and license
 
