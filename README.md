@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `main`, the stable channel (PartyUp 1.5.0: Native Steam P2P Gameplay and UI Polish).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+> **You're on `main`, the stable channel (PartyUp 1.5.0).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
 
 ## Screenshots
 
@@ -44,7 +44,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 
 | Branch | What it is | Current release |
 |---|---|---|
-| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0): Native Steam P2P Gameplay and UI Polish |
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.5.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.5.0) until the next beta |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.5.0) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.5.0) until the next playtest (1.6) |
