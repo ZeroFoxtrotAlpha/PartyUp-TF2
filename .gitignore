@@ -2,3 +2,5 @@ plugin/target/
 *.zip
 package/plugins/
 package/bin/
+installer/PartyUp.zip
+installer/target/

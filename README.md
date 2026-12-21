@@ -60,10 +60,11 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 
 PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
 
+- **PartyUp-Setup.exe** from [GitHub Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases): double-click it and pick **Install** or **Uninstall**. It finds Titanfall 2 through Steam; if it can't, or the install fails, it lets you choose the folder. Updating is the same as installing: it removes the old version first.
 - **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
 - **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.1.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
 
-You can keep launching the game from FlightCore after installing either way.
+You can keep launching the game from FlightCore after installing either way. Close Titanfall 2 before installing or uninstalling.
 
 The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).
 
@@ -77,5 +78,6 @@ To package: `cargo build --release --target x86_64-pc-windows-gnu` in `plugin/`,
 - `plugin/src/lib.rs`: the plugin loaded by Northstar. It starts the helper and exposes `PartyUp_*` functions to Squirrel.
 - `plugin/src/bin/PartyUpSteam.rs`: the Steam helper program (party lobby, invites, friends list, chat), talking to the plugin over stdin/stdout.
 - `package/mods/.../ui/partyup_invite.nut` and `resource/ui/menus/partyup_invite.menu`: the Invite Friends screen.
+- `installer/`: PartyUp-Setup.exe. Copy the package zip to `installer/PartyUp.zip`, then `cargo build --release --target x86_64-pc-windows-gnu`; the zip is built into the exe. For scripts: `PartyUp-Setup.exe /install | /uninstall [/path "<Titanfall 2 folder>"] [/quiet]`.
 
 `package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar).
