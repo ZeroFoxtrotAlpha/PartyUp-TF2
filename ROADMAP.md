@@ -37,9 +37,6 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
 - [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
 - [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
-- [ ] **Squad spawn:** spawn near party members *(server add-on)*.
-- [ ] **Reserved slots:** the server holds a slot for incoming party members for a few seconds *(server add-on)*.
-- [ ] **Spectate a party member:** watch a party member's match while you wait for a slot *(server add-on)*.
 - [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 
 ## Social
