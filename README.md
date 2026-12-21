@@ -6,7 +6,9 @@
 
 Client-side only. Servers don't need it, and there's nothing to host.
 
-**[⬇ Download PartyUp-Setup.exe](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+
+> **You're on `main`, the stable channel.** This is the branch everyone should use, and the only one that goes to Thunderstore. *Right now `main` still holds the 1.4.0 alpha code from before the branches were split. The stable download is 1.1.0 until the next stable release lands here.*
 
 ## Screenshots
 
@@ -39,37 +41,37 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 ## Release channels
 
-| Channel | Version | Where | For |
-|---|---|---|---|
-| **Stable** | 1.1.0 | [Latest release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) | Everyone |
-| **Beta** | 1.1.1 | [`beta` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), pre-releases tagged `-beta` | Follow-the-leader fixes, being tested |
-| **Alpha** | 1.4.0 | [`alpha` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha), pre-releases tagged `-alpha` | Newest features, least tested |
-| **Labs** | 1.5.0 (planned) | [`labs` branch](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs), pre-releases tagged `-labs` | Invited playtests of one experimental feature. Now: private matches without port forwarding ([plan](docs/1.5-labs-playtest.md)) |
+PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the Windows app that installs and updates it).
 
-`main` always has the latest code. The PartyUp Manager's **Choose a version online** offers the newest stable, beta and alpha releases separately, and it tells you when the channel you're on has an update.
+| Branch | What it is | Current release |
+|---|---|---|
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.0) |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.1.1-beta](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.1-beta) |
+| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.4.0-Alpha](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.4.0-Alpha) |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.5.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0-labs.1): private matches without port forwarding |
+| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
+
+Pick your mod channel in the PartyUp Manager (Home → Channel). The manager updates itself from manager releases only; **Tools → Manager updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
 > **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
 
-### Option 1: PartyUp-Setup.exe (easiest)
+### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Setup-<version>.exe` from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest).
-2. Double-click it and press **Install**.
-3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed, and its source is in [`installer/`](installer/).
+1. Download `PartyUp-Manager-<version>.exe` from the [newest manager release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0).
+2. Double-click it. If PartyUp isn't installed, it installs the newest build on your channel right away (Stable unless you change it, offering to close Titanfall 2 first).
+3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) branch.
 
-It opens the **PartyUp Manager**, which shows your Titanfall 2 folder, the installed version, whether the game is running, and whether there's an update:
-- **Update to PartyUp x.y.z**: one click when the channel you're on (stable, beta or alpha) has a newer release. You see the release notes first.
-- **Install / Update / Repair** with the version built into the setup.
-- **Choose a version online**: the newest stable, beta and alpha from GitHub, with release notes.
-- **Launch Northstar** once PartyUp is installed.
-- **Tools**: open the PartyUp folder or Northstar's logs, restore the previous version, turn PartyUp back on if Northstar has it switched off, remove old copies from `R2Northstar\mods`, change the Titanfall 2 folder, and uninstall (with or without your saved groups and settings).
+The manager is one window with tabs, and it isn't tied to a PartyUp version:
+- **Home**: your Titanfall 2 folder, the installed version, your **channel** (Stable, Beta, Alpha, Labs), **Install / Update / Repair**, **Launch Northstar**
+- **Versions**: the newest build on every channel, with what's new and one click to install any of them
+- **Network**: **Check My Network** (UPnP, CGNAT, double NAT, IPv6) and **Allow hosting through Windows Firewall**
+- **Tools**: PartyUp and log folders, install from a zip file, restore the previous version, change the folder, manager update track, uninstall
+- **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-It handles the fiddly parts for you:
-- If Titanfall 2 or the PartyUp helper is running, it offers to close them before touching any files.
-- It finds Titanfall 2 through Steam (all library drives) and remembers the folder.
-- The version you replace is kept as a backup. If an install fails partway, the backup is put back automatically, and **Tools → Restore the previous version** rolls back by hand.
-- Downloads show a progress window. If something fails, you can try again or pick another folder.
+Installs keep a backup of the version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and keeps itself up to date. Closing the window closes the manager.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
@@ -87,7 +89,7 @@ The folder name must match exactly, and `manifest.json` must sit directly inside
 
 ### Uninstall
 
-Run `PartyUp-Setup.exe` and pick **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
+Open the PartyUp Manager and pick **Tools → Uninstall**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
 
 ## Using it
 
