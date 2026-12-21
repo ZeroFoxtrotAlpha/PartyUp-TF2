@@ -134,8 +134,7 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p readycheck` / `/p ready` / `/p unready` | Leader starts a ready check / mark yourself ready / take it back |
-| `/p readycheck cancel` | Leader cancels the ready check |
+| `/p ready` / `/p unready` | Mark yourself ready / take it back. The leader can only open the server browser or start a private match once everyone is ready |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
 | `/p kick <name>` | Remove someone from the party (leader only) |
@@ -158,14 +157,14 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p update` | Check GitHub for a newer PartyUp |
 | `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
 
-Every `/p` command also works in the console as `party <command>`, for example `party readycheck`.
+Every `/p` command also works in the console as `party <command>`, for example `party ready`.
 
 ### Key bindings
 
 Any party command can be bound to a key from the console (`~`):
 
 ```
-bind F5 "party readycheck"
+bind F5 "party ready"
 bind F6 "party ready"
 bind F7 "party q 1"
 bind F8 "party menu"
@@ -216,7 +215,7 @@ Coming next:
 - **Better private matches** through Steam lobbies.
 - **Team sync** with party-aware servers.
 
-Plus quick wins like a party HUD, ready check and join notifications. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+Plus quick wins like a party HUD and a party server picker. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
 ## How it works
 
