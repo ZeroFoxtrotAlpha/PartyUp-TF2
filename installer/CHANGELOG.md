@@ -2,6 +2,11 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0-testing.2
+
+- **Updating the manager leaves one copy.** The new version is saved as `PartyUp-Manager-<version>.exe` next to the old one, started, and it deletes the old exe once that has closed (it keeps trying for 20 seconds). A manager that an older version updated in place renames itself to match its version.
+- **No more outdated Labs builds.** A Labs build older than the stable release (its feature has already shipped) isn't offered on Versions or Home any more. Labs users with no current playtest get the newest alpha, beta or stable build instead.
+
 ## 0.2.0-testing.1
 
 For PartyUp 1.6, where private matches run through the Steam relay.

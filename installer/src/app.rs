@@ -389,7 +389,13 @@ impl App {
                     match r {
                         Ok(exe) => {
                             self.log("The new PartyUp Manager is in place. Restarting...");
-                            let _ = std::process::Command::new(&exe).arg("/manager").spawn();
+                            // The new manager deletes this one once it has closed.
+                            let mut cmd = std::process::Command::new(&exe);
+                            cmd.arg("/manager");
+                            if let Ok(me) = std::env::current_exe() {
+                                cmd.arg("/replace").arg(me);
+                            }
+                            let _ = cmd.spawn();
                             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
                         }
                         Err(e) => {
@@ -521,8 +527,9 @@ impl App {
                     ui.label(RichText::new(format!("A newer PartyUp Manager is out: {} (you have {MANAGER_VERSION}).", m.manager_version)).color(Color32::WHITE));
                     if ui.add_enabled(!self.busy(), egui::Button::new("Update the manager")).clicked() {
                         let url = m.manager_url.clone();
+                        let version = m.manager_version.clone();
                         self.spawn_job("Updating the PartyUp Manager", move |tx| {
-                            let _ = tx.send(Msg::Restart(self_update(&url)));
+                            let _ = tx.send(Msg::Restart(self_update(&url, &version)));
                         });
                     }
                 });

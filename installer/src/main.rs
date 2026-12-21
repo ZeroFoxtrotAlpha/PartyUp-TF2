@@ -31,8 +31,14 @@ fn message(title: &str, text: &str, error: bool) {
 }
 
 fn main() {
-    cleanup_self_update();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // After a self-update the new manager is started with /replace <old exe>: delete the old one.
+    let replaced = args
+        .iter()
+        .position(|a| a.eq_ignore_ascii_case("/replace") || a.eq_ignore_ascii_case("-replace"))
+        .and_then(|i| args.get(i + 1))
+        .map(PathBuf::from);
+    cleanup_self_update(replaced);
     let has = |flag: &str| args.iter().any(|a| a.eq_ignore_ascii_case(flag) || a.eq_ignore_ascii_case(&flag.replace('/', "-")));
     let quiet = has("/quiet");
     let path_arg = args

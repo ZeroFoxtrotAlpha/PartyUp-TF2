@@ -279,7 +279,8 @@ impl Channels {
         let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
         let beta = releases.iter().find(|r| r.prerelease && r.channel() == "beta").filter(newer).cloned();
         let alpha = releases.iter().find(|r| r.prerelease && r.channel() == "alpha").filter(newer).cloned();
-        let labs = releases.iter().find(|r| r.prerelease && r.channel() == "labs").cloned();
+        // Like beta and alpha: a Labs build older than stable (its feature already shipped) isn't offered.
+        let labs = releases.iter().find(|r| r.prerelease && r.channel() == "labs").filter(newer).cloned();
         let mut others: Vec<Release> = Vec::new();
         for r in releases.iter().filter(|r| r.prerelease && !["beta", "alpha", "labs"].contains(&r.channel().as_str())).filter(newer) {
             if !others.iter().any(|o| o.channel() == r.channel()) {
@@ -326,8 +327,9 @@ impl Channels {
             "stable" => self.stable.clone(),
             "beta" => self.beta.clone().or_else(|| self.stable.clone()),
             "alpha" => self.alpha.clone().or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
-            "labs" => self.labs.clone(),
-            other => self.others.iter().find(|r| r.channel() == other).cloned(),
+            // No current playtest: Labs users get the newest build that has what Labs tested.
+            "labs" => self.labs.clone().or_else(|| self.alpha.clone()).or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
+            other => self.others.iter().find(|r| r.channel() == other).cloned().or_else(|| self.stable.clone()),
         }
     }
 
@@ -600,12 +602,28 @@ pub fn find_titanfall() -> Option<PathBuf> {
 
 /// Downloads a newer PartyUp Manager and swaps it in for this exe (Windows lets a running exe
 /// be renamed). Returns the path to start. The old copy is removed the next time it starts.
-pub fn self_update(manager_url: &str) -> Result<PathBuf, String> {
+/// Downloads a newer manager next to this one, named for its version
+/// (`PartyUp-Manager-<version>.exe`), and returns its path. The caller starts it with
+/// `/manager /replace "<this exe>"`, and the new manager deletes this one once it has closed,
+/// so only the newest manager is left. If the new name is the same as this exe's (or this exe
+/// isn't named like a PartyUp Manager), it replaces this file in place instead.
+pub fn self_update(manager_url: &str, version: &str) -> Result<PathBuf, String> {
     let data = http_get(manager_url, "application/octet-stream")?;
     if data.len() < 500_000 || !data.starts_with(b"MZ") {
         return Err("The download isn't a PartyUp Manager exe.".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    let named = exe.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("partyup-manager")).unwrap_or(false);
+    let target = dir.join(format!("PartyUp-Manager-{version}.exe"));
+    if named && !target.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy()) {
+        let tmp = target.with_extension("download");
+        fs::write(&tmp, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
+        let _ = fs::remove_file(&target);
+        fs::rename(&tmp, &target).map_err(|e| format!("Can't save the new manager ({e})."))?;
+        return Ok(target);
+    }
+    // Same name: swap the file in place.
     let new = exe.with_extension("new.exe");
     let old = exe.with_extension("old.exe");
     fs::write(&new, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
@@ -618,12 +636,48 @@ pub fn self_update(manager_url: &str) -> Result<PathBuf, String> {
     Ok(exe)
 }
 
-/// Removes the copy left behind by a self-update.
-pub fn cleanup_self_update() {
+/// Run at startup: removes what a self-update left behind. `replaced` is the old manager exe
+/// (passed as `/replace <path>`); it may still be closing, so this keeps trying for a while in
+/// the background.
+pub fn cleanup_self_update(replaced: Option<PathBuf>) {
+    let mut leftovers = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
-        let _ = fs::remove_file(exe.with_extension("old.exe"));
-        let _ = fs::remove_file(exe.with_extension("new.exe"));
+        leftovers.push(exe.with_extension("old.exe"));
+        leftovers.push(exe.with_extension("new.exe"));
+        if let Some(old) = replaced {
+            let is_manager = old.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("partyup-manager")).unwrap_or(false);
+            let same = old.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy());
+            if is_manager && !same && old.extension().map(|e| e.eq_ignore_ascii_case("exe")).unwrap_or(false) {
+                leftovers.push(old.with_extension("old.exe"));
+                leftovers.push(old);
+            }
+        }
     }
+    // A manager updated in place by an older one still has the old version in its name
+    // (PartyUp-Manager-0.1.0.exe running 0.2.0): rename it. Windows allows renaming a running exe.
+    if let Ok(exe) = std::env::current_exe() {
+        let name = exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let lower = name.to_lowercase();
+        let wanted = format!("PartyUp-Manager-{MANAGER_VERSION}.exe");
+        let versioned = lower.starts_with("partyup-manager-") && lower.ends_with(".exe") && lower[16..].starts_with(|c: char| c.is_ascii_digit());
+        // Copies named for a channel ("...-labs.exe") pick their channel from the name: keep those.
+        let channel_named = ["labs", "alpha", "beta"].iter().any(|c| lower.trim_end_matches(".exe").ends_with(&format!("-{c}")));
+        if versioned && !channel_named && !lower.eq_ignore_ascii_case(&wanted) {
+            let target = exe.with_file_name(&wanted);
+            if !target.exists() {
+                let _ = fs::rename(&exe, &target);
+            }
+        }
+    }
+    std::thread::spawn(move || {
+        for _ in 0..40 {
+            leftovers.retain(|p| p.exists() && fs::remove_file(p).is_err());
+            if leftovers.is_empty() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    });
 }
 
 pub fn steam_dir() -> Option<PathBuf> {
