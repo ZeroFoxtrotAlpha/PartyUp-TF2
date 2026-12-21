@@ -40,7 +40,6 @@ Voice, presence and invites through Steam and Discord, shipped together as one u
 - [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
 - [ ] **Party-size filter in the server browser:** hide servers without room for your whole party. *(On hold: needs changes to Northstar's server browser; planned as part of the PartyUp server picker instead.)*
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
-- [ ] **Party playlist:** the leader queues modes and maps ("3 rounds Attrition, then LTS"), and the party follows the queue.
 
 ## Comfort and accessibility
 - [ ] **Keybinds:** keys for party chat, ready up, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
