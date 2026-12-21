@@ -1,6 +1,6 @@
 untyped
 // PartyUp extra commands and settings (1.2): leader transfer, ready check, kick, party name,
-// mute/block, Do Not Disturb, private parties, invite links, quick chat, diagnostics,
+// mute/block, Do Not Disturb, private parties, quick chat, diagnostics,
 // update notice, Discord webhook, sound cues, and keeping settings in sync with the helper.
 //
 // Used by the "party" console command and by "/p ..." in chat (the client script calls
@@ -37,11 +37,10 @@ array<string> function PartyUp_QuickChat()
 array<string> function PartyUp_HelpLines()
 {
 	return [
-		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow | /p link",
+		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
 		"/p ready | /p readycheck | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
-		"/p vote A | B | C (leader) | /p vote <number> | /p vote end | /p group save|invite|delete|list <name>",
-		"/p mods share|clear (leader) | /p mods (compare with the leader) | /p rejoin | /p keys (key binding tips)",
+		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -209,40 +208,6 @@ bool function PartyUp_RunCommand( string text )
 			return true
 		}
 
-		case "link":
-		{
-			table st = PartyUp_StatusTable()
-			if ( !st.steam || !st.inParty )
-			{
-				PartyUp_Reply( "Start a party first, then /p link gives you an invite link." )
-				return true
-			}
-			PartyUp_Reply( "Invite link: " + st.link )
-			PartyUp_Reply( "Friends open it in a browser or Steam chat while Northstar is running, and they join your party." )
-			printt( "[PartyUp] Invite link: " + st.link )
-			return true
-		}
-
-		case "vote":
-		{
-			if ( arg == "" )
-			{
-				table st = PartyUp_StatusTable()
-				if ( st.steam && "vote" in st && st.vote != "" )
-					PartyUp_Reply( "Current vote: " + st.vote + ". Type /p vote <number>." )
-				else
-					PartyUp_Reply( "Leader: /p vote Option A | Option B (2 to 5 options). Everyone: /p vote <number>." )
-				return true
-			}
-			if ( onOff == "end" || onOff == "stop" )
-				PartyUp_Send( "VOTEEND", "" )
-			else if ( arg.find( "|" ) != null )
-				PartyUp_Send( "VOTESTART", arg )
-			else
-				PartyUp_Send( "VOTE", arg )
-			return true
-		}
-
 		case "group":
 		case "groups":
 		{
@@ -265,10 +230,6 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Reply( "Usage: /p group save <name> | /p group invite <name> | /p group delete <name> | /p group list" )
 			return true
 		}
-
-		case "mods":
-			PartyUp_ModsCommand( onOff )
-			return true
 
 		case "rejoin":
 			PartyUp_Send( "REJOIN", "" )
@@ -306,80 +267,6 @@ bool function PartyUp_RunCommand( string text )
 	}
 
 	return false
-}
-
-// Leader shares their mod list; members compare it with their own.
-void function PartyUp_ModsCommand( string action )
-{
-	table st = PartyUp_StatusTable()
-	if ( !st.steam || !st.inParty )
-	{
-		PartyUp_Reply( "You're not in a party." )
-		return
-	}
-
-	if ( action == "share" )
-	{
-		array<string> mods
-		foreach ( string name in NSGetModNames() )
-		{
-			if ( name.find( "Northstar." ) == 0 )
-				continue
-			foreach ( ModInfo info in NSGetModInformation( name ) )
-			{
-				if ( info.enabled )
-					mods.append( name + "@" + info.version )
-			}
-		}
-		PartyUp_Send( "MODS", PartyUp_JoinList( mods, "," ) )
-		return
-	}
-	if ( action == "clear" || action == "off" )
-	{
-		PartyUp_Send( "MODS", "" )
-		return
-	}
-
-	string shared = expect string( st.mods )
-	if ( shared == "" )
-	{
-		PartyUp_Reply( st.leader ? "Share your mod list with /p mods share." : "The leader hasn't shared a mod list. They can with /p mods share." )
-		return
-	}
-	array<string> missing
-	array<string> wrongVersion
-	foreach ( string entry in split( shared, "," ) )
-	{
-		var at = entry.find( "@" )
-		if ( at == null )
-			continue
-		string name = entry.slice( 0, expect int( at ) )
-		string version = entry.slice( expect int( at ) + 1 )
-		bool haveAny = false
-		bool haveVersion = false
-		foreach ( ModInfo info in NSGetModInformation( name ) )
-		{
-			if ( !info.enabled )
-				continue
-			haveAny = true
-			if ( info.version == version )
-				haveVersion = true
-		}
-		if ( !haveAny )
-			missing.append( name + " " + version )
-		else if ( !haveVersion )
-			wrongVersion.append( name + " " + version )
-	}
-	if ( missing.len() == 0 && wrongVersion.len() == 0 )
-	{
-		PartyUp_Reply( "You have every mod on the leader's list." )
-		return
-	}
-	if ( missing.len() > 0 )
-		PartyUp_Reply( "Missing (" + missing.len() + "): " + PartyUp_JoinList( missing, ", " ) )
-	if ( wrongVersion.len() > 0 )
-		PartyUp_Reply( "Different version (" + wrongVersion.len() + "): " + PartyUp_JoinList( wrongVersion, ", " ) )
-	printt( "[PartyUp] Leader's mod list: " + shared )
 }
 
 void function PartyUp_Toggle( string convar, string value, string label )
@@ -423,8 +310,6 @@ void function PartyUp_Diagnostics()
 			array members = expect array( st.members )
 			lines.append( "Party: " + members.len() + "/8, leader " + st.leaderName + ( st.leader ? " (you)" : "" ) + ( st.partyName != "" ? ", name \"" + st.partyName + "\"" : "" ) )
 			lines.append( "Leader's server: " + ( st.server == "" ? "none (menus/lobby)" : st.server ) + ( st.serverId != "" ? " (exact server shared)" : "" ) )
-			if ( st.vote != "" )
-				lines.append( "Vote: " + st.vote )
 		}
 		else
 		{

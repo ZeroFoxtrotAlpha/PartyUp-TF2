@@ -40,8 +40,6 @@ pub struct Party {
     recent: Vec<u64>,
     groups: BTreeMap<String, Vec<u64>>,
     loaded: bool,
-    vote_options: Vec<String>,
-    votes: BTreeMap<u64, usize>,
 }
 
 pub fn json_str(s: &str) -> String {
@@ -206,33 +204,6 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
                 p.notice(&format!("{} is ready ({have}/{need}).", who(s, p, from, true)));
             }
         }
-        "VOTESTART" if from_leader => {
-            let rest = body.splitn(2, ' ').nth(1).unwrap_or("");
-            p.vote_options = rest.split('|').map(|o| o.trim().chars().take(40).collect::<String>()).filter(|o| !o.is_empty()).take(5).collect();
-            p.votes.clear();
-            if p.vote_options.len() >= 2 {
-                let list = p.vote_options.iter().enumerate().map(|(i, o)| format!("{} {o}", i + 1)).collect::<Vec<_>>().join(" | ");
-                let n = who(s, p, from, true);
-                p.notice(&format!("{n} started a vote: {list}. Type /p vote <number>."));
-            } else {
-                p.vote_options.clear();
-            }
-        }
-        "VOTE" => {
-            let choice: usize = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
-            if p.vote_options.is_empty() || choice == 0 || choice > p.vote_options.len() {
-                return;
-            }
-            p.votes.insert(from, choice - 1);
-            let (have, need) = (p.members.iter().filter(|m| p.votes.contains_key(m)).count(), p.members.len());
-            if have >= need {
-                finish_vote(p);
-            } else {
-                let summary = vote_summary(p);
-                p.notice(&format!("Votes ({have}/{need}): {summary}"));
-            }
-        }
-        "VOTEEND" if from_leader => finish_vote(p),
         "KICK" if from_leader => {
             let target: u64 = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
             if target == s.me() {
@@ -345,38 +316,6 @@ pub fn rejoin(s: &Steam, p: &mut Party) {
     p.rejoining = true;
     p.notice("Rejoining your party...");
     s.join_lobby(lobby);
-}
-
-fn vote_summary(p: &Party) -> String {
-    let mut counts = vec![0usize; p.vote_options.len()];
-    for choice in p.votes.values() {
-        if let Some(c) = counts.get_mut(*choice) {
-            *c += 1;
-        }
-    }
-    p.vote_options.iter().zip(&counts).enumerate().map(|(i, (o, c))| format!("{} {o} ({c})", i + 1)).collect::<Vec<_>>().join(" | ")
-}
-
-fn finish_vote(p: &mut Party) {
-    if p.vote_options.is_empty() {
-        return;
-    }
-    let mut counts = vec![0usize; p.vote_options.len()];
-    for choice in p.votes.values() {
-        if let Some(c) = counts.get_mut(*choice) {
-            *c += 1;
-        }
-    }
-    let best = counts.iter().copied().max().unwrap_or(0);
-    let winners: Vec<&String> = p.vote_options.iter().zip(&counts).filter(|(_, c)| **c == best && best > 0).map(|(o, _)| o).collect();
-    let result = match winners.len() {
-        0 => "Vote ended with no votes.".to_string(),
-        1 => format!("Vote result: {} ({best} vote{}).", winners[0], if best == 1 { "" } else { "s" }),
-        _ => format!("Vote tied: {}.", winners.iter().map(|w| w.as_str()).collect::<Vec<_>>().join(" / ")),
-    };
-    p.vote_options.clear();
-    p.votes.clear();
-    p.notice(&result);
 }
 
 pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
@@ -532,8 +471,6 @@ pub fn leave(s: &Steam, p: &mut Party) {
     p.members.clear();
     p.ready_check = false;
     p.ready.clear();
-    p.vote_options.clear();
-    p.votes.clear();
     s.clear_rich_presence();
 }
 
@@ -724,37 +661,7 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                 s.set_data(p.lobby, "serverId", arg);
             }
         }
-        "MODS" => {
-            if !is_leader(s, p) {
-                return p.notice("Only the party leader can share a mod list.");
-            }
-            let list: String = arg.chars().take(7900).collect();
-            s.set_data(p.lobby, "mods", &list);
-            let count = list.split(',').filter(|m| !m.trim().is_empty()).count();
-            p.notice(&if count == 0 { "Stopped sharing your mod list.".to_string() } else { format!("Shared your mod list ({count} mods) with the party. Members can type /p mods to compare.") });
-        }
         "REJOIN" => rejoin(s, p),
-        "VOTESTART" => {
-            if !is_leader(s, p) {
-                return p.notice("Only the party leader can start a vote.");
-            }
-            let options: Vec<&str> = arg.split('|').map(str::trim).filter(|o| !o.is_empty()).collect();
-            if options.len() < 2 || options.len() > 5 {
-                return p.notice("Usage: /p vote Option A | Option B (2 to 5 options).");
-            }
-            send_control(s, p, &format!("VOTESTART {}", options.join("|")));
-        }
-        "VOTE" => {
-            if p.vote_options.is_empty() {
-                return p.notice("There's no vote right now.");
-            }
-            send_control(s, p, &format!("VOTE {arg}"));
-        }
-        "VOTEEND" => {
-            if is_leader(s, p) {
-                send_control(s, p, "VOTEEND");
-            }
-        }
         "GROUPSAVE" => {
             load_saved(p);
             let me = s.me();
@@ -852,9 +759,8 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     };
     let invite = p.invite.map(|(_, from)| s.name_of(from)).unwrap_or_default();
     let party_name = if p.lobby != 0 { s.data(p.lobby, "name") } else { String::new() };
-    let link = if p.lobby != 0 { format!("steam://joinlobby/{TITANFALL_APPID}/{}/{}", p.lobby, p.owner) } else { String::new() };
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"link\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"mods\":{},\"vote\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -865,7 +771,6 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&pass),
         json_str(&invite),
         json_str(&party_name),
-        json_str(&link),
         json_str(VERSION),
         p.private,
         json_str(&p.dnd.to_string()),
@@ -875,8 +780,6 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&ids_csv(&p.blocked)),
         json_str(&ids_csv(&p.muted)),
         json_str(&ids_csv(&p.favorites)),
-        json_str(&if p.lobby != 0 { s.data(p.lobby, "serverId") } else { String::new() }),
-        json_str(&if p.lobby != 0 { s.data(p.lobby, "mods") } else { String::new() }),
-        json_str(&if p.vote_options.is_empty() { String::new() } else { vote_summary(p) })
+        json_str(&if p.lobby != 0 { s.data(p.lobby, "serverId") } else { String::new() })
     )
 }

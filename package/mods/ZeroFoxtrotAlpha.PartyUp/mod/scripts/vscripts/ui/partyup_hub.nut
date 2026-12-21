@@ -1,6 +1,6 @@
 untyped
 // PartyUp Party page: replaces the old Networks > Inbox. Everything you'd otherwise type in chat:
-// party actions, ready up, votes, quick chat, names and groups, member options, and settings.
+// party actions, ready up, quick chat, names and groups, member options, and settings.
 
 global function PartyUp_AddHubMenu
 global function PartyUp_OpenHub
@@ -110,7 +110,6 @@ void function PartyUp_HubRender()
 	bool inParty = false
 	bool leader = false
 	bool readyCheck = false
-	bool voting = false
 	if ( st.steam && st.inParty )
 	{
 		inParty = true
@@ -118,8 +117,6 @@ void function PartyUp_HubRender()
 			leader = true
 		if ( "readyCheck" in st && st.readyCheck )
 			readyCheck = true
-		if ( "vote" in st && st.vote != "" )
-			voting = true
 	}
 	bool streamer = GetConVarBool( "party_streamer" )
 
@@ -147,17 +144,11 @@ void function PartyUp_HubRender()
 			PartyUp_HubAdd( labels, "readycheck", readyCheck ? "Ready Check Running..." : "Start Ready Check" )
 		else if ( readyCheck )
 			PartyUp_HubAdd( labels, "ready", "I'm Ready!" )
-		if ( voting )
-			PartyUp_HubAdd( labels, "vote", "Cast Your Vote..." )
-		else if ( leader )
-			PartyUp_HubAdd( labels, "votestart", "Start Vote (box: A | B | C)" )
 		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		if ( leader )
 			PartyUp_HubAdd( labels, "name", "Set Party Name (from box)" )
 		PartyUp_HubAdd( labels, "groupsave", "Save Party as Group (name in box)" )
 		PartyUp_HubAdd( labels, "groupinvite", "Invite Saved Group (name in box)" )
-		PartyUp_HubAdd( labels, "link", "Show Invite Link" )
-		PartyUp_HubAdd( labels, leader ? "modsshare" : "modscheck", leader ? "Share My Mod List" : "Compare Mods with Leader" )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
 	}
 	PartyUp_HubFill( file.actionButtons, labels )
@@ -200,8 +191,6 @@ void function PartyUp_HubRender()
 		info.append( "Leader is on: " + ( server == "" ? "menus / lobby" : server + exact ) )
 		if ( readyCheck )
 			info.append( "Ready check in progress" )
-		if ( voting )
-			info.append( "Vote: " + expect string( st.vote ) )
 	}
 	string update = PartyUp_UpdateNotice()
 	if ( update != "" )
@@ -302,15 +291,6 @@ void function PartyUp_HubActionClicked( var button )
 		case "ready":
 			PartyUp_HubRun( "ready" )
 			break
-		case "vote":
-			PartyUp_HubVoteDialog()
-			break
-		case "votestart":
-			if ( text.find( "|" ) == null )
-				PartyUp_HubNotice( "Type the options in the box first, separated by |   (for example: Attrition | LTS | Frontier Defense)" )
-			else
-				PartyUp_HubRun( "vote " + text )
-			break
 		case "quick":
 			PartyUp_HubQuickDialog()
 			break
@@ -326,15 +306,6 @@ void function PartyUp_HubActionClicked( var button )
 			break
 		case "grouplist":
 			PartyUp_HubRun( "group list" )
-			break
-		case "link":
-			PartyUp_HubRun( "link" )
-			break
-		case "modsshare":
-			PartyUp_HubRun( "mods share" )
-			break
-		case "modscheck":
-			PartyUp_HubRun( "mods" )
 			break
 		case "leave":
 			PU_HubLeave()
@@ -460,31 +431,6 @@ void function PartyUp_HubQuickDialog()
 		int number = numbers[ i ]
 		AddDialogButton( dialogData, labels[ i ], void function() : ( number ) { PartyUp_HubRun( "q " + number ) } )
 	}
-	AddDialogButton( dialogData, "#CANCEL" )
-	OpenDialog( dialogData )
-}
-
-void function PartyUp_HubVoteDialog()
-{
-	table st = PartyUp_HubStatus()
-	if ( !st.steam || !( "vote" in st ) || st.vote == "" )
-		return
-
-	DialogData dialogData
-	dialogData.header = "VOTE"
-	dialogData.message = "Pick one. The result shows once everyone has voted."
-	// st.vote looks like "1 Attrition (0) | 2 LTS (1)"
-	foreach ( option in split( expect string( st.vote ), "|" ) )
-	{
-		string label = strip( option )
-		var space = label.find( " " )
-		if ( space == null )
-			continue
-		string number = label.slice( 0, expect int( space ) )
-		AddDialogButton( dialogData, label, void function() : ( number ) { PartyUp_HubRun( "vote " + number ) } )
-	}
-	if ( st.leader )
-		AddDialogButton( dialogData, "End Vote Now", void function() { PartyUp_HubRun( "vote end" ) } )
 	AddDialogButton( dialogData, "#CANCEL" )
 	OpenDialog( dialogData )
 }

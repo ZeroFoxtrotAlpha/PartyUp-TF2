@@ -43,7 +43,6 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p link` | Invite link (`steam://joinlobby/...`) friends can open while Northstar is running |
 | `/p readycheck` / `/p ready` | Leader starts a ready check / answer it |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
@@ -60,9 +59,7 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
-| `/p vote A \| B \| C` / `/p vote <number>` / `/p vote end` | Leader starts a vote; everyone answers; leader can end it |
 | `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
-| `/p mods share` / `/p mods` | Leader shares their mod list / compare yours with it |
 | `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports |

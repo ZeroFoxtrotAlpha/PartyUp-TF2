@@ -2,13 +2,14 @@
 
 ## 1.4.0 (alpha)
 - **New Party page.** Networks > Inbox is now **Party**: one page for everything you'd otherwise type in chat.
-  - **Party actions:** create, invite, join an invite, rejoin, ready check / I'm ready, start a vote and cast your vote, quick chat, party name, save and invite groups, invite link, share or compare mods, leave.
+  - **Party actions:** create, invite, join an invite, rejoin, ready check / I'm ready, quick chat, party name, save and invite groups, leave.
   - **Settings toggles:** follow leader, follow warning time, Do Not Disturb (off / on / favorites only), private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, and sharing a server password.
   - **Members:** click someone to make them leader, remove them (leader), mute, unmute, add to favorites or block.
-  - A text box at the top holds the party name, vote options, group name or server password, and the latest party notice shows at the bottom.
+  - A text box at the top holds the party name, group name or server password, and the latest party notice shows at the bottom.
 - The **Party** buttons in the main menu and the in-game menu open the Party page too (`party dialog` still opens the old dialog).
 - Fixed: a ready check with only the leader now finishes right away; `/p group` on its own lists your groups.
 - The lobby's NETWORKS heading and the chat box's "NETWORK |" label now say PARTYUP.
+- Removed: votes (`/p vote`), invite links (`/p link`) and mod list sharing (`/p mods`).
 - Fixed: party messages showed twice in the lobby chat.
 - Fixed: auto-rejoin only remembers parties that had other people in them (a solo party ends when you close the game), and a failed join is reported once.
 

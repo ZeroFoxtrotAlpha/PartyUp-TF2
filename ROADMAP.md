@@ -62,8 +62,6 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
 - [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*
 - [x] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them. *(1.3.0 beta; lists the missing mods, doesn't install them)*
-- [x] **Party mod list:** the leader shares a recommended mod list, and members see what to install. *(1.3.0 beta; `/p mods share` and `/p mods`)*
-- [x] **Vote on next server:** members vote between 2 or 3 servers the leader suggests. *(1.3.0 beta; general votes with 2 to 5 options)*
 - [x] **Recent players:** a list of people you played with recently, with a quick invite. *(1.3.0 beta; Steam friends you've partied with, marked in Invite Friends)*
 - [x] **Saved groups:** save a friend group ("Friday squad") and invite them all at once. *(1.3.0 beta)*
 - [x] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers. *(1.2.0 beta)*
@@ -74,7 +72,6 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 - [x] **Private / open parties:** open parties let friends of members join without an invite. *(1.2.0 beta)*
 - [x] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends". *(1.2.0 beta)*
 - [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the radial wheel is still planned)
-- [x] **Invite links:** copy a `steam://` link that joins your party, to paste in Discord. *(1.2.0 beta)*
 - [x] **Discord webhook:** posts "Party is on <server>, come join" to a Discord channel. *(1.2.0 beta)*
 - [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
 - [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*

@@ -512,7 +512,6 @@ void function PartyUp_ShowPartyDialog()
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
 		if ( "readyCheck" in st && st.readyCheck )
 			message += "\nReady check in progress."
-		message += "\n\nInvite link: " + ( "link" in st ? st.link : "" )
 		message += "\nChat with /p <message>. Type /p help for every command."
 		string update = PartyUp_UpdateNotice()
 		if ( update != "" )

@@ -95,11 +95,11 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready check / I'm ready, votes, quick chat, party name, saved groups, invite link, mod list, leave
+- **Party:** create, invite, ready check / I'm ready, quick chat, party name, saved groups, leave
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
 
-The text box at the top is for the party name, vote options (`A | B | C`), a group name or a server password.
+The text box at the top is for the party name, a group name or a server password.
 
 ### Inviting friends
 
@@ -127,7 +127,6 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p link` | Invite link (`steam://joinlobby/...`) friends can open while Northstar is running |
 | `/p readycheck` / `/p ready` | Leader starts a ready check / answer it |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
@@ -144,9 +143,7 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
-| `/p vote A \| B \| C` / `/p vote <number>` / `/p vote end` | Leader starts a vote; everyone answers; leader can end it |
 | `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
-| `/p mods share` / `/p mods` | Leader shares their mod list / compare yours with it |
 | `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports |
@@ -199,7 +196,7 @@ Coming next:
 - **Better private matches** through Steam lobbies.
 - **Team sync** with party-aware servers.
 
-Plus quick wins like a party HUD, ready check, join notifications and invite links. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+Plus quick wins like a party HUD, ready check and join notifications. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
 ## How it works
 
