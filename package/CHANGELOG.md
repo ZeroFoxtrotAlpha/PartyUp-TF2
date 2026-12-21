@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.5.0
+## 1.6.0
 **Private matches over native Steam P2P.** The party leader presses **Private Match** in the lobby (or **Host Private Match** on the Party page, or `/p host`) and the whole party is pulled in over Steam's network: no port forwarding, no router settings, no passwords, and nobody sees anyone's IP. Only party members get through.
 
 - **Your loadouts come with you** into relay matches, with progression on, and after every map change.
@@ -9,7 +9,7 @@
 - **Easier Party page and Invite Friends:** dark panels, everything works by clicking, People list, Set Party Name next to the name box.
 - **Removed:** direct-connect hosting and UPnP, server password sharing, saved groups, group votes, the ready check (replaced by ready up) and the Discord webhook.
 
-The Labs builds below have the details.
+This is the 1.5 Labs work (1.5.0-labs.1 to labs.3, below), released as 1.6.0.
 
 ## 1.5.0-labs.3 (Labs playtest: private matches)
 - **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. Your progression setting is kept as it is. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
