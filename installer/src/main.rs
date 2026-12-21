@@ -16,6 +16,10 @@
 //! Installing closes Titanfall 2 first if you say so, and keeps a backup of the old version that
 //! is put back automatically if the install fails.
 //!
+//! Double-clicking installs right away when PartyUp is missing or older than the version built in
+//! (Titanfall 2 is closed first if you say so), then offers Launch Northstar or the manager.
+//! /manager opens the manager without installing.
+//!
 //! For scripts: PartyUp-Setup.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]
 //! /update installs the newest GitHub release (/beta or /alpha includes pre-releases). /quiet shows no windows;
 //! the exit code is 0 on success.
@@ -92,6 +96,38 @@ fn main() {
             }
         }
         std::process::exit(if result.is_ok() { 0 } else { 1 });
+    }
+
+    // ---- double-click: just install
+    // If PartyUp is missing or older than the version in this exe, install it straight away and
+    // only then offer the manager. Already up to date (or newer): open the manager.
+    let installed_now = game.as_deref().and_then(installed_version);
+    let needs_install = match &installed_now {
+        None => true,
+        Some(v) => version_cmp(v, &bundled).is_lt() || (version_cmp(v, &bundled).is_eq() && saved_label().as_deref() != Some(SETUP_LABEL)),
+    };
+    if needs_install && !has("/manager") {
+        if let Some(dir) = ensure_folder(&mut game) {
+            if run_step(&mut game, dir.clone(), |d| install_zip(d, PACKAGE_ZIP).map(|m| (m, SETUP_LABEL.to_string())), false) {
+                let mut buttons = Vec::new();
+                if dir.join("NorthstarLauncher.exe").is_file() {
+                    buttons.push((1, "Launch Northstar\nStart Titanfall 2 with PartyUp now.".to_string()));
+                }
+                buttons.push((2, "Open the PartyUp Manager\nCheck your network, updates, tools and uninstall.".to_string()));
+                let text = format!(
+                    "Installed in:\n{}\n\nIn the lobby, open PartyUp > Party. Run this file again any time to update, check your network or uninstall.",
+                    dir.display()
+                );
+                match ui::choose(&format!("PartyUp {SETUP_LABEL} is installed"), &text, &buttons) {
+                    Some(1) => {
+                        launch_northstar(&dir);
+                        return;
+                    }
+                    Some(2) => {}
+                    _ => return,
+                }
+            }
+        }
     }
 
     // ---- the manager window
@@ -330,18 +366,25 @@ fn ensure_folder(game: &mut Option<PathBuf>) -> Option<PathBuf> {
 
 /// Runs an install/uninstall step, closing the game first and offering Try Again or another
 /// folder if it fails. The step returns the message to show and the version label to remember.
-fn run_with_retry(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&Path) -> Result<(String, String), String> + Sync) {
+fn run_with_retry(game: &mut Option<PathBuf>, dir: PathBuf, step: impl Fn(&Path) -> Result<(String, String), String> + Sync) {
+    run_step(game, dir, step, true);
+}
+
+/// Like run_with_retry; `announce` false skips the "Done" message. True if it worked.
+fn run_step(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&Path) -> Result<(String, String), String> + Sync, announce: bool) -> bool {
     loop {
         if !close_game_if_running() {
-            return;
+            return false;
         }
         match ui::busy("Working...", "Installing PartyUp files.", || step(&dir)) {
             Ok((done, label)) => {
                 save_game_dir(&dir);
                 save_label(&label);
                 *game = Some(dir);
-                ui::message(ui::Icon::Info, "Done", &done);
-                return;
+                if announce {
+                    ui::message(ui::Icon::Info, "Done", &done);
+                }
+                return true;
             }
             Err(e) => {
                 let text = format!(
@@ -356,9 +399,9 @@ fn run_with_retry(game: &mut Option<PathBuf>, mut dir: PathBuf, step: impl Fn(&P
                     Some(1) => continue,
                     Some(2) => match pick_game_folder(Some(&dir)) {
                         Some(p) => dir = p,
-                        None => return,
+                        None => return false,
                     },
-                    _ => return,
+                    _ => return false,
                 }
             }
         }
