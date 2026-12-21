@@ -256,6 +256,9 @@ void function PartyUp_ResolveServerId( string serverName )
 			return
 		}
 		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
+		// The leader's random match password, so the server lets us straight in.
+		if ( password != "" )
+			ClientCommand( "password \"" + password + "\"" )
 		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
 		float until = Time() + 30.0
 		while ( Time() < until )
