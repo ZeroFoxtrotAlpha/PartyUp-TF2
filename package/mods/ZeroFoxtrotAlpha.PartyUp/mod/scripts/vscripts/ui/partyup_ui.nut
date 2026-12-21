@@ -24,8 +24,9 @@ struct
 
 void function PartyUp_UIInit()
 {
-	AddMenuFooterOption( GetMenu( "MainMenu" ), BUTTON_BACK, PrependControllerPrompts( BUTTON_BACK, "Party" ), "Party", PartyUp_OpenPartyDialog )
-	AddMenuFooterOption( GetMenu( "InGameMPMenu" ), BUTTON_X, PrependControllerPrompts( BUTTON_X, "Party" ), "Party", PartyUp_OpenPartyDialog )
+	// Prompt strings written out by hand: Northstar's PrependControllerPrompts only supports X and Y.
+	AddMenuFooterOption( GetMenu( "MainMenu" ), BUTTON_BACK, "%[BACK|]% Party", "Party", PartyUp_OpenPartyDialog )
+	AddMenuFooterOption( GetMenu( "InGameMPMenu" ), BUTTON_X, "%[X_BUTTON|]% Party", "Party", PartyUp_OpenPartyDialog )
 	thread PartyUp_Think()
 }
 
