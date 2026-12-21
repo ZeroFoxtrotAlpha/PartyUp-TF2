@@ -150,6 +150,13 @@
 			"ClientCallback": {
 				"After": "PartyUp_ClientInit"
 			}
+		},
+		{
+			"Path": "server/sv_partyup_loadouts.nut",
+			"RunOn": "SERVER && MP",
+			"ServerCallback": {
+				"After": "PartyUp_ServerInit"
+			}
 		}
 	],
 	"PluginDependencies": [

@@ -7,6 +7,11 @@ untyped
 // them to the host's server with the game's own loadout command (SetPersistentLoadoutValue,
 // the same one the loadout menus use). It runs again after every map change, because the host
 // doesn't keep relay members' data between maps.
+//
+// It sends through the host's PartyUp first (PartyUp_Loadout, server/sv_partyup_loadouts.nut),
+// which skips only the "is it unlocked" check, so gear above the placeholder data's level 1
+// works with progression on. Anything that didn't stick is retried with the game's own
+// SetPersistentLoadoutValue (for a host on an older PartyUp), and the rest is reported.
 
 global function PartyUp_LoadoutsThink
 global function PartyUp_LoadoutsRelayJoined
@@ -191,47 +196,55 @@ void function PartyUp_LoadoutsApply( string level )
 
 	// Progression stays as the player set it (Northstar sends that preference on connect).
 
-	// Send every property of each loadout that differs (all of it, in order, so parent changes
-	// can't reset children we skipped).
+	// 1. Through the host's PartyUp (labs.3+): sets our fields without the "is it unlocked"
+	//    check, so gear above the placeholder data's level 1 works with progression on.
 	entity player = GetUIPlayer()
 	array<string> commands = []
 	PartyUp_LoadoutsDiff( player, "pilot", NUM_PERSISTENT_PILOT_LOADOUTS, PartyUp_PilotProps(), commands )
 	PartyUp_LoadoutsDiff( player, "titan", NUM_PERSISTENT_TITAN_LOADOUTS, PartyUp_TitanProps(), commands )
-
-	int sent = 0
-	foreach ( command in commands )
+	if ( commands.len() == 0 )
 	{
-		if ( !IsConnected() || string( uiGlobal.loadedLevel ) != level )
-			return
-		ClientCommand( command )
-		sent++
-		if ( sent % SEND_PER_BATCH == 0 )
-			wait SEND_GAP
+		table<string, string> same = {}
+		PartyUp_LoadoutsDone( level, same )
+		return
 	}
+	if ( !PartyUp_LoadoutsSend( "PartyUp_Loadout ", commands, level ) )
+		return
+
+	// 2. Anything still different (the host runs an older PartyUp, or a value it refused):
+	//    try the game's own loadout command, then report what didn't stick.
+	wait 2.0
+	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+		return
+	table<string, string> mid = {}
+	PartyUp_LoadoutsRead( GetUIPlayer(), mid )
+	array<string> retry = []
+	foreach ( key in commands )
+	{
+		if ( key in mid && mid[ key ] != file.snapshot[ key ] )
+			retry.append( key )
+	}
+	if ( retry.len() > 0 && !PartyUp_LoadoutsSend( "SetPersistentLoadoutValue ", retry, level ) )
+		return
+
 	if ( file.pilotSpawn >= 0 )
 		ClientCommand( "RequestPilotLoadout " + file.pilotSpawn )
 	if ( file.titanSpawn >= 0 )
 		ClientCommand( "RequestTitanLoadout " + file.titanSpawn )
 
-	// Check what the server actually took: it refuses items that are locked (progression on)
-	// or that don't exist on the host (another mod's weapon or skin).
-	wait 2.0
+	wait ( retry.len() > 0 ? 2.0 : 0.5 )
 	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
 		return
 	array<string> refused = []
 	table<string, string> after = {}
 	PartyUp_LoadoutsRead( GetUIPlayer(), after )
-	foreach ( key, want in file.snapshot )
+	foreach ( key in commands )
 	{
-		if ( key in after && after[ key ] != want && !PartyUp_IsCosmeticKey( key ) )
+		if ( key in after && after[ key ] != file.snapshot[ key ] && !PartyUp_IsCosmeticKey( key ) )
 			refused.append( key )
 	}
-	file.afterApply = after
-	file.watchAt = Time()
-	file.appliedLevel = level
+	PartyUp_LoadoutsDone( level, after )
 
-	if ( commands.len() == 0 )
-		return
 	if ( refused.len() == 0 )
 	{
 		PU_LoadoutNotice( "Your loadouts are back for this match (sent through the Steam relay)." )
@@ -245,10 +258,36 @@ void function PartyUp_LoadoutsApply( string level )
 		shown.append( PartyUp_DescribeKey( key, file.snapshot[ key ] ) )
 	}
 	string more = refused.len() > shown.len() ? " and " + ( refused.len() - shown.len() ) + " more" : ""
-	string why = GetConVarBool( "ns_progression_enabled" )
-		? "Progression is on, and the host's server sees you at level 1. Turn progression off in Northstar's settings to use all your gear in relay matches."
+	string why = retry.len() == refused.len() && GetConVarBool( "ns_progression_enabled" )
+		? "The host may be on an older PartyUp: with progression on, its server sees you at level 1. Ask them to update, or turn progression off."
 		: "The host's server doesn't have them (another mod's items?)."
 	PU_LoadoutNotice( "Loadouts are back, but " + refused.len() + " item(s) couldn't be used here: " + PartyUp_JoinList( shown ) + more + ". " + why )
+}
+
+// Sends "<prefix><key> <value>" for each key, a few per frame. False if the match went away.
+bool function PartyUp_LoadoutsSend( string prefix, array<string> keys, string level )
+{
+	int sent = 0
+	foreach ( key in keys )
+	{
+		if ( !IsConnected() || string( uiGlobal.loadedLevel ) != level )
+			return false
+		ClientCommand( prefix + key + " " + file.snapshot[ key ] )
+		sent++
+		if ( sent % SEND_PER_BATCH == 0 )
+			wait SEND_GAP
+	}
+	return true
+}
+
+// Loadouts are in for this map: remember what the host has, to spot in-match edits.
+void function PartyUp_LoadoutsDone( string level, table<string, string> after )
+{
+	if ( after.len() == 0 && PartyUp_PersistenceReady() )
+		PartyUp_LoadoutsRead( GetUIPlayer(), after )
+	file.afterApply = after
+	file.watchAt = Time()
+	file.appliedLevel = level
 }
 
 // Fields the server may change on its own when it fixes skin/camo pairs: not worth reporting.
@@ -322,6 +361,7 @@ void function PartyUp_LoadoutsRead( entity player, table<string, string> into )
 	}
 }
 
+// Keys ("pilot 2 primary") of every property of each loadout that differs from our snapshot.
 void function PartyUp_LoadoutsDiff( entity player, string kind, int count, array<string> props, array<string> commands )
 {
 	for ( int i = 0; i < count; i++ )
@@ -353,7 +393,7 @@ void function PartyUp_LoadoutsDiff( entity player, string kind, int count, array
 		{
 			string key = kind + " " + i + " " + prop
 			if ( key in file.snapshot )
-				commands.append( "SetPersistentLoadoutValue " + key + " " + file.snapshot[ key ] )
+				commands.append( key )
 		}
 	}
 }
