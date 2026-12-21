@@ -120,6 +120,32 @@ pub struct Steam {
     set_rp: unsafe extern "C" fn(P, *const c_char, *const c_char) -> bool,
     clear_rp: unsafe extern "C" fn(P),
     my_id: unsafe extern "C" fn(P) -> u64,
+    friend_count: unsafe extern "C" fn(P, c_int) -> c_int,
+    friend_by_index: unsafe extern "C" fn(P, c_int, c_int) -> u64,
+    persona_state: unsafe extern "C" fn(P, u64) -> c_int,
+    game_played: unsafe extern "C" fn(P, u64, *mut FriendGameInfo) -> bool,
+    invite_user: unsafe extern "C" fn(P, u64, u64) -> bool,
+}
+
+/// FriendGameInfo_t
+#[repr(C)]
+pub struct FriendGameInfo {
+    pub game_id: u64,
+    pub ip: u32,
+    pub game_port: u16,
+    pub query_port: u16,
+    pub lobby: u64,
+}
+
+const FRIEND_FLAG_IMMEDIATE: c_int = 0x04;
+
+pub struct Friend {
+    pub id: u64,
+    pub name: String,
+    /// EPersonaState: 0 offline, 1 online, 2 busy, 3 away, 4 snooze, 5 trade, 6 looking to play
+    pub state: i32,
+    /// Steam game id they're playing, 0 if none
+    pub game: u64,
 }
 
 // Steam is only touched from the engine thread; the Mutex around it just satisfies Rust.
@@ -177,10 +203,8 @@ impl Steam {
     pub fn init() -> Result<Steam, String> {
         std::env::set_var("SteamAppId", TITANFALL2_APPID);
         std::env::set_var("SteamGameId", TITANFALL2_APPID);
-        // Keep the Steam overlay out of the game: when it hooks the game's window it can
-        // swallow mouse/keyboard input and freeze the menus. Invites go through the
-        // Steam friends list instead.
-        std::env::set_var("SteamNoOverlayUIDrawing", "1");
+        // Steam runs in the PartyUpSteam helper, never in the game, so the overlay may
+        // draw: with no overlay to hook, Steam shows the invite dialog in its own window.
         let lib = load_library()?;
 
         unsafe {
@@ -240,6 +264,11 @@ impl Steam {
                 set_rp: sym!(lib, b"SteamAPI_ISteamFriends_SetRichPresence\0"),
                 clear_rp: sym!(lib, b"SteamAPI_ISteamFriends_ClearRichPresence\0"),
                 my_id: sym!(lib, b"SteamAPI_ISteamUser_GetSteamID\0"),
+                friend_count: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendCount\0"),
+                friend_by_index: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendByIndex\0"),
+                persona_state: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendPersonaState\0"),
+                game_played: sym!(lib, b"SteamAPI_ISteamFriends_GetFriendGamePlayed\0"),
+                invite_user: sym!(lib, b"SteamAPI_ISteamMatchmaking_InviteUserToLobby\0"),
                 _lib: lib,
             })
         }
@@ -322,6 +351,22 @@ impl Steam {
         }
         Some((user, String::from_utf8_lossy(&buf).into_owned()))
     }
+    pub fn friends(&self) -> Vec<Friend> {
+        unsafe {
+            let n = (self.friend_count)(self.fr, FRIEND_FLAG_IMMEDIATE);
+            (0..n.max(0))
+                .map(|i| {
+                    let id = (self.friend_by_index)(self.fr, i, FRIEND_FLAG_IMMEDIATE);
+                    let mut info = FriendGameInfo { game_id: 0, ip: 0, game_port: 0, query_port: 0, lobby: 0 };
+                    let game = if (self.game_played)(self.fr, id, &mut info) { info.game_id } else { 0 };
+                    Friend { id, name: self.name_of(id), state: (self.persona_state)(self.fr, id), game }
+                })
+                .collect()
+        }
+    }
+    pub fn invite_user(&self, lobby: u64, user: u64) -> bool {
+        unsafe { (self.invite_user)(self.mm, lobby, user) }
+    }
     pub fn invite_overlay(&self, lobby: u64) {
         unsafe { (self.invite_dialog)(self.fr, lobby) }
     }
@@ -349,6 +394,7 @@ const _: () = {
     assert!(std::mem::size_of::<LobbyCreated>() == 16);
     assert!(std::mem::size_of::<LobbyEnter>() == 24);
     assert!(std::mem::size_of::<LobbyInvite>() == 24);
+    assert!(std::mem::size_of::<FriendGameInfo>() == 24);
     assert!(std::mem::size_of::<LobbyDataUpdate>() == 24);
     assert!(std::mem::size_of::<LobbyChatUpdate>() == 32);
     assert!(std::mem::size_of::<LobbyChatMsg>() == 24);

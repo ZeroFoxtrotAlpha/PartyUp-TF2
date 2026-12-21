@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+- New **Invite Friends** screen: your Steam friends list in the game, with a search box. Click a friend to send a Steam invite; a party is created for you if needed.
+- The lobby's NETWORK chat box is now party chat, and its header shows the party and who's in it.
+- Party messages show in the lobby chat box as well as in match chat.
+- The Party screen has **Create Party** and **Invite Friends** buttons.
+- Fixed "Connecting to Steam..." being reported as an error at startup.
+
 ## 1.0.3
 - Fixed the menus not taking clicks after Steam connected. Steam now runs in a small helper program (`bin/PartyUpSteam.exe`) that the plugin starts and talks to, so Steam never hooks the game itself.
 - The party leader no longer publishes their own lobby as a server to follow; members only follow once the leader joins a real server.

@@ -20,6 +20,7 @@ struct
 	string failedServer = ""
 	float retryAfter = 0.0
 	bool steamErrorShown = false
+	string chatLabel = ""
 } file
 
 void function PartyUp_UIInit()
@@ -63,6 +64,7 @@ void function PartyUp_Think()
 		}
 
 		table st = PartyUp_GetStatus()
+		PartyUp_UpdateChatLabel( st )
 		if ( !st.steam )
 		{
 			// "Connecting to Steam..." is normal for the first moments; only report real errors, once.
@@ -103,6 +105,44 @@ void function PartyUp_Think()
 
 		thread PartyUp_FollowTo( target, expect string( st.pass ) )
 	}
+}
+
+// The lobby's NETWORK chat box carries party chat; label it so.
+void function PartyUp_UpdateChatLabel( table st )
+{
+	if ( !IsConnected() || !IsLobby() )
+	{
+		file.chatLabel = ""
+		return
+	}
+
+	// Shows after the "NETWORK |" header, where the Titanfall Network name used to be,
+	// e.g. "#Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
+	// is filled by the game itself, so the party members are listed here instead.
+	string label = "#Party"
+	if ( st.steam && st.inParty )
+	{
+		array members = expect array( st.members )
+		string leaderName = "leaderName" in st ? expect string( st.leaderName ) : ""
+		label += " (" + members.len() + "/" + MAX_PARTY + ")"
+		array<string> names
+		foreach ( m in members )
+		{
+			string name = expect string( m )
+			names.append( name == leaderName ? name + " [Lead]" : name )
+		}
+		if ( names.len() > 0 )
+			label += " " + PartyUp_JoinWith( names, ", " )
+	}
+	else
+	{
+		label += " - not in a party. Pick Party under Networks to start one."
+	}
+
+	if ( label == file.chatLabel )
+		return
+	file.chatLabel = label
+	UICodeCallback_SetChatroomMode( label )
 }
 
 // ---------------------------------------------------------------- follow the leader
@@ -191,7 +231,10 @@ void function PartyUp_FollowFailed( string serverName, string reason )
 // Menu/footer handlers must be exactly void functionref( var ): no default arguments.
 void function PartyUp_OpenInvite( var button )
 {
-	if ( !PU_InviteFriends() )
+	table st = PartyUp_GetStatus()
+	if ( st.steam )
+		PartyUp_OpenInviteMenu()
+	else
 		PartyUp_ShowPartyDialog()
 }
 
@@ -241,7 +284,8 @@ void function PartyUp_ShowPartyDialog()
 			AddDialogButton( dialogData, "Join " + st.invite + "'s Party", PartyUp_DialogAccept )
 		}
 		dialogData.message = message
-		AddDialogButton( dialogData, "Create Party + Invite", PartyUp_DialogInvite )
+		AddDialogButton( dialogData, "Create Party", PartyUp_DialogCreate )
+		AddDialogButton( dialogData, "Invite Friends", PartyUp_DialogInvite )
 		AddDialogButton( dialogData, "#CLOSE" )
 	}
 
@@ -250,7 +294,21 @@ void function PartyUp_ShowPartyDialog()
 
 void function PartyUp_DialogInvite()
 {
-	PU_InviteFriends()
+	// Let the dialog finish closing before the invite menu opens over it.
+	thread PartyUp_OpenInviteMenuAfterDialog()
+}
+
+void function PartyUp_OpenInviteMenuAfterDialog()
+{
+	WaitFrame()
+	WaitFrame()
+	PartyUp_OpenInviteMenu()
+}
+
+void function PartyUp_DialogCreate()
+{
+	if ( !PU_Create() )
+		PU_LocalNotice( "Couldn't create a party: already in one, or Steam isn't connected." )
 }
 
 void function PartyUp_DialogAccept()
@@ -288,7 +346,7 @@ void function PartyUp_ConCommand( array<string> args = [] )
 				printt( "[PartyUp] Already in a party, or Steam isn't available." )
 			break
 		case "invite":
-			PU_InviteFriends()
+			PartyUp_OpenInviteMenu()
 			break
 		case "accept":
 			if ( !PU_AcceptInvite() )
@@ -341,9 +399,14 @@ void function PartyUp_PrintStatus()
 
 string function PartyUp_Join( array<string> parts )
 {
+	return PartyUp_JoinWith( parts, " " )
+}
+
+string function PartyUp_JoinWith( array<string> parts, string sep )
+{
 	string out = ""
 	foreach ( int i, string p in parts )
-		out += ( i > 0 ? " " : "" ) + p
+		out += ( i > 0 ? sep : "" ) + p
 	return out
 }
 

@@ -76,7 +76,7 @@ dependencies = [
 
 [[package]]
 name = "partyup"
-version = "1.0.3"
+version = "1.1.0"
 dependencies = [
  "libloading",
  "log",

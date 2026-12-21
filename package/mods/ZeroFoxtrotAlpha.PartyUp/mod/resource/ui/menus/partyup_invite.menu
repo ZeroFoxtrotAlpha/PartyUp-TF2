@@ -1,0 +1,286 @@
+resource/ui/menus/partyup_invite.menu
+{
+	menu
+	{
+		ControlName Frame
+		xpos 0
+		ypos 0
+		zpos 3
+		wide f0
+		tall f0
+		autoResize 0
+		visible 1
+		enabled 1
+		pinCorner 0
+		PaintBackgroundType 0
+		infocus_bgcolor_override "0 0 0 0"
+		outoffocus_bgcolor_override "0 0 0 0"
+
+		Vignette
+		{
+			ControlName ImagePanel
+			InheritProperties MenuVignette
+		}
+
+		Title
+		{
+			ControlName Label
+			InheritProperties MenuTitle
+			labelText "INVITE FRIENDS"
+		}
+
+		ImgTopBar
+		{
+			ControlName ImagePanel
+			InheritProperties MenuTopBar
+		}
+
+		ButtonRowAnchor
+		{
+			ControlName Label
+			labelText ""
+
+			xpos 120
+			ypos 160
+		}
+
+		BtnSearchLabel
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText "Search friends:"
+			textAlignment west
+			wide 260
+			zpos 0
+
+			pin_to_sibling ButtonRowAnchor
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_LEFT
+			navDown BtnFriend0
+		}
+
+		// zpos 100 works around input weirdness, as in Northstar's server browser search box.
+		SearchBox
+		{
+			ControlName TextEntry
+			zpos 100
+			xpos 10
+			ypos -5
+			wide 600
+			tall 30
+			textHidden 0
+			editable 1
+			font Default_21
+			allowRightClickMenu 0
+			allowSpecialCharacters 0
+			unicode 1
+
+			pin_to_sibling BtnSearchLabel
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+			navDown BtnFriend0
+		}
+
+		BtnFriend0
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 0
+			wide 1100
+			ypos 20
+
+			pin_to_sibling SearchBox
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp SearchBox
+			navDown BtnFriend1
+		}
+		BtnFriend1
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 1
+			wide 1100
+
+			pin_to_sibling BtnFriend0
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend0
+			navDown BtnFriend2
+		}
+		BtnFriend2
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 2
+			wide 1100
+
+			pin_to_sibling BtnFriend1
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend1
+			navDown BtnFriend3
+		}
+		BtnFriend3
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 3
+			wide 1100
+
+			pin_to_sibling BtnFriend2
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend2
+			navDown BtnFriend4
+		}
+		BtnFriend4
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 4
+			wide 1100
+
+			pin_to_sibling BtnFriend3
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend3
+			navDown BtnFriend5
+		}
+		BtnFriend5
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 5
+			wide 1100
+
+			pin_to_sibling BtnFriend4
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend4
+			navDown BtnFriend6
+		}
+		BtnFriend6
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 6
+			wide 1100
+
+			pin_to_sibling BtnFriend5
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend5
+			navDown BtnFriend7
+		}
+		BtnFriend7
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 7
+			wide 1100
+
+			pin_to_sibling BtnFriend6
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend6
+			navDown BtnFriend8
+		}
+		BtnFriend8
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 8
+			wide 1100
+
+			pin_to_sibling BtnFriend7
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend7
+			navDown BtnFriend9
+		}
+		BtnFriend9
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			classname PartyUpFriendButton
+			scriptID 9
+			wide 1100
+
+			pin_to_sibling BtnFriend8
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend8
+			navDown BtnNextPage
+		}
+
+		BtnPrevPage
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText "< Previous"
+			wide 250
+			ypos 20
+
+			pin_to_sibling BtnFriend9
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+			navUp BtnFriend9
+			navRight BtnNextPage
+		}
+
+		BtnNextPage
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText "Next >"
+			wide 250
+
+			pin_to_sibling BtnPrevPage
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+			navUp BtnFriend9
+			navLeft BtnPrevPage
+		}
+
+		BtnPageLabel
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText ""
+			wide 600
+
+			pin_to_sibling BtnNextPage
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+		}
+
+		BtnStatus
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText ""
+			wide 1100
+			ypos 10
+
+			pin_to_sibling BtnPrevPage
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner BOTTOM_LEFT
+		}
+
+		FooterButtons
+		{
+			ControlName CNestedPanel
+			InheritProperties FooterButtons
+		}
+	}
+}

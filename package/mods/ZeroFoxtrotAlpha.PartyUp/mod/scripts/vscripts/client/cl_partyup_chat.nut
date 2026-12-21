@@ -1,6 +1,7 @@
 untyped
 // PartyUp in-game chat: "/p ..." messages go to the Steam party instead of the server,
-// and party chat + notices are shown in the game chat box.
+// and party chat + notices are shown in the game chat box. In the lobby, the NETWORK
+// chat box at the bottom is party chat.
 
 global function PartyUp_ClientInit
 
@@ -20,6 +21,15 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 		rest = strip( text.slice( 3 ) )
 	else if ( text.find( "/party " ) == 0 )
 		rest = strip( text.slice( 7 ) )
+	else if ( !message.isIngame && text != "" )
+	{
+		// The lobby's NETWORK chat box went to the old Titanfall Network, which is gone.
+		// Everything typed there is party chat now.
+		message.sendMessage = false
+		if ( !PU_Say( text ) )
+			PU_LocalNotice( "You're not in a party yet. Pick Party under Networks to start one, then chat here." )
+		return message
+	}
 	else
 		return message
 
@@ -33,7 +43,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 			PU_LocalNotice( "/p <message> party chat | /p invite | /p accept | /p leave | /p stay | /p follow" )
 			break
 		case "invite":
-			PU_InviteFriends()
+			PU_LocalNotice( "To invite friends: open the menu (Esc), pick Party, then Invite Friends." )
 			break
 		case "accept":
 			if ( !PU_AcceptInvite() )
@@ -73,10 +83,15 @@ void function PartyUp_ChatThink()
 			if ( !( "msg" in chat ) )
 				continue
 
+			string text
 			if ( chat.system )
-				NSChatWriteLine( 1, "\x1b[95m[Party] " + chat.msg )
+				text = "\x1b[95m[Party] " + chat.msg
 			else
-				NSChatWriteLine( 1, "\x1b[111m[Party] " + chat.name + ": \x1b[0m" + chat.msg )
+				text = "\x1b[111m[Party] " + chat.name + ": \x1b[0m" + chat.msg
+
+			// 0 = the lobby's NETWORK chat box, 1 = the in-match chat box
+			NSChatWriteLine( 0, text )
+			NSChatWriteLine( 1, text )
 		}
 	}
 }

@@ -13,6 +13,7 @@ pub struct Party {
     owner: u64,
     members: Vec<u64>,
     open_invite_after_create: bool,
+    pending_invites: Vec<u64>,
     creating: bool,
     invite: Option<(u64, u64)>, // (lobby, from)
     pub chat: VecDeque<String>,     // for the CLIENT vm (shown in game chat)
@@ -103,13 +104,16 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
             s.set_rich_presence("status", "In a PartyUp party");
             if p.owner == s.me() {
-                p.notice("Party created. Invite friends from your Steam friends list: right-click a friend, Invite to Game.");
+                p.notice("Party created. Use Invite Friends to add people.");
             } else {
                 p.notice(&format!("Joined {}'s party.", s.name_of(p.owner)));
             }
             if p.open_invite_after_create {
                 p.open_invite_after_create = false;
                 s.invite_overlay(e.lobby);
+            }
+            for user in std::mem::take(&mut p.pending_invites) {
+                send_invite(s, p, e.lobby, user);
             }
         }
         CB_LOBBY_CHAT_UPDATE => {
@@ -208,6 +212,51 @@ pub fn invite(s: &Steam, p: &mut Party) {
         p.open_invite_after_create = true;
         create(s, p);
     }
+}
+
+/// Invites one Steam friend, starting a party first if needed.
+pub fn invite_user(s: &Steam, p: &mut Party, user: u64) {
+    if user == 0 {
+        return;
+    }
+    if p.lobby != 0 {
+        send_invite(s, p, p.lobby, user);
+    } else {
+        if !p.pending_invites.contains(&user) {
+            p.pending_invites.push(user);
+        }
+        create(s, p);
+    }
+}
+
+fn send_invite(s: &Steam, p: &mut Party, lobby: u64, user: u64) {
+    let name = s.name_of(user);
+    if s.invite_user(lobby, user) {
+        p.notice(&format!("Invite sent to {name}."));
+    } else {
+        p.notice(&format!("Couldn't invite {name}."));
+    }
+}
+
+/// Steam friends as JSON for the in-game invite list.
+pub fn friends_json(s: &Steam, p: &Party) -> String {
+    let members = if p.lobby != 0 { s.members(p.lobby) } else { Vec::new() };
+    let list: Vec<String> = s
+        .friends()
+        .into_iter()
+        .map(|f| {
+            format!(
+                "{{\"id\":\"{}\",\"name\":{},\"state\":{},\"tf2\":{},\"game\":{},\"inParty\":{}}}",
+                f.id,
+                json_str(&f.name),
+                f.state,
+                f.game == 1237970,
+                f.game != 0,
+                members.contains(&f.id)
+            )
+        })
+        .collect();
+    format!("{{\"friends\":[{}]}}", list.join(","))
 }
 
 pub fn leave_cmd(s: &Steam, p: &mut Party) {

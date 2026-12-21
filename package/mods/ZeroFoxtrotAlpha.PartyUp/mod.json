@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
-	"Description": "Steam parties for Northstar: invite friends through Steam, follow the party leader to their server, and use party chat with /p.",
-	"Version": "1.0.3",
+	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
+	"Version": "1.1.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -26,6 +26,13 @@
 		}
 	],
 	"Scripts": [
+		{
+			"Path": "ui/partyup_invite.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddInviteMenu"
+			}
+		},
 		{
 			"Path": "ui/partyup_ui.nut",
 			"RunOn": "UI",

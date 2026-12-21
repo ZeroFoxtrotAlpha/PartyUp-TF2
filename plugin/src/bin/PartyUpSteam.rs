@@ -5,8 +5,10 @@
 //!
 //! Game -> helper (one command per line, fields separated by tabs):
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
+//!   FRIENDS | INVITEUSER\t<steamid>
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
+//!   FRIENDS\t<json>
 //! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
 #![windows_subsystem = "windows"]
 
@@ -89,6 +91,13 @@ fn main() {
                             party::set_server(&steam, &mut p, server, password);
                         }
                         "SAY" => party::say(&steam, &mut p, fields.next().unwrap_or("")),
+                        "FRIENDS" => {
+                            out.send("FRIENDS", &party::friends_json(&steam, &p));
+                        }
+                        "INVITEUSER" => {
+                            let user = fields.next().unwrap_or("").trim().parse::<u64>().unwrap_or(0);
+                            party::invite_user(&steam, &mut p, user);
+                        }
                         _ => {}
                     }
                 }

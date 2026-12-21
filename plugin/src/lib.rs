@@ -25,6 +25,7 @@ struct Bridge {
     error: String,
     chat: VecDeque<String>,
     notices: VecDeque<String>,
+    friends: String,
 }
 
 static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
@@ -36,6 +37,7 @@ static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     error: String::new(),
     chat: VecDeque::new(),
     notices: VecDeque::new(),
+    friends: String::new(),
 });
 
 fn json_str(s: &str) -> String {
@@ -147,6 +149,7 @@ fn read_helper(stdout: std::process::ChildStdout) {
                 push(&mut b.notices, body.to_string());
             }
             "CHAT" => push(&mut b.chat, body.to_string()),
+            "FRIENDS" => b.friends = body.to_string(),
             _ => {}
         }
     }
@@ -194,6 +197,9 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_create);
         register_sq_functions(partyup_invite);
         register_sq_functions(partyup_leave);
+        register_sq_functions(partyup_request_friends);
+        register_sq_functions(partyup_get_friends);
+        register_sq_functions(partyup_invite_user);
         register_sq_functions(partyup_accept);
         register_sq_functions(partyup_set_server);
         register_sq_functions(partyup_say);
@@ -232,6 +238,25 @@ fn partyup_create() -> Result<bool, String> {
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_InviteFriends")]
 fn partyup_invite() -> Result<bool, String> {
     Ok(send("INVITE", &[]))
+}
+
+/// Asks Steam for the friends list; PartyUp_GetFriends returns it once it arrives.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_RequestFriends")]
+fn partyup_request_friends() -> Result<bool, String> {
+    BRIDGE.lock().friends.clear();
+    Ok(send("FRIENDS", &[]))
+}
+
+/// Friends list JSON ({"friends":[{id,name,state,tf2,game,inParty}]}), or "" while loading.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_GetFriends")]
+fn partyup_get_friends() -> Result<String, String> {
+    Ok(BRIDGE.lock().friends.clone())
+}
+
+/// Invites one friend by Steam ID (as text), starting a party first if needed.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_InviteUser")]
+fn partyup_invite_user(steam_id: String) -> Result<bool, String> {
+    Ok(steam_id.trim().parse::<u64>().is_ok() && send("INVITEUSER", &[steam_id.trim()]))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Leave")]
