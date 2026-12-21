@@ -487,7 +487,7 @@ void function PartyUp_HubPeopleDialog()
 	message += "Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ) + "\n"
 	message += "Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ) + "\n"
 	message += "Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ) + "\n\n"
-	message += "To remove one, type the group or player name in the box at the top, then pick below."
+	message += "Type a group or player name in the box at the top, then pick below. Block works on anyone in your party or Steam friends list."
 
 	DialogData dialogData
 	dialogData.header = "GROUPS AND PEOPLE"
@@ -495,6 +495,7 @@ void function PartyUp_HubPeopleDialog()
 	AddDialogButton( dialogData, "Delete Saved Group", void function() { PartyUp_HubWithText( "group delete " ) } )
 	AddDialogButton( dialogData, "Remove from Favorites", void function() { PartyUp_HubWithText( "unfav " ) } )
 	AddDialogButton( dialogData, "Unmute", void function() { PartyUp_HubWithText( "unmute " ) } )
+	AddDialogButton( dialogData, "Block", void function() { PartyUp_HubWithText( "block " ) } )
 	AddDialogButton( dialogData, "Unblock", void function() { PartyUp_HubWithText( "unblock " ) } )
 	AddDialogButton( dialogData, "#CANCEL" )
 	OpenDialog( dialogData )
