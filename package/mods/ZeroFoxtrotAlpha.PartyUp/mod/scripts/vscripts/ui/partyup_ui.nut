@@ -297,10 +297,10 @@ void function PartyUp_UpdateChatLabel( table st )
 		return
 	}
 
-	// Shows after the "NETWORK |" header, where the Titanfall Network name used to be,
-	// e.g. "#Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
+	// Replaces the "NETWORK | #name" header of the lobby chat box,
+	// e.g. "PARTYUP | #Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
 	// is filled by the game itself, so the party members are listed here instead.
-	string label = "#Party"
+	string label = "PARTYUP `2| `1#Party"
 	if ( st.steam && st.inParty )
 	{
 		array members = expect array( st.members )
@@ -308,7 +308,7 @@ void function PartyUp_UpdateChatLabel( table st )
 		string me = "me" in st ? expect string( st.me ) : ""
 		bool streamer = GetConVarBool( "party_streamer" )
 		if ( "partyName" in st && st.partyName != "" )
-			label = "#" + st.partyName
+			label = "PARTYUP `2| `1#" + st.partyName
 		label += " (" + members.len() + "/" + MAX_PARTY + ")"
 		array<string> names
 		int hidden = 0
@@ -329,7 +329,7 @@ void function PartyUp_UpdateChatLabel( table st )
 	}
 	else
 	{
-		label += " - not in a party. Pick Party under Networks to start one."
+		label += " - not in a party. Pick Party under PartyUp to start one."
 	}
 
 	if ( label == file.chatLabel )

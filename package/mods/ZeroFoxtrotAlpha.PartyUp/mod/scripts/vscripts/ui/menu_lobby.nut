@@ -145,7 +145,7 @@ void function Lobby_UpdateInboxButtons()
 		return
 
 	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
-	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#MENU_HEADER_NETWORKS" ) )
+	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTYUP" )
 	ComboButton_SetText( file.inboxButton, "Party" )
 	ComboButton_SetNewMail( file.inboxButton, false )
 }
@@ -341,7 +341,7 @@ void function SetupComboButtonTest( var menu )
 
 	headerIndex++
 	buttonIndex = 0
-	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "#MENU_HEADER_NETWORKS" )
+	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTYUP" )
 	file.inboxHeaderIndex = headerIndex
 	// PartyUp: Networks now drives Steam parties. The old Inbox button opens the Party page.
 	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )

@@ -16,7 +16,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 ## Using it
 
 **Party screen.** Open it from any of these:
-- **Networks > Party** in the lobby menu
+- **PartyUp > Party** in the lobby menu
 - The **Party** button at the bottom of the main menu and the in-game pause menu
 - `party menu` in the console
 

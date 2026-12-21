@@ -27,7 +27,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 		// Everything typed there is party chat now.
 		message.sendMessage = false
 		if ( !PU_Say( text ) )
-			PU_LocalNotice( "You're not in a party yet. Pick Party under Networks to start one, then chat here." )
+			PU_LocalNotice( "You're not in a party yet. Pick Party under PartyUp to start one, then chat here." )
 		return message
 	}
 	else

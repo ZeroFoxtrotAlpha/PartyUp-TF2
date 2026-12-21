@@ -8,6 +8,7 @@
   - A text box at the top holds the party name, vote options, group name or server password, and the latest party notice shows at the bottom.
 - The **Party** buttons in the main menu and the in-game menu open the Party page too (`party dialog` still opens the old dialog).
 - Fixed: a ready check with only the leader now finishes right away; `/p group` on its own lists your groups.
+- The lobby's NETWORKS heading and the chat box's "NETWORK |" label now say PARTYUP.
 - Fixed: auto-rejoin only remembers parties that had other people in them (a solo party ends when you close the game), and a failed join is reported once.
 
 ## 1.3.0 (beta)

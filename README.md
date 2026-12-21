@@ -90,7 +90,7 @@ Run `PartyUp-Setup.exe` and press **Uninstall**, or delete the `zerofoxtrotalpha
 ### Party page
 
 Open it from any of these:
-- **Networks > Party** in the lobby menu (this used to be Inbox)
+- **PartyUp > Party** in the lobby menu (this used to be Inbox)
 - The **Party** button at the bottom of the main menu and the in-game pause menu
 - `party menu` in the console
 
