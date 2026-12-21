@@ -419,7 +419,9 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 			if ( PartyUp_InRemoteGame() )
 				return
 		}
-		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" )
+		table after = PartyUp_GetStatus()
+		string stats = "relayStats" in after ? expect string( after.relayStats ) : ""
+		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" + ( stats != "" ? " [" + stats + "]" : "" ) )
 		return
 	}
 

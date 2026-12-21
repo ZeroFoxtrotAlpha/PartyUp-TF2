@@ -388,6 +388,8 @@ array<string> function PartyUp_DiagLines()
 		string kind = expect string( st.hostKind )
 		lines.append( "Hosting: " + ( mode == "" ? "off" : mode ) + ( mode == "upnp" ? " (" + st.hostAddr + ")" : "" ) + ", password " + ( GetConVarString( "party_host_password" ) != "" ? "set by PartyUp" : "none" ) )
 		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
+		if ( "relayStats" in st && st.relayStats != "" )
+			lines.append( "Relay packets: " + st.relayStats )
 		lines.append( "Server: insecure auth " + PUC_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PUC_GetServerConVar( "ns_report_server_to_masterserver" ) )
 	}
 	if ( file.updateAvailable != "" )

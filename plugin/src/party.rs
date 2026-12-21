@@ -454,17 +454,26 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
         net::CB_SESSION_REQUEST => {
             // A party member's game wants to talk to our private match over the Steam relay.
             let Some(from) = net::identity_at(data, 0) else { return };
-            if let (Some(t), Some(api)) = (&p.tunnel, s.relay_api()) {
-                if t.peer == 0 && t.is_allowed(from) {
+            let name = s.name_of(from);
+            match (&p.tunnel, s.relay_api()) {
+                (Some(t), Some(api)) if (t.peer == 0 && t.is_allowed(from)) || t.peer == from => {
                     api.accept(from);
-                } else if t.peer == from {
-                    api.accept(from);
+                    p.notice(&format!("Relay: {name} connected through the Steam relay."));
                 }
+                (Some(t), _) if t.peer == 0 => p.notice(&format!("Relay: refused {name} (not in the party).")),
+                _ => p.notice(&format!("Relay: {name} tried to connect, but you're not hosting through the relay.")),
             }
         }
         net::CB_SESSION_FAILED => {
+            // SteamNetworkingMessagesSessionFailed_t: SteamNetConnectionInfo_t (identity, then
+            // end reason at 180 and a debug message at 184).
             if let Some(user) = net::identity_at(data, 0) {
-                log::info!("Steam relay session with {} failed", s.name_of(user));
+                let reason = data.get(180..184).map(|b| i32::from_le_bytes(b.try_into().unwrap())).unwrap_or(0);
+                let debug = data
+                    .get(184..312)
+                    .map(|b| String::from_utf8_lossy(&b[..b.iter().position(|c| *c == 0).unwrap_or(b.len())]).into_owned())
+                    .unwrap_or_default();
+                p.notice(&format!("Relay: the Steam relay connection with {} failed (reason {reason}: {debug}).", s.name_of(user)));
             }
         }
         CB_LOBBY_KICKED => {
@@ -1033,7 +1042,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"hostPass\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"hostPass\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1065,6 +1074,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&host_kind),
         tunnel_port,
         p.tunnel.as_ref().map(|t| t.alive()).unwrap_or(false),
+        json_str(&p.tunnel.as_ref().map(|t| t.stats.summary()).unwrap_or_default()),
         json_str(&p.host_pass),
         p.net_wait.is_some(),
         p.net_runs,

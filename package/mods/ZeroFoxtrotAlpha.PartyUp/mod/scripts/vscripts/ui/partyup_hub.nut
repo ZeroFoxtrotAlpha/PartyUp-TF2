@@ -689,14 +689,14 @@ string function PartyUp_HubHostLine( table st, bool leader )
 		if ( mode == "upnp" )
 			return "Hosting: port opened with UPnP" + lock
 		if ( mode == "relay" )
-			return "Hosting: Steam relay (no port forwarding, loadouts reset)" + lock
+			return "Hosting: Steam relay" + lock + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 		return ""
 	}
 	string kind = "hostKind" in st ? expect string( st.hostKind ) : ""
 	if ( kind == "upnp" )
 		return "Leader is hosting a private match (UPnP)"
 	if ( kind == "relay" )
-		return "Leader is hosting through the Steam relay" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" )
+		return "Leader is hosting through the Steam relay" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" ) + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 	return ""
 }
 

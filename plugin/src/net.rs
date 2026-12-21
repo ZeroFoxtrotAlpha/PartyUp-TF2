@@ -74,9 +74,20 @@ unsafe impl Send for RelayApi {}
 unsafe impl Sync for RelayApi {}
 
 impl RelayApi {
-    fn send_to(&self, user: u64, data: &[u8]) {
+    /// Sends over the relay; returns Steam's EResult (1 = OK).
+    fn send_to(&self, user: u64, data: &[u8]) -> c_int {
         let id = Identity::steam(user);
-        unsafe { (self.send)(self.msgs, &id, data.as_ptr() as *const c_void, data.len() as u32, SEND_FLAGS, CHANNEL) };
+        unsafe { (self.send)(self.msgs, &id, data.as_ptr() as *const c_void, data.len() as u32, SEND_FLAGS, CHANNEL) }
+    }
+
+    fn send_counted(&self, user: u64, data: &[u8], stats: &RelayStats) {
+        let r = self.send_to(user, data);
+        if r == 1 {
+            stats.sent.fetch_add(1, Ordering::Relaxed);
+        } else {
+            stats.send_errors.fetch_add(1, Ordering::Relaxed);
+            stats.last_send_error.store(r.max(0) as u64, Ordering::Relaxed);
+        }
     }
 
     /// Calls `f(sender, payload)` for each waiting message.
@@ -135,7 +146,38 @@ fn now_ms() -> u64 {
 
 // ---------------------------------------------------------------- the tunnel
 
+/// Packet counts, so a failed relay connection says where packets stop.
+#[derive(Default)]
+pub struct RelayStats {
+    /// UDP packets from the local game (member) or listen server (host).
+    pub from_local: AtomicU64,
+    /// Sent over the Steam relay.
+    pub sent: AtomicU64,
+    /// Received over the Steam relay.
+    pub received: AtomicU64,
+    /// Received from someone not allowed through (host side).
+    pub refused: AtomicU64,
+    /// Steam refused to send (non-OK result).
+    pub send_errors: AtomicU64,
+    pub last_send_error: AtomicU64,
+}
+
+impl RelayStats {
+    pub fn summary(&self) -> String {
+        let g = |a: &AtomicU64| a.load(Ordering::Relaxed);
+        let mut out = format!("local {} / relay out {} / relay in {}", g(&self.from_local), g(&self.sent), g(&self.received));
+        if g(&self.refused) > 0 {
+            out.push_str(&format!(" / refused {}", g(&self.refused)));
+        }
+        if g(&self.send_errors) > 0 {
+            out.push_str(&format!(" / send errors {} (Steam result {})", g(&self.send_errors), g(&self.last_send_error)));
+        }
+        out
+    }
+}
+
 pub struct Tunnel {
+    pub stats: Arc<RelayStats>,
     stop: Arc<AtomicBool>,
     /// Members allowed through (host side).
     allowed: Arc<Mutex<HashSet<u64>>>,
@@ -153,7 +195,8 @@ impl Tunnel {
         let stop = Arc::new(AtomicBool::new(false));
         let allowed = Arc::new(Mutex::new(allowed));
         let last_reply = Arc::new(AtomicU64::new(0));
-        let (s, a, r) = (stop.clone(), allowed.clone(), last_reply.clone());
+        let stats = Arc::new(RelayStats::default());
+        let (s, a, r, st) = (stop.clone(), allowed.clone(), last_reply.clone(), stats.clone());
         let thread = std::thread::spawn(move || {
             fine_timer();
             api.init_relay();
@@ -164,8 +207,10 @@ impl Tunnel {
                 let allowed_now = a.lock().map(|g| g.clone()).unwrap_or_default();
                 let mut busy = api.receive(|from, data| {
                     if !allowed_now.contains(&from) {
+                        st.refused.fetch_add(1, Ordering::Relaxed);
                         return;
                     }
+                    st.received.fetch_add(1, Ordering::Relaxed);
                     let sock = peers.entry(from).or_insert_with(|| {
                         let sock = UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)).expect("local UDP socket");
                         let _ = sock.connect(server);
@@ -177,7 +222,8 @@ impl Tunnel {
                 }) > 0;
                 for (user, sock) in &peers {
                     while let Ok(n) = sock.recv(&mut buf) {
-                        api.send_to(*user, &buf[..n]);
+                        st.from_local.fetch_add(1, Ordering::Relaxed);
+                        api.send_counted(*user, &buf[..n], &st);
                         busy = true;
                     }
                 }
@@ -197,7 +243,7 @@ impl Tunnel {
                 api.close(*user);
             }
         });
-        Tunnel { stop, allowed, port: Arc::new(AtomicU16::new(GAME_PORT)), last_reply, peer: 0, thread: Some(thread) }
+        Tunnel { stats, stop, allowed, port: Arc::new(AtomicU16::new(GAME_PORT)), last_reply, peer: 0, thread: Some(thread) }
     }
 
     /// Member side: opens a local UDP port for the game and carries it to the host.
@@ -207,7 +253,8 @@ impl Tunnel {
         let port = Arc::new(AtomicU16::new(sock.local_addr().map(|a| a.port()).unwrap_or(0)));
         let stop = Arc::new(AtomicBool::new(false));
         let last_reply = Arc::new(AtomicU64::new(0));
-        let (s, r) = (stop.clone(), last_reply.clone());
+        let stats = Arc::new(RelayStats::default());
+        let (s, r, st) = (stop.clone(), last_reply.clone(), stats.clone());
         let thread = std::thread::spawn(move || {
             fine_timer();
             api.init_relay();
@@ -217,13 +264,16 @@ impl Tunnel {
                 let mut busy = false;
                 while let Ok((n, from)) = sock.recv_from(&mut buf) {
                     game = Some(from);
-                    api.send_to(host, &buf[..n]);
+                    st.from_local.fetch_add(1, Ordering::Relaxed);
+                    api.send_counted(host, &buf[..n], &st);
                     busy = true;
                 }
                 busy |= api.receive(|from, data| {
                     if from != host {
+                        st.refused.fetch_add(1, Ordering::Relaxed);
                         return;
                     }
+                    st.received.fetch_add(1, Ordering::Relaxed);
                     r.store(now_ms(), Ordering::Relaxed);
                     if let Some(g) = game {
                         let _ = sock.send_to(data, g);
@@ -235,7 +285,7 @@ impl Tunnel {
             }
             api.close(host);
         });
-        Ok(Tunnel { stop, allowed: Arc::new(Mutex::new(HashSet::new())), port, last_reply, peer: host, thread: Some(thread) })
+        Ok(Tunnel { stats, stop, allowed: Arc::new(Mutex::new(HashSet::new())), port, last_reply, peer: host, thread: Some(thread) })
     }
 
     pub fn set_allowed(&self, users: HashSet<u64>) {
