@@ -65,7 +65,7 @@ It opens the **PartyUp Manager**, one window with tabs. If PartyUp isn't install
 - **Tools**: open the PartyUp folder or Northstar's logs, restore the previous version, change the folder, uninstall (optionally with your saved groups and settings)
 - **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-Installing keeps a backup of the version you had and puts it back if something fails. Closing the window closes the manager.
+Installing keeps a backup of the version you had and puts it back if something fails. Closing the window closes the manager. The manager also keeps itself up to date: when a newer one is attached to a release on your channel, Home offers **Update the manager**. It finds Titanfall 2 in Steam, the EA app or Origin.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 

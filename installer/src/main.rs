@@ -27,6 +27,7 @@ fn message(title: &str, text: &str, error: bool) {
 }
 
 fn main() {
+    cleanup_self_update();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let has = |flag: &str| args.iter().any(|a| a.eq_ignore_ascii_case(flag) || a.eq_ignore_ascii_case(&flag.replace('/', "-")));
     let quiet = has("/quiet");

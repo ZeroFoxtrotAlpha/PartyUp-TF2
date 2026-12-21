@@ -231,6 +231,24 @@ pub struct Release {
     pub prerelease: bool,
     pub zip_url: String,
     pub notes: String,
+    /// The PartyUp Manager (setup exe) attached to the release, if any: lets the manager update itself.
+    pub setup_url: String,
+}
+
+/// Channel of a version label: "stable" for plain versions, otherwise the word after '-'
+/// ("1.5.0-labs.2" is "labs", "1.6.0-rc.1" is "rc", "1.1.1-beta" is "beta").
+pub fn channel_of(label: &str) -> String {
+    match label.trim().trim_start_matches(['v', 'V']).split_once('-') {
+        None => "stable".into(),
+        Some((_, pre)) => {
+            let word: String = pre.chars().take_while(|c| c.is_ascii_alphabetic()).collect::<String>().to_ascii_lowercase();
+            if word.is_empty() {
+                "beta".into()
+            } else {
+                word
+            }
+        }
+    }
 }
 
 impl Release {
@@ -240,15 +258,16 @@ impl Release {
     pub fn is_labs(&self) -> bool {
         self.label.to_ascii_lowercase().contains("labs")
     }
-    pub fn channel(&self) -> &'static str {
+    pub fn channel(&self) -> String {
         if !self.prerelease {
-            "stable"
-        } else if self.is_labs() {
-            "labs"
-        } else if self.is_alpha() {
-            "alpha"
+            "stable".into()
         } else {
-            "beta"
+            let c = channel_of(&self.label);
+            if c == "stable" {
+                "beta".into() // a pre-release with a plain tag
+            } else {
+                c
+            }
         }
     }
 }
@@ -261,37 +280,53 @@ pub struct Channels {
     pub alpha: Option<Release>,
     /// Labs playtests: only shown under "Choose a version online", only offered as an update to labs users.
     pub labs: Option<Release>,
+    /// Newest release of any other pre-release channel (for example "rc").
+    pub others: Vec<Release>,
 }
 
 impl Channels {
     pub fn from(releases: &[Release]) -> Self {
         let stable = releases.iter().find(|r| !r.prerelease).cloned();
         let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
-        let beta = releases.iter().find(|r| r.prerelease && !r.is_alpha() && !r.is_labs()).filter(newer).cloned();
-        let alpha = releases.iter().find(|r| r.prerelease && r.is_alpha() && !r.is_labs()).filter(newer).cloned();
-        let labs = releases.iter().find(|r| r.prerelease && r.is_labs()).cloned();
-        Channels { stable, beta, alpha, labs }
+        let beta = releases.iter().find(|r| r.prerelease && r.channel() == "beta").filter(newer).cloned();
+        let alpha = releases.iter().find(|r| r.prerelease && r.channel() == "alpha").filter(newer).cloned();
+        let labs = releases.iter().find(|r| r.prerelease && r.channel() == "labs").cloned();
+        let mut others: Vec<Release> = Vec::new();
+        for r in releases.iter().filter(|r| r.prerelease && !["beta", "alpha", "labs"].contains(&r.channel().as_str())).filter(newer) {
+            if !others.iter().any(|o| o.channel() == r.channel()) {
+                others.push(r.clone());
+            }
+        }
+        Channels { stable, beta, alpha, labs, others }
     }
 
     /// A newer release on the channel you're on (stable unless you installed a beta or alpha).
     pub fn best_for(&self, installed: Option<&str>, label: Option<&str>) -> Option<Release> {
-        let have = installed?;
-        let label = label.unwrap_or("").to_ascii_lowercase();
-        let mut options = vec![&self.stable];
-        if label.contains("beta") || label.contains("alpha") {
-            options.push(&self.beta);
+        let installed = installed?;
+        // Compare with the full label we installed ("1.5.0-labs.1"), not just the package
+        // version ("1.5.0"), so labs.2 counts as newer than labs.1.
+        let have = label.filter(|l| !l.is_empty() && l.starts_with(installed)).unwrap_or(installed);
+        let channel = channel_of(have);
+        let mut options: Vec<&Release> = self.stable.iter().collect();
+        match channel.as_str() {
+            "stable" => {}
+            "beta" => options.extend(self.beta.iter()),
+            "alpha" => options.extend(self.beta.iter().chain(self.alpha.iter())),
+            "labs" => options.extend(self.labs.iter()),
+            other => options.extend(self.others.iter().filter(|r| r.channel() == other)),
         }
-        if label.contains("alpha") {
-            options.push(&self.alpha);
-        }
-        if label.contains("labs") {
-            options.push(&self.labs);
-        }
-        options
-            .into_iter()
-            .flatten()
-            .filter(|r| version_cmp(&r.version, have).is_gt())
-            .max_by(|a, b| version_cmp(&a.version, &b.version))
+        options.into_iter().filter(|r| version_cmp(&r.label, have).is_gt()).max_by(|a, b| version_cmp(&a.label, &b.label)).cloned()
+    }
+
+    /// A newer PartyUp Manager than this one, on its own channel (or stable).
+    pub fn manager_update(releases: &[Release], own_label: &str) -> Option<Release> {
+        let own = channel_of(own_label);
+        releases
+            .iter()
+            .filter(|r| !r.setup_url.is_empty())
+            .filter(|r| r.channel() == own || !r.prerelease)
+            .filter(|r| version_cmp(&r.label, own_label).is_gt())
+            .max_by(|a, b| version_cmp(&a.label, &b.label))
             .cloned()
     }
 }
@@ -317,7 +352,14 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             })
         });
         let Some(zip) = zip else { continue };
+        let setup = r["assets"].as_array().and_then(|assets| {
+            assets.iter().find(|a| {
+                let n = a["name"].as_str().unwrap_or("").to_ascii_lowercase();
+                n.starts_with("partyup-setup") && n.ends_with(".exe")
+            })
+        });
         out.push(Release {
+            setup_url: setup.and_then(|a| a["browser_download_url"].as_str()).unwrap_or("").to_string(),
             name: r["name"].as_str().unwrap_or(&tag).to_string(),
             label: tag.clone(),
             version: tag,
@@ -327,12 +369,12 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
         });
     }
     out.retain(|r| !r.zip_url.is_empty());
-    out.sort_by(|a, b| version_cmp(&b.version, &a.version));
+    out.sort_by(|a, b| version_cmp(&b.label, &a.label));
     Ok(out)
 }
 
 pub fn newest_online(include_beta: bool) -> Result<Option<Release>, String> {
-    Ok(fetch_releases()?.into_iter().find(|r| !r.is_labs() && (include_beta || !r.prerelease)))
+    Ok(fetch_releases()?.into_iter().find(|r| r.channel() != "labs" && (include_beta || !r.prerelease)))
 }
 
 pub fn download(url: &str) -> Result<Vec<u8>, String> {
@@ -362,20 +404,46 @@ pub fn http_get_timeout(url: &str, accept: &str, secs: u64) -> Result<Vec<u8>, S
 
 /// Compares "1.2.3" style versions; anything after '-' (e.g. "-beta") sorts before the plain version.
 pub fn version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
-    fn parts(v: &str) -> (Vec<u64>, bool) {
+    use std::cmp::Ordering;
+    // Semantic-version order: 1.5.0 > 1.5.0-rc.1 > 1.5.0-labs.2 > 1.5.0-labs.1 > 1.5.0-labs.
+    // Numbers compare as numbers, words alphabetically, and more parts win when the rest match.
+    fn split(v: &str) -> (Vec<u64>, Option<Vec<String>>) {
         let v = v.trim().trim_start_matches(['v', 'V']);
+        let v = v.split('+').next().unwrap_or(v);
         let (core, pre) = match v.split_once('-') {
-            Some((c, _)) => (c, true),
-            None => (v, false),
+            Some((c, p)) => (c, Some(p.split('.').map(str::to_string).collect())),
+            None => (v, None),
         };
         (core.split('.').map(|n| n.trim().parse().unwrap_or(0)).collect(), pre)
     }
-    let (mut pa, prea) = parts(a);
-    let (mut pb, preb) = parts(b);
-    let len = pa.len().max(pb.len()).max(3);
-    pa.resize(len, 0);
-    pb.resize(len, 0);
-    pa.cmp(&pb).then(preb.cmp(&prea))
+    let (mut ca, pa) = split(a);
+    let (mut cb, pb) = split(b);
+    let len = ca.len().max(cb.len()).max(3);
+    ca.resize(len, 0);
+    cb.resize(len, 0);
+    match ca.cmp(&cb) {
+        Ordering::Equal => {}
+        o => return o,
+    }
+    match (pa, pb) {
+        (None, None) => Ordering::Equal,
+        (None, Some(_)) => Ordering::Greater,
+        (Some(_), None) => Ordering::Less,
+        (Some(x), Some(y)) => {
+            for (i, j) in x.iter().zip(y.iter()) {
+                let o = match (i.parse::<u64>(), j.parse::<u64>()) {
+                    (Ok(n), Ok(m)) => n.cmp(&m),
+                    (Ok(_), Err(_)) => Ordering::Less,
+                    (Err(_), Ok(_)) => Ordering::Greater,
+                    (Err(_), Err(_)) => i.to_ascii_lowercase().cmp(&j.to_ascii_lowercase()),
+                };
+                if o != Ordering::Equal {
+                    return o;
+                }
+            }
+            x.len().cmp(&y.len())
+        }
+    }
 }
 
 // ---------------------------------------------------------------- finding the game
@@ -415,11 +483,57 @@ pub fn save_label(label: &str) {
 }
 
 pub fn find_titanfall() -> Option<PathBuf> {
-    let steam = steam_dir()?;
-    steam_libraries(&steam)
-        .into_iter()
-        .map(|lib| lib.join("steamapps").join("common").join("Titanfall2"))
-        .find(|p| is_northstar_dir(p))
+    // Steam libraries first, then the EA app / Origin install, then the usual default folders.
+    let steam = steam_dir()
+        .map(|s| steam_libraries(&s).into_iter().map(|lib| lib.join("steamapps").join("common").join("Titanfall2")).collect::<Vec<_>>())
+        .unwrap_or_default();
+    let ea = {
+        use winreg::enums::HKEY_LOCAL_MACHINE;
+        let hklm = winreg::RegKey::predef(HKEY_LOCAL_MACHINE);
+        ["SOFTWARE\\Respawn\\Titanfall2", "SOFTWARE\\WOW6432Node\\Respawn\\Titanfall2"]
+            .iter()
+            .filter_map(|k| hklm.open_subkey(k).ok()?.get_value::<String, _>("Install Dir").ok())
+            .map(PathBuf::from)
+            .collect::<Vec<_>>()
+    };
+    let defaults = [
+        "C:\\Program Files\\EA Games\\Titanfall2",
+        "C:\\Program Files (x86)\\Origin Games\\Titanfall2",
+        "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Titanfall2",
+    ]
+    .iter()
+    .map(PathBuf::from);
+    steam.into_iter().chain(ea).chain(defaults).find(|p| is_northstar_dir(p))
+}
+
+// ---------------------------------------------------------------- updating the manager itself
+
+/// Downloads a newer PartyUp Manager and swaps it in for this exe (Windows lets a running exe
+/// be renamed). Returns the path to start. The old copy is removed the next time it starts.
+pub fn self_update(setup_url: &str) -> Result<PathBuf, String> {
+    let data = http_get(setup_url, "application/octet-stream")?;
+    if data.len() < 500_000 || !data.starts_with(b"MZ") {
+        return Err("The download isn't a PartyUp Manager exe.".into());
+    }
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let new = exe.with_extension("new.exe");
+    let old = exe.with_extension("old.exe");
+    fs::write(&new, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
+    let _ = fs::remove_file(&old);
+    fs::rename(&exe, &old).map_err(|e| format!("Can't move this manager aside ({e})."))?;
+    if let Err(e) = fs::rename(&new, &exe) {
+        let _ = fs::rename(&old, &exe);
+        return Err(format!("Can't put the new manager in place ({e})."));
+    }
+    Ok(exe)
+}
+
+/// Removes the copy left behind by a self-update.
+pub fn cleanup_self_update() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = fs::remove_file(exe.with_extension("old.exe"));
+        let _ = fs::remove_file(exe.with_extension("new.exe"));
+    }
 }
 
 pub fn steam_dir() -> Option<PathBuf> {

@@ -45,6 +45,8 @@ enum Msg {
     Done { result: Result<String, String>, label: Option<String> },
     Network(Vec<String>),
     Report(Result<PathBuf, String>),
+    /// The manager updated itself: start this exe and close.
+    Restart(Result<PathBuf, String>),
 }
 
 enum Modal {
@@ -302,6 +304,20 @@ impl App {
                     self.firewall = Some(lines.iter().any(|l| l.starts_with("Windows Firewall: allowed")));
                     self.net_lines = lines;
                 }
+                Msg::Restart(r) => {
+                    finished = true;
+                    match r {
+                        Ok(exe) => {
+                            self.log("The new PartyUp Manager is in place. Restarting...");
+                            let _ = std::process::Command::new(&exe).arg("/manager").spawn();
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                        Err(e) => {
+                            self.log(format!("Couldn't update the manager: {e}"));
+                            self.modal = Some(Modal::Message { title: "Couldn't update the manager".into(), text: e, error: true });
+                        }
+                    }
+                }
                 Msg::Report(r) => {
                     finished = true;
                     match r {
@@ -412,6 +428,22 @@ impl App {
                     ui.label(RichText::new(b).color(Color32::WHITE));
                     if ui.small_button("x").clicked() {
                         self.banner = None;
+                    }
+                });
+            });
+            ui.add_space(4.0);
+        }
+
+        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, SETUP_LABEL));
+        if let Some(m) = manager_update {
+            egui::Frame::group(ui.style()).fill(Color32::from_rgb(35, 55, 90)).show(ui, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(RichText::new(format!("A newer PartyUp Manager is out: {}.", m.label)).color(Color32::WHITE));
+                    if ui.add_enabled(!self.busy(), egui::Button::new("Update the manager")).clicked() {
+                        let url = m.setup_url.clone();
+                        self.spawn_job("Updating the PartyUp Manager", move |tx| {
+                            let _ = tx.send(Msg::Restart(self_update(&url)));
+                        });
                     }
                 });
             });
@@ -533,12 +565,20 @@ impl App {
         };
         let can = !self.busy() && self.game.is_some();
         egui::ScrollArea::vertical().show(ui, |ui| {
-            for (title, rel, what) in [
-                ("Stable", ch.stable.clone(), "The recommended version."),
-                ("Beta", ch.beta.clone(), "Fixes and features being tested."),
-                ("Alpha", ch.alpha.clone(), "Newest features, least tested."),
-                ("Labs", ch.labs.clone(), "Invited playtest of one experimental feature. May break."),
-            ] {
+            let mut rows: Vec<(String, Option<Release>, String)> = vec![
+                ("Stable".into(), ch.stable.clone(), "The recommended version.".into()),
+                ("Beta".into(), ch.beta.clone(), "Fixes and features being tested.".into()),
+                ("Alpha".into(), ch.alpha.clone(), "Newest features, least tested.".into()),
+                ("Labs".into(), ch.labs.clone(), "Invited playtest of one experimental feature. May break.".into()),
+            ];
+            for o in &ch.others {
+                let c = o.channel();
+                let title = c[..1].to_ascii_uppercase() + &c[1..];
+                rows.push((title, Some(o.clone()), "Pre-release channel.".into()));
+            }
+            for (title, rel, what) in rows {
+                let title = title.as_str();
+                let what = what.as_str();
                 egui::Frame::group(ui.style()).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
