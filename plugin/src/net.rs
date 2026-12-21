@@ -1,16 +1,15 @@
-//! Hosting a private match without port forwarding (helper only).
+//! Hosting a private match without port forwarding (helper only), through the Steam relay.
 //!
-//! Two ways, tried in this order by "Host Private Match":
-//!   1. UPnP: ask the host's router to open UDP 37015. Northstar then works exactly as with
-//!      manual port forwarding: the server is listed, members join through the server browser,
-//!      and normal sign-in keeps everyone's loadouts.
-//!   2. Steam relay: game traffic is carried over Steam's relay network (Steam Datagram Relay)
-//!      with ISteamNetworkingMessages, so nothing needs to be reachable from the internet.
-//!      Each member's helper opens a local UDP port; their game connects to 127.0.0.2:<port>,
-//!      and the host's helper hands the packets to the listen server on 127.0.0.1:37015.
-//!      Not 127.0.0.1 for the game: the engine treats that as its own local server and never
-//!      sends real packets there. 127.0.0.2 is still this PC (Windows loops back all of 127/8).
-//!      Direct connect needs ns_auth_allow_insecure 1 on the host, so loadouts reset.
+//! Game traffic is carried over Steam's relay network (Steam Datagram Relay) with
+//! ISteamNetworkingMessages, so nothing needs to be reachable from the internet and nobody
+//! sees anyone's IP. Each member's helper opens a local UDP port on 127.0.0.2; their game
+//! connects to 127.0.0.2:<port>, and the host's helper hands the packets to the listen server
+//! on 127.0.0.1:37015 (from 127.0.0.2, so the server sees an ordinary remote client).
+//!
+//! Why 127.0.0.2: the engine treats 127.0.0.1 as its own local server and never sends real
+//! packets there, and it only accepts answers from the exact address it connected to.
+//! 127.0.0.2 is still this PC (Windows loops back all of 127/8).
+//! Members connect without master-server sign-in (ns_auth_allow_insecure 1), so loadouts reset.
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_int, c_void};
@@ -181,19 +180,6 @@ impl RelayStats {
 /// The address the member's game connects to (see the note at the top).
 pub const MEMBER_ADDR: Ipv4Addr = Ipv4Addr::new(127, 0, 0, 2);
 
-/// This PC's own addresses (the LAN address the default route uses), for the member's filter.
-fn own_addresses() -> Vec<IpAddr> {
-    let mut out = vec![];
-    if let Ok(s) = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)) {
-        if s.connect((Ipv4Addr::new(1, 1, 1, 1), 53)).is_ok() {
-            if let Ok(a) = s.local_addr() {
-                out.push(a.ip());
-            }
-        }
-    }
-    out
-}
-
 pub struct Tunnel {
     pub stats: Arc<RelayStats>,
     stop: Arc<AtomicBool>,
@@ -272,7 +258,6 @@ impl Tunnel {
         // Bound to 127.0.0.2 itself, not every address: the game only accepts answers from the
         // exact address it connected to, and an any-address socket answers from 127.0.0.1.
         let sock = UdpSocket::bind((MEMBER_ADDR, 0)).map_err(|e| format!("couldn't open a local port ({e})"))?;
-        let own = own_addresses();
         sock.set_nonblocking(true).map_err(|e| e.to_string())?;
         let port = Arc::new(AtomicU16::new(sock.local_addr().map(|a| a.port()).unwrap_or(0)));
         let stop = Arc::new(AtomicBool::new(false));
@@ -287,9 +272,6 @@ impl Tunnel {
             while !s.load(Ordering::Relaxed) {
                 let mut busy = false;
                 while let Ok((n, from)) = sock.recv_from(&mut buf) {
-                    if !from.ip().is_loopback() && !own.contains(&from.ip()) {
-                        continue;
-                    }
                     game = Some(from);
                     st.from_local.fetch_add(1, Ordering::Relaxed);
                     api.send_counted(host, &buf[..n], &st);
@@ -345,147 +327,35 @@ impl Drop for Tunnel {
     }
 }
 
-// ---------------------------------------------------------------- UPnP
+// ---------------------------------------------------------------- network check
 
-pub enum UpnpResult {
-    Opened { external: String, local: Ipv4Addr },
-    Failed(String),
-}
-
-/// Starts opening UDP 37015 on the router in the background (discovery takes a few seconds).
-pub fn upnp_open() -> mpsc::Receiver<UpnpResult> {
+/// The in-game "Check My Network": hosting only uses the Steam relay now, so all it needs to
+/// know is whether this PC is online and the relay is there.
+pub fn network_check(relay: bool) -> mpsc::Receiver<Vec<String>> {
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        let _ = tx.send(upnp_open_now());
+        let _ = tx.send(network_check_now(relay));
     });
     rx
 }
 
-fn upnp_open_now() -> UpnpResult {
-    let Some(local) = local_ipv4() else { return UpnpResult::Failed("this PC isn't online".into()) };
-    let gw = match igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }) {
-        Ok(gw) => gw,
-        Err(_) => return UpnpResult::Failed("no UPnP router answered (UPnP is off or unsupported)".into()),
-    };
-    let external = match gw.get_external_ip() {
-        Ok(IpAddr::V4(ip)) => {
-            if is_private_or_cgnat(ip) {
-                return UpnpResult::Failed(format!("your router's internet address is {ip}, so there's CGNAT or another router in front of it"));
-            }
-            ip.to_string()
+fn network_check_now(relay: bool) -> Vec<String> {
+    let online = UdpSocket::bind("0.0.0.0:0").and_then(|s| s.connect("1.1.1.1:53").map(|_| s)).is_ok();
+    let mut lines = vec![
+        format!("This PC: {}", if online { "online" } else { "no network route (are you online?)" }),
+        format!("Steam relay: {}", if relay { "available" } else { "not available with this Steam version" }),
+        String::new(),
+    ];
+    lines.push(
+        if !online {
+            "RESULT: you don't seem to be online, so nobody can join you."
+        } else if relay {
+            "RESULT: GOOD. Host Private Match runs through the Steam relay: no port forwarding, no router settings. Party members join automatically."
+        } else {
+            "RESULT: the Steam relay isn't available with this Steam version, so you can't host. Update Steam and restart the game."
         }
-        Ok(ip) => ip.to_string(),
-        Err(e) => return UpnpResult::Failed(format!("the router didn't give its address ({e})")),
-    };
-    let addr = SocketAddr::new(IpAddr::V4(local), GAME_PORT);
-    // Some routers only take a lease time, others only "forever" (0).
-    let mut last = String::new();
-    for lease in [7200, 0] {
-        match gw.add_port(igd_next::PortMappingProtocol::UDP, GAME_PORT, addr, lease, "PartyUp private match") {
-            Ok(()) => return UpnpResult::Opened { external, local },
-            Err(e) => last = e.to_string(),
-        }
-    }
-    UpnpResult::Failed(format!("the router refused to open the port ({last})"))
-}
-
-/// Closes UDP 37015 again (best effort, in the background).
-pub fn upnp_close() {
-    std::thread::spawn(|| {
-        if let Ok(gw) = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(3)), ..Default::default() }) {
-            let _ = gw.remove_port(igd_next::PortMappingProtocol::UDP, GAME_PORT);
-        }
-    });
-}
-
-fn local_ipv4() -> Option<Ipv4Addr> {
-    let s = UdpSocket::bind("0.0.0.0:0").ok()?;
-    s.connect("8.8.8.8:80").ok()?;
-    match s.local_addr().ok()?.ip() {
-        IpAddr::V4(ip) => Some(ip),
-        _ => None,
-    }
-}
-
-fn is_private_or_cgnat(ip: Ipv4Addr) -> bool {
-    let o = ip.octets();
-    ip.is_private() || ip.is_link_local() || (o[0] == 100 && (64..=127).contains(&o[1]))
-}
-
-// ---------------------------------------------------------------- network check (in-game HostTest)
-
-/// Runs the "can I host?" checks in the background. `relay` says whether the Steam relay API is
-/// available; `hosting_upnp` skips the port test while we already hold the port open.
-pub fn network_check(relay: bool, hosting_upnp: bool) -> mpsc::Receiver<Vec<String>> {
-    let (tx, rx) = mpsc::channel();
-    std::thread::spawn(move || {
-        let _ = tx.send(network_check_now(relay, hosting_upnp));
-    });
-    rx
-}
-
-fn http_text(url: &str) -> Option<String> {
-    ureq::get(url).set("User-Agent", "PartyUp").timeout(Duration::from_secs(6)).call().ok()?.into_string().ok()
-}
-
-fn network_check_now(relay: bool, hosting_upnp: bool) -> Vec<String> {
-    let mut lines = Vec::new();
-    let local = local_ipv4();
-    lines.push(format!("This PC: {}", local.map(|i| i.to_string()).unwrap_or_else(|| "not found (are you online?)".into())));
-    let public = http_text("https://api.ipify.org").and_then(|t| t.trim().parse::<Ipv4Addr>().ok());
-    lines.push(format!("Public IPv4: {}", public.map(|i| i.to_string()).unwrap_or_else(|| "couldn't check".into())));
-
-    let gw = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }).ok();
-    let mut wan: Option<Ipv4Addr> = None;
-    let mut mapped = false;
-    match &gw {
-        Some(gw) => {
-            match gw.get_external_ip() {
-                Ok(IpAddr::V4(ip)) => {
-                    wan = Some(ip);
-                    lines.push(format!("Router (UPnP): found, internet address {ip}"));
-                }
-                _ => lines.push("Router (UPnP): found, but it didn't give its address".into()),
-            }
-            if hosting_upnp {
-                mapped = true;
-                lines.push(format!("UPnP port test: UDP {GAME_PORT} is already open (you're hosting)"));
-            } else if let Some(l) = local {
-                let addr = SocketAddr::new(IpAddr::V4(l), GAME_PORT);
-                match gw.add_port(igd_next::PortMappingProtocol::UDP, GAME_PORT, addr, 60, "PartyUp network check") {
-                    Ok(()) => {
-                        mapped = true;
-                        let _ = gw.remove_port(igd_next::PortMappingProtocol::UDP, GAME_PORT);
-                        lines.push(format!("UPnP port test: the router opened UDP {GAME_PORT} (closed it again)"));
-                    }
-                    Err(e) => lines.push(format!("UPnP port test: the router refused ({e})")),
-                }
-            }
-        }
-        None => lines.push("Router (UPnP): no answer (UPnP is off or unsupported)".into()),
-    }
-    let ipv6 = http_text("https://api6.ipify.org").map(|t| t.trim().to_string()).filter(|t| t.contains(':'));
-    lines.push(format!("Public IPv6: {}", if ipv6.is_some() { "yes" } else { "no" }));
-    lines.push(format!("Steam relay: {}", if relay { "available" } else { "not available with this Steam version" }));
-
-    // Verdict
-    let cgnat = wan.map(|w| { let o = w.octets(); o[0] == 100 && (64..=127).contains(&o[1]) }).unwrap_or(false);
-    let double_nat = wan.map(|w| (w.is_private() || w.is_link_local()) && !cgnat).unwrap_or(false);
-    lines.push(String::new());
-    let host_with = if relay { "Host Private Match uses the Steam relay instead (no port forwarding, loadouts reset)." } else { "Use port forwarding, playit.gg or ZeroTier." };
-    if public.is_none() && gw.is_none() {
-        lines.push("RESULT: couldn't reach the internet, so nothing could be checked.".into());
-    } else if cgnat {
-        lines.push(format!("RESULT: CGNAT. Your provider shares one public address, so UPnP and port forwarding can't work. {host_with}"));
-    } else if double_nat {
-        lines.push(format!("RESULT: double NAT (another router in front of yours). Put the modem in bridge mode, or: {host_with}"));
-    } else if mapped {
-        lines.push("RESULT: GOOD. UPnP works: Host Private Match opens the port for you, with normal sign-in and saved loadouts.".into());
-    } else if gw.is_some() {
-        lines.push(format!("RESULT: UPnP is on but refused the port. Forward UDP {GAME_PORT} by hand, or: {host_with}"));
-    } else {
-        lines.push(format!("RESULT: no UPnP. Turn UPnP on in your router, or forward UDP {GAME_PORT} by hand. Otherwise: {host_with}"));
-    }
+        .into(),
+    );
     lines
 }
 

@@ -41,18 +41,11 @@ pub struct Party {
     recent: Vec<u64>,
     groups: BTreeMap<String, Vec<u64>>,
     loaded: bool,
-    /// Hosting a private match: "" off, "checking" (trying UPnP), "upnp" or "relay".
+    /// Hosting a private match: "" off or "relay" (the Steam relay is the only way to host).
     host_mode: String,
-    /// "auto" falls back to the relay if UPnP fails.
-    host_want: String,
-    upnp_wait: Option<std::sync::mpsc::Receiver<net::UpnpResult>>,
-    upnp_open: bool,
-    host_addr: String,
     /// The relay tunnel: host side while we host, member side while the leader hosts.
     tunnel: Option<net::Tunnel>,
     relay_missing: bool,
-    /// Random password for the private match while we host (never saved).
-    host_pass: String,
     /// In-game network check ("can I host?"): running, and its last result.
     net_wait: Option<std::sync::mpsc::Receiver<Vec<String>>>,
     net_lines: Vec<String>,
@@ -632,28 +625,20 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             if !is_leader(s, p) {
                 return p.notice("Only the party leader can host a private match. Create a party first.");
             }
-            if p.host_pass.is_empty() {
-                p.host_pass = random_password();
+            // Every private match goes through the Steam relay (old "host relay"/"host upnp"
+            // arguments are accepted and ignored).
+            let _ = arg;
+            if !p.host_mode.is_empty() {
+                return p.notice("You're already hosting a private match through the Steam relay.");
             }
-            if !p.host_mode.is_empty() && p.host_mode != "checking" {
-                return p.notice(&format!("You're already hosting ({}).", host_label(&p.host_mode)));
-            }
-            let want = if arg.is_empty() { "auto" } else { arg };
-            p.host_want = want.to_string();
-            if want == "relay" {
-                start_relay(s, p);
-            } else {
-                p.host_mode = "checking".into();
-                p.upnp_wait = Some(net::upnp_open());
-                p.notice("Running a UPnP self-check on your router (a few seconds)...");
-            }
+            start_relay(s, p);
         }
         "NETCHECK" => {
             if p.net_wait.is_some() {
                 return p.notice("The network check is already running.");
             }
-            p.net_wait = Some(net::network_check(s.relay_api().is_some(), p.host_mode == "upnp"));
-            p.notice("Checking your network (about 10 seconds)...");
+            p.net_wait = Some(net::network_check(s.relay_api().is_some()));
+            p.notice("Checking your network...");
         }
         "HOSTSTOP" => {
             if p.host_mode.is_empty() {
@@ -853,37 +838,6 @@ fn ids_csv(set: &HashSet<u64>) -> String {
 
 // ------------------------------------------------------------------ hosting private matches
 
-fn host_label(mode: &str) -> &'static str {
-    match mode {
-        "upnp" => "port opened with UPnP",
-        "relay" => "through the Steam relay",
-        "checking" => "checking UPnP",
-        _ => "off",
-    }
-}
-
-/// A random 12-character password from letters and digits that can't be mixed up.
-fn random_password() -> String {
-    use std::collections::hash_map::RandomState;
-    use std::hash::{BuildHasher, Hasher};
-    const CHARS: &[u8] = b"abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
-    let mut out = String::new();
-    while out.len() < 12 {
-        // RandomState is seeded from the operating system's random source.
-        let mut h = RandomState::new().build_hasher();
-        h.write_u128(SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0));
-        let mut v = h.finish();
-        for _ in 0..8 {
-            if out.len() >= 12 {
-                break;
-            }
-            out.push(CHARS[(v % CHARS.len() as u64) as usize] as char);
-            v /= CHARS.len() as u64;
-        }
-    }
-    out
-}
-
 fn others(s: &Steam, p: &Party) -> HashSet<u64> {
     let me = s.me();
     p.members.iter().copied().filter(|m| *m != me).collect()
@@ -893,40 +847,28 @@ fn start_relay(s: &Steam, p: &mut Party) {
     let Some(api) = s.relay_api() else {
         p.relay_missing = true;
         p.host_mode.clear();
-        return p.notice("The Steam relay isn't available with this Steam version, so friends can't join without port forwarding.");
+        return p.notice("The Steam relay isn't available with this Steam version, so you can't host. Update Steam and restart the game.");
     };
     p.tunnel = Some(net::Tunnel::host(api, others(s, p)));
     p.host_mode = "relay".into();
-    p.host_addr.clear();
-    // No match password through the relay: only party members get through it anyway, and a
-    // password is one more thing that can stop a member joining. (UPnP matches keep theirs,
-    // since they're reachable from the internet.)
-    p.host_pass.clear();
     s.set_data(p.lobby, "host", &format!("relay:{}", s.me()));
     p.notice("Hosting through the Steam relay: no port forwarding needed. Party members join automatically. Their loadouts reset for this match.");
 }
 
 fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
     let was = std::mem::take(&mut p.host_mode);
-    p.host_pass.clear();
-    p.upnp_wait = None;
-    if p.upnp_open {
-        net::upnp_close();
-        p.upnp_open = false;
-    }
     if p.tunnel.as_ref().map(|t| t.peer == 0).unwrap_or(false) {
         p.tunnel = None;
     }
-    p.host_addr.clear();
     if p.lobby != 0 && p.owner == s.me() {
         s.set_data(p.lobby, "host", "");
     }
     if announce && !was.is_empty() {
-        p.notice("Stopped hosting. The port is closed and the relay is off.");
+        p.notice("Stopped hosting. The Steam relay is off.");
     }
 }
 
-/// Called every helper loop: finishes UPnP checks and keeps the relay tunnel in step with the party.
+/// Called every helper loop: finishes the network check and keeps the relay tunnel in step with the party.
 pub fn tick(s: &Steam, p: &mut Party) {
     if let Some(rx) = &p.net_wait {
         if let Ok(lines) = rx.try_recv() {
@@ -939,36 +881,6 @@ pub fn tick(s: &Steam, p: &mut Party) {
             }
             p.net_lines = lines;
             p.net_runs += 1;
-        }
-    }
-
-    // UPnP finished?
-    if let Some(rx) = &p.upnp_wait {
-        if let Ok(result) = rx.try_recv() {
-            p.upnp_wait = None;
-            match result {
-                net::UpnpResult::Opened { external, local } => {
-                    p.upnp_open = true;
-                    p.host_mode = "upnp".into();
-                    p.host_addr = format!("{external}:{}", net::GAME_PORT);
-                    if p.lobby != 0 {
-                        s.set_data(p.lobby, "host", "upnp");
-                    }
-                    p.notice(&format!(
-                        "UPnP self-check passed: your router opened UDP {} for {local} (internet address {external}). Party members join through the server browser, with normal sign-in and loadouts.",
-                        net::GAME_PORT
-                    ));
-                }
-                net::UpnpResult::Failed(why) => {
-                    if p.host_want == "upnp" {
-                        p.host_mode.clear();
-                        p.notice(&format!("UPnP isn't possible on your network: {why}."));
-                    } else {
-                        p.notice(&format!("UPnP isn't possible on your network: {why}. Falling back to the Steam relay."));
-                        start_relay(s, p);
-                    }
-                }
-            }
         }
     }
 
@@ -1042,11 +954,11 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     // One true/false per member, in the same order as "members": who has readied up.
     let ready_list = p.members.iter().map(|m| (p.ready_check && p.ready.contains(m)).to_string()).collect::<Vec<_>>().join(",");
     let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
-    let host_kind = if host.starts_with("relay:") { "relay" } else if host == "upnp" { "upnp" } else { "" };
+    let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"hostPass\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1074,12 +986,10 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         names_json(s, &p.favorites),
         groups,
         json_str(&p.host_mode),
-        json_str(&p.host_addr),
         json_str(&host_kind),
         tunnel_port,
         p.tunnel.as_ref().map(|t| t.alive()).unwrap_or(false),
         json_str(&p.tunnel.as_ref().map(|t| t.stats.summary()).unwrap_or_default()),
-        json_str(&p.host_pass),
         p.net_wait.is_some(),
         p.net_runs,
         p.net_lines.iter().map(|l| json_str(l)).collect::<Vec<_>>().join(",")

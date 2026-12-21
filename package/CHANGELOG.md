@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)
+**Private matches through the Steam relay now work** (first successful test, Dec 21 2026).
+- **Steam relay only.** Hosting no longer tries UPnP or a direct connection: every private match goes through the Steam relay. No port forwarding, no router settings, nobody sees anyone's IP. **Host Through Steam Relay Only** is gone; there's one **Host Private Match** button (`/p host`).
+- **No match password.** Only party members get through the relay, so the random password is gone. Any server password of your own is cleared while you host and put back afterwards.
+- **Fixed: relay joins always timed out.** The member's game was told to connect to `127.0.0.1`, which Titanfall treats as its own local server, so nothing reached the relay (Diagnostics: `local 0`). It now connects to `127.0.0.2`, which is still your own PC, and the relay port is bound there so the host's answers come back from the address the game expects.
+- **Check My Network** now just checks that you're online and the Steam relay is available (the UPnP, CGNAT and IPv6 checks are gone, since hosting no longer needs them).
+- The Steam helper is much smaller (0.7 MB instead of 2.6 MB) without the UPnP and web-lookup code.
+
 ## 1.5.0-labs.1 (Labs playtest: private matches)
 
 Invited playtest build. Everything from 1.4.0 alpha, plus:

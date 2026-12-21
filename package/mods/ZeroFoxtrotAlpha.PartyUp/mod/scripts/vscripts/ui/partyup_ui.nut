@@ -77,6 +77,11 @@ bool function PartyUp_InRemoteGame()
 	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
 }
 
+bool function PartyUp_Hosting( table st )
+{
+	return "hostMode" in st && st.hostMode == "relay"
+}
+
 bool function PartyUp_LeaderUsesRelay( table st )
 {
 	return "hostKind" in st && st.hostKind == "relay"
@@ -144,9 +149,9 @@ void function PartyUp_Think()
 			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
 				continue
 
-			// While hosting, the private match has a random password PartyUp manages.
-			string hostPass = GetConVarString( "party_host_password" )
-			string pass = server == "" ? "" : ( hostPass != "" ? hostPass : GetConVarString( "party_share_password" ) )
+			// Share the server password the leader chose to share, if any (private matches
+			// through the Steam relay have none).
+			string pass = server == "" || PartyUp_Hosting( st ) ? "" : GetConVarString( "party_share_password" )
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
 			{
@@ -408,9 +413,6 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 			return
 		}
 		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
-		// The leader's random match password, so the server lets us straight in.
-		if ( password != "" )
-			ClientCommand( "password \"" + password + "\"" )
 		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
 		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
 		float until = Time() + 30.0

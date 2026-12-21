@@ -189,11 +189,8 @@ void function PartyUp_HubRender()
 			string hostMode = "hostMode" in st ? expect string( st.hostMode ) : ""
 			if ( hostMode == "" )
 			{
-				PartyUp_HubAdd( labels, "host", "Host Private Match (no port forwarding)" )
-				PartyUp_HubAdd( labels, "hostrelay", "Host Through Steam Relay Only" )
+				PartyUp_HubAdd( labels, "host", "Host Private Match (Steam relay)" )
 			}
-			else if ( hostMode == "checking" )
-				PartyUp_HubAdd( labels, "none", "Checking UPnP..." )
 			else
 				PartyUp_HubAdd( labels, "hoststop", "Stop Hosting" )
 		}
@@ -395,9 +392,6 @@ void function PartyUp_HubActionClicked( var button )
 			break
 		case "host":
 			PartyUp_HubRun( "host" )
-			break
-		case "hostrelay":
-			PartyUp_HubRun( "host relay" )
 			break
 		case "hoststop":
 			PartyUp_HubRun( "host stop" )
@@ -683,18 +677,11 @@ string function PartyUp_HubHostLine( table st, bool leader )
 	if ( leader )
 	{
 		string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
-		if ( mode == "checking" )
-			return "Hosting: running the UPnP self-check..."
-		string lock = GetConVarString( "party_host_password" ) != "" ? ", password-locked by PartyUp" : ""
-		if ( mode == "upnp" )
-			return "Hosting: port opened with UPnP" + lock
 		if ( mode == "relay" )
-			return "Hosting: Steam relay" + lock + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
+			return "Hosting: Steam relay (party members only)" + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 		return ""
 	}
 	string kind = "hostKind" in st ? expect string( st.hostKind ) : ""
-	if ( kind == "upnp" )
-		return "Leader is hosting a private match (UPnP)"
 	if ( kind == "relay" )
 		return "Leader is hosting through the Steam relay" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" ) + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 	return ""

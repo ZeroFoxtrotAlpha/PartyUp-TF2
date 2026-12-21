@@ -4,8 +4,17 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
 
+## Now: 1.5 (private matches through the Steam relay)
+The party leader presses **Host Private Match** and the party is pulled in, with no port forwarding and no passwords. Being playtested in Labs; see [docs/1.5-labs-playtest.md](docs/1.5-labs-playtest.md).
+- [x] **Host through the Steam relay:** no port forwarding, no router settings, IPs hidden, party members only *(1.5.0-labs.2, tentatively working: first successful two-player test)*
+- [x] **No passwords:** only party members get through the relay, so private matches need none *(1.5.0-labs.2)*
+- [x] **Relay diagnostics:** packet counts in Diagnostics and in the "didn't answer" message *(1.5.0-labs.1)*
+- [ ] **More testers:** different networks and households, 3+ player parties, full matches start to finish
+- [ ] **Leave and rejoin** a relay match mid-game, and leader hand-over while hosting
+- [ ] **Relay ping** shown on the Party page
+- [ ] **Promote to alpha** once several sessions go cleanly, then beta and stable
+
 ## Next up
-- [ ] **Better private matches with Steam lobbies:** set up private matches through your Steam party instead of passwords and server names. The leader picks the mode and map, and the party joins together.
 - [ ] **Team sync:** put party members on the same team where possible *(server add-on)*.
 
 ## Party basics
@@ -50,15 +59,10 @@ Items marked *server add-on* need code running on the server as well. PartyUp it
 ## Community servers
 - [ ] **Party-friendly server badge:** servers running the PartyUp server add-on get a badge, plus team sync and reserved slots *(server add-on)*.
 
-## Reliability and support
-
 ## Steam and install
 - [ ] **PartyUp Lite for FlightCore:** a version with no plugin (no `.dll`) that FlightCore can install directly.
 - [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-
-## Next milestone: 1.5 (private matches)
-- [ ] **Private matches without port forwarding:** UPnP self-check with Steam relay fallback. In Labs playtest, see [docs/1.5-labs-playtest.md](docs/1.5-labs-playtest.md).
 
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*

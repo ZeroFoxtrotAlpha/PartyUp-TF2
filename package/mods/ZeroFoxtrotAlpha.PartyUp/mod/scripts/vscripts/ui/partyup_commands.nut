@@ -31,7 +31,7 @@ struct
 	string updateAvailable = ""
 	string lastWebhookServer = ""
 	float lastWebhookAt = -999.0
-	// Hosting a private match: waiting for the helper's UPnP check / relay to start it.
+	// Hosting a private match: waiting for the helper to start the Steam relay.
 	bool hostPending = false
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
@@ -51,7 +51,7 @@ array<string> function PartyUp_HelpLines()
 		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
-		"/p host (private match: tries UPnP, falls back to the Steam relay) | /p host relay | /p host stop | /p netcheck (can I host?)",
+		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -258,7 +258,7 @@ bool function PartyUp_RunCommand( string text )
 			}
 			file.hostPending = true
 			file.hostPendingSince = Time()
-			PartyUp_Send( "HOST", onOff == "relay" || onOff == "upnp" ? onOff : "auto" )
+			PartyUp_Send( "HOST", "" )
 			return true
 
 		case "netcheck":
@@ -386,7 +386,7 @@ array<string> function PartyUp_DiagLines()
 	{
 		string mode = expect string( st.hostMode )
 		string kind = expect string( st.hostKind )
-		lines.append( "Hosting: " + ( mode == "" ? "off" : mode ) + ( mode == "upnp" ? " (" + st.hostAddr + ")" : "" ) + ", password " + ( GetConVarString( "party_host_password" ) != "" ? "set by PartyUp" : "none" ) )
+		lines.append( "Hosting: " + ( mode == "" ? "off" : "Steam relay" ) )
 		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
 		if ( "relayStats" in st && st.relayStats != "" )
 			lines.append( "Relay packets: " + st.relayStats )
@@ -418,8 +418,8 @@ void function PartyUp_HostKeep( string name, string value )
 		PUC_SetServerConVar( name, value )
 }
 
-// The helper does the network part (UPnP self-check, then the Steam relay). Here we set up the
-// listen server to match and open the private match once the network side is ready.
+// The helper runs the Steam relay. Here we set up the listen server to match and open the
+// private match once the relay is ready.
 void function PartyUp_HostThink( table st )
 {
 	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
@@ -440,20 +440,17 @@ void function PartyUp_HostThink( table st )
 
 	if ( mode != file.lastHostMode )
 	{
-		bool hosting = mode == "upnp" || mode == "relay"
-		bool wasHosting = file.lastHostMode == "upnp" || file.lastHostMode == "relay"
+		bool hosting = mode == "relay"
+		bool wasHosting = file.lastHostMode == "relay"
 		if ( hosting && !wasHosting )
 		{
-			// Lock the match with a fresh random password. Party members get it through the
-			// Steam party; nobody else can join, even though the match shows in the server list.
-			string password = "hostPass" in st ? expect string( st.hostPass ) : ""
+			// No password: only party members get through the relay. Clear any server password
+			// of your own for the match, and put it back afterwards.
 			file.savedServerPassword = PUC_GetServerConVar( "ns_server_password" )
-			SetConVarString( "party_host_password", password )
-			PUC_SetServerConVar( "ns_server_password", password )
+			PUC_SetServerConVar( "ns_server_password", "" )
 		}
 		else if ( !hosting && wasHosting )
 		{
-			SetConVarString( "party_host_password", "" )
 			PUC_SetServerConVar( "ns_server_password", file.savedServerPassword )
 		}
 
@@ -476,16 +473,16 @@ void function PartyUp_HostThink( table st )
 
 	// Starting a private match re-runs autoexec_ns_server.cfg, which can overwrite these, so keep
 	// them in place for as long as we host.
-	if ( mode == "upnp" || mode == "relay" )
+	if ( mode == "relay" )
 	{
-		PartyUp_HostKeep( "ns_server_password", "hostPass" in st ? expect string( st.hostPass ) : "" )
-		PartyUp_HostKeep( "ns_auth_allow_insecure", mode == "relay" ? "1" : "0" )
-		PartyUp_HostKeep( "ns_report_server_to_masterserver", mode == "relay" ? "0" : "1" )
+		PartyUp_HostKeep( "ns_server_password", "" )
+		PartyUp_HostKeep( "ns_auth_allow_insecure", "1" )
+		PartyUp_HostKeep( "ns_report_server_to_masterserver", "0" )
 	}
 
 	if ( !file.hostPending )
 		return
-	if ( mode == "upnp" || mode == "relay" )
+	if ( mode == "relay" )
 	{
 		file.hostPending = false
 		if ( IsConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
