@@ -58,6 +58,10 @@ struct
 	bool relayJoined = false
 	string appliedLevel = ""
 	bool applying = false
+	// After we've sent our loadouts on this map: what the host had for each field, so changes
+	// the player makes during the match are kept for the next map.
+	table<string, string> afterApply = {}
+	float watchAt = -99.0
 } file
 
 // The member's relay join started (from FollowTo).
@@ -75,6 +79,7 @@ void function PartyUp_LoadoutsThink( table st )
 	{
 		file.relayJoined = false
 		file.appliedLevel = ""
+		file.afterApply = {}
 		file.snapshotAt = -99.0
 	}
 
@@ -94,6 +99,7 @@ void function PartyUp_LoadoutsThink( table st )
 	{
 		file.relayJoined = false
 		file.appliedLevel = ""
+		file.afterApply = {}
 		file.snapshotAt = -99.0
 		return
 	}
@@ -101,8 +107,18 @@ void function PartyUp_LoadoutsThink( table st )
 	if ( file.applying || !IsConnected() || !IsFullyConnected() )
 		return
 	string level = string( uiGlobal.loadedLevel )
-	if ( level == "" || level == file.appliedLevel )
+	if ( level == "" )
 		return
+	if ( level == file.appliedLevel )
+	{
+		// Loadouts are in: keep any the player edits during the match.
+		if ( Time() - file.watchAt >= SNAPSHOT_INTERVAL )
+		{
+			file.watchAt = Time()
+			PartyUp_LoadoutsWatch()
+		}
+		return
+	}
 	if ( file.snapshot.len() == 0 )
 	{
 		file.appliedLevel = level
@@ -139,14 +155,11 @@ void function PartyUp_LoadoutsSnapshot()
 		return
 	entity player = GetUIPlayer()
 	table<string, string> snap = {}
+	PartyUp_LoadoutsRead( player, snap )
+	if ( snap.len() == 0 )
+		return
 	try
 	{
-		for ( int i = 0; i < NUM_PERSISTENT_PILOT_LOADOUTS; i++ )
-			foreach ( prop in PartyUp_PilotProps() )
-				snap[ "pilot " + i + " " + prop ] <- PartyUp_LoadoutValue( player, "pilot", i, prop )
-		for ( int i = 0; i < NUM_PERSISTENT_TITAN_LOADOUTS; i++ )
-			foreach ( prop in PartyUp_TitanProps() )
-				snap[ "titan " + i + " " + prop ] <- PartyUp_LoadoutValue( player, "titan", i, prop )
 		file.pilotSpawn = player.GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
 		file.titanSpawn = player.GetPersistentVarAsInt( "titanSpawnLoadout.index" )
 	}
@@ -200,9 +213,113 @@ void function PartyUp_LoadoutsApply( string level )
 	if ( file.titanSpawn >= 0 )
 		ClientCommand( "RequestTitanLoadout " + file.titanSpawn )
 
+	// Check what the server actually took: it refuses items that are locked (progression on)
+	// or that don't exist on the host (another mod's weapon or skin).
+	wait 2.0
+	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+		return
+	array<string> refused = []
+	table<string, string> after = {}
+	PartyUp_LoadoutsRead( GetUIPlayer(), after )
+	foreach ( key, want in file.snapshot )
+	{
+		if ( key in after && after[ key ] != want && !PartyUp_IsCosmeticKey( key ) )
+			refused.append( key )
+	}
+	file.afterApply = after
+	file.watchAt = Time()
 	file.appliedLevel = level
-	if ( commands.len() > 0 )
+
+	if ( commands.len() == 0 )
+		return
+	if ( refused.len() == 0 )
+	{
 		PU_LoadoutNotice( "Your loadouts are back for this match (sent through the Steam relay)." )
+		return
+	}
+	array<string> shown = []
+	foreach ( key in refused )
+	{
+		if ( shown.len() == 3 )
+			break
+		shown.append( PartyUp_DescribeKey( key, file.snapshot[ key ] ) )
+	}
+	string more = refused.len() > shown.len() ? " and " + ( refused.len() - shown.len() ) + " more" : ""
+	string why = GetConVarBool( "ns_progression_enabled" )
+		? "Progression is on, and the host's server sees you at level 1. Turn progression off in Northstar's settings to use all your gear in relay matches."
+		: "The host's server doesn't have them (another mod's items?)."
+	PU_LoadoutNotice( "Loadouts are back, but " + refused.len() + " item(s) couldn't be used here: " + PartyUp_JoinList( shown ) + more + ". " + why )
+}
+
+// Fields the server may change on its own when it fixes skin/camo pairs: not worth reporting.
+bool function PartyUp_IsCosmeticKey( string key )
+{
+	return key.find( "SkinIndex" ) != null || key.find( "CamoIndex" ) != null || key.find( "skinIndex" ) != null
+		|| key.find( "camoIndex" ) != null || key.find( "decalIndex" ) != null || key.find( "DecalIndex" ) != null
+}
+
+// "pilot 2 primary" + "mp_weapon_r97" -> "pilot loadout 3 primary (mp_weapon_r97)"
+string function PartyUp_DescribeKey( string key, string value )
+{
+	array<string> parts = split( key, " " )
+	if ( parts.len() < 3 )
+		return key
+	return parts[ 0 ] + " loadout " + ( parts[ 1 ].tointeger() + 1 ) + " " + parts[ 2 ] + " (" + value + ")"
+}
+
+string function PartyUp_JoinList( array<string> items )
+{
+	string out = ""
+	foreach ( i, item in items )
+		out += ( i > 0 ? ", " : "" ) + item
+	return out
+}
+
+// During a relay match: fields the player changed since we applied go into the snapshot, so
+// the next map keeps the edit instead of putting the old loadout back.
+void function PartyUp_LoadoutsWatch()
+{
+	if ( !PartyUp_PersistenceReady() || file.afterApply.len() == 0 )
+		return
+	table<string, string> now = {}
+	PartyUp_LoadoutsRead( GetUIPlayer(), now )
+	foreach ( key, value in now )
+	{
+		if ( key in file.afterApply && file.afterApply[ key ] != value )
+		{
+			if ( key in file.snapshot )
+				file.snapshot[ key ] = value
+			else
+				file.snapshot[ key ] <- value
+			file.afterApply[ key ] = value
+		}
+	}
+	try
+	{
+		file.pilotSpawn = GetUIPlayer().GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
+		file.titanSpawn = GetUIPlayer().GetPersistentVarAsInt( "titanSpawnLoadout.index" )
+	}
+	catch ( ex )
+	{
+	}
+}
+
+// Every loadout field of the player as the connected server has it ("" on a read error).
+void function PartyUp_LoadoutsRead( entity player, table<string, string> into )
+{
+	try
+	{
+		for ( int i = 0; i < NUM_PERSISTENT_PILOT_LOADOUTS; i++ )
+			foreach ( prop in PartyUp_PilotProps() )
+				into[ "pilot " + i + " " + prop ] <- PartyUp_LoadoutValue( player, "pilot", i, prop )
+		for ( int i = 0; i < NUM_PERSISTENT_TITAN_LOADOUTS; i++ )
+			foreach ( prop in PartyUp_TitanProps() )
+				into[ "titan " + i + " " + prop ] <- PartyUp_LoadoutValue( player, "titan", i, prop )
+	}
+	catch ( ex )
+	{
+		printt( "[PartyUp] Couldn't read loadouts: " + ex )
+	}
 }
 
 void function PartyUp_LoadoutsDiff( entity player, string kind, int count, array<string> props, array<string> commands )
