@@ -6,7 +6,7 @@
 
 Client-side only. Servers don't need it, and there's nothing to host.
 
-**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
 > **You're on `labs`, for experiments and playtests. Things here may not work at all.** Current playtest: 1.5 private matches without port forwarding ([plan](docs/1.5-labs-playtest.md)). For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
@@ -49,7 +49,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.1.1-beta](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.1.1-beta) |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.4.0-Alpha](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.4.0-Alpha) |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.5.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.5.0-labs.1): private matches without port forwarding |
-| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0) |
+| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now |
 
 Pick your mod channel in the PartyUp Manager (Home → Channel). The manager updates itself from manager releases only; **Tools → Manager updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
@@ -60,7 +60,7 @@ Pick your mod channel in the PartyUp Manager (Home → Channel). The manager upd
 
 ### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-<version>.exe` from the [newest manager release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-v0.1.0).
+1. Download `PartyUp-Manager-<version>.exe` from the [newest manager release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0).
 2. Double-click it. If PartyUp isn't installed, it installs the newest build on your channel right away (Stable unless you change it, offering to close Titanfall 2 first).
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) branch.
 
@@ -256,7 +256,7 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.
 2. Add a `CHANGELOG.md` entry.
 3. Upload the zip to Thunderstore under team `zerofoxtrotalpha`.
-4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-v<version>` and attach `PartyUp-Manager-<version>.exe`.
+4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe`.
 
 ## Credits and license
 
