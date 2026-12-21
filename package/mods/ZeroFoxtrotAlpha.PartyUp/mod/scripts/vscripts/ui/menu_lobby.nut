@@ -404,6 +404,14 @@ void function StartPrivateMatch( var button )
 	if ( Hud_IsLocked( button ) )
 		return
 
+	// PartyUp: when you lead a party, Private Match hosts it for the party (UPnP self-check,
+	// Steam relay fallback, random password) and starts the match once that's ready.
+	if ( PartyUp_LeadsPartyNotHosting() )
+	{
+		PartyUp_ChatCommand( "host" )
+		return
+	}
+
 	ClientCommand( "StartPrivateMatchSearch" )
 }
 

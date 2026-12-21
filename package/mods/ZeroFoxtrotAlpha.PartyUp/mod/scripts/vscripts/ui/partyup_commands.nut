@@ -13,6 +13,7 @@ global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 global function PartyUp_QuickChat
+global function PartyUp_LeadsPartyNotHosting
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
@@ -396,6 +397,18 @@ array<string> function PartyUp_DiagLines()
 }
 
 // ---------------------------------------------------------------- hosting a private match
+
+// For the lobby's Private Match button: true if we lead a party and aren't hosting yet.
+// Without a party you get Northstar's normal private match.
+bool function PartyUp_LeadsPartyNotHosting()
+{
+	table st = PartyUp_StatusTable()
+	if ( !st.steam || !st.inParty || !st.leader )
+		return false
+	if ( "hostMode" in st && st.hostMode != "" )
+		return false
+	return true
+}
 
 void function PartyUp_HostKeep( string name, string value )
 {
