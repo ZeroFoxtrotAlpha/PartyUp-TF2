@@ -267,7 +267,7 @@ void function PartyUp_HubRender()
 					readyCount++
 			}
 			int total = expect array( st.members ).len()
-			info.append( "READY CHECK: " + readyCount + "/" + total + " ready" + ( meReady ? "" : "   (you're not ready yet)" ) )
+			info.append( "READY CHECK: " + readyCount + "/" + total + " ready" + ( meReady ? "" : "  (not you yet)" ) )
 		}
 		else if ( !leader )
 		{
@@ -281,10 +281,10 @@ void function PartyUp_HubRender()
 	{
 		array people = "people" in st ? expect array( st.people ) : []
 		info = [
-			"Favorites: " + PartyUp_HubCount( st, "favoriteNames" ) + "   Muted: " + PartyUp_HubCount( st, "mutedNames" ) + "   Blocked: " + PartyUp_HubCount( st, "blockedNames" ),
-			people.len() == 0 ? "No one here yet. People you party with show up here." : "Click someone on the left to change them.",
-			"[FAV] favorite   [MUTED] muted in party chat   [BLOCKED] blocked",
-			"For party members, you can also click their name under Members."
+			"Favorites " + PartyUp_HubCount( st, "favoriteNames" ) + "  |  Muted " + PartyUp_HubCount( st, "mutedNames" ) + "  |  Blocked " + PartyUp_HubCount( st, "blockedNames" ),
+			people.len() == 0 ? "No one yet: people you party with show up here." : "Click someone on the left to change them.",
+			"[MUTED]: muted in party chat only.",
+			"Party members: click their name under Members."
 		]
 	}
 	if ( file.mode == "person" && st.steam )
@@ -299,9 +299,9 @@ void function PartyUp_HubRender()
 			expect table( who )
 			info = [
 				streamer ? "Player" : file.modeName,
-				"Favorite: " + PartyUp_YesNo( who.fav ) + "   Muted: " + PartyUp_YesNo( who.muted ) + "   Blocked: " + PartyUp_YesNo( who.blocked ),
-				"Favorites can still invite you when Do Not Disturb is set to favorites only.",
-				"Blocked players can't invite you or talk in your party chat."
+				"Favorite " + PartyUp_YesNo( who.fav ) + "  |  Muted " + PartyUp_YesNo( who.muted ) + "  |  Blocked " + PartyUp_YesNo( who.blocked ),
+				"Favorites can invite you even with Do Not Disturb.",
+				"Blocked: no invites or party chat from them."
 			]
 		}
 	}

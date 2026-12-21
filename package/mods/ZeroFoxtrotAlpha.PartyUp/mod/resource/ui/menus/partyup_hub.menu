@@ -42,7 +42,7 @@ resource/ui/menus/partyup_hub.menu
 			xpos 100
 			ypos 138
 			zpos 0
-			wide 1780
+			wide 1345
 			tall 64
 			labelText ""
 			bgcolor_override "0 0 0 170"
@@ -55,8 +55,8 @@ resource/ui/menus/partyup_hub.menu
 			xpos 100
 			ypos 212
 			zpos 0
-			wide 520
-			tall 660
+			wide 455
+			tall 620
 			labelText ""
 			bgcolor_override "0 0 0 185"
 			visible 1
@@ -65,11 +65,11 @@ resource/ui/menus/partyup_hub.menu
 		BackB
 		{
 			ControlName Label
-			xpos 640
+			xpos 565
 			ypos 212
 			zpos 0
-			wide 520
-			tall 660
+			wide 405
+			tall 620
 			labelText ""
 			bgcolor_override "0 0 0 185"
 			visible 1
@@ -78,11 +78,24 @@ resource/ui/menus/partyup_hub.menu
 		BackC
 		{
 			ControlName Label
-			xpos 1180
+			xpos 980
 			ypos 212
 			zpos 0
-			wide 700
-			tall 660
+			wide 465
+			tall 620
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+		BackStatus
+		{
+			ControlName Label
+			xpos 100
+			ypos 842
+			zpos 0
+			wide 1345
+			tall 52
 			labelText ""
 			bgcolor_override "0 0 0 185"
 			visible 1
@@ -114,7 +127,7 @@ resource/ui/menus/partyup_hub.menu
 			zpos 100
 			xpos 10
 			ypos -5
-			wide 760
+			wide 1030
 			tall 30
 			textHidden 0
 			editable 1
@@ -131,7 +144,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName RuiButton
 			InheritProperties RuiSmallButton
-			wide 480
+			wide 420
 			ypos 30
 			labelText "PARTY"
 			pin_to_sibling BtnBoxLabel
@@ -142,8 +155,8 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName RuiButton
 			InheritProperties RuiSmallButton
-			wide 480
-			xpos 60
+			wide 380
+			xpos 40
 			labelText "SETTINGS"
 			pin_to_sibling HeaderA
 			pin_corner_to_sibling TOP_LEFT
@@ -153,8 +166,8 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName RuiButton
 			InheritProperties RuiSmallButton
-			wide 660
-			xpos 60
+			wide 430
+			xpos 40
 			labelText "MEMBERS"
 			pin_to_sibling HeaderB
 			pin_corner_to_sibling TOP_LEFT
@@ -166,7 +179,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 0
-			wide 480
+			wide 420
 			ypos 10
 			pin_to_sibling HeaderA
 			pin_corner_to_sibling TOP_LEFT
@@ -178,7 +191,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 1
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction0
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -189,7 +202,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 2
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction1
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -200,7 +213,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 3
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction2
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -211,7 +224,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 4
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction3
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -222,7 +235,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 5
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction4
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -233,7 +246,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 6
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction5
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -244,7 +257,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 7
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction6
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -255,7 +268,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 8
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction7
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -266,7 +279,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 9
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction8
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -277,7 +290,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 10
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction9
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -288,7 +301,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubAction
 			scriptID 11
-			wide 480
+			wide 420
 			pin_to_sibling BtnAction10
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -299,7 +312,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 0
-			wide 480
+			wide 380
 			ypos 10
 			pin_to_sibling HeaderB
 			pin_corner_to_sibling TOP_LEFT
@@ -311,7 +324,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 1
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting0
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -322,7 +335,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 2
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting1
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -333,7 +346,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 3
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting2
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -344,7 +357,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 4
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting3
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -355,7 +368,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 5
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting4
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -366,7 +379,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 6
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting5
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -377,7 +390,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 7
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting6
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -388,7 +401,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 8
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting7
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -399,7 +412,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubSetting
 			scriptID 9
-			wide 480
+			wide 380
 			pin_to_sibling BtnSetting8
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -410,7 +423,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubInfo
 			scriptID 0
-			wide 660
+			wide 430
 			ypos 10
 			pin_to_sibling HeaderC
 			pin_corner_to_sibling TOP_LEFT
@@ -422,7 +435,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubInfo
 			scriptID 1
-			wide 660
+			wide 430
 			pin_to_sibling BtnInfo0
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -433,7 +446,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubInfo
 			scriptID 2
-			wide 660
+			wide 430
 			pin_to_sibling BtnInfo1
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -444,7 +457,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubInfo
 			scriptID 3
-			wide 660
+			wide 430
 			pin_to_sibling BtnInfo2
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -455,7 +468,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubInfo
 			scriptID 4
-			wide 660
+			wide 430
 			pin_to_sibling BtnInfo3
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -466,7 +479,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 0
-			wide 660
+			wide 430
 			ypos 16
 			pin_to_sibling BtnInfo4
 			pin_corner_to_sibling TOP_LEFT
@@ -478,7 +491,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 1
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember0
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -489,7 +502,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 2
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember1
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -500,7 +513,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 3
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember2
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -511,7 +524,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 4
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember3
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -522,7 +535,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 5
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember4
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -533,7 +546,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 6
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember5
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -544,7 +557,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 7
-			wide 660
+			wide 430
 			pin_to_sibling BtnMember6
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -553,12 +566,10 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName RuiButton
 			InheritProperties RuiSmallButton
-			wide 1700
-			ypos 24
+			wide 1320
+			ypos 848
 			labelText ""
-			pin_to_sibling BtnAction11
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
+			xpos 112
 		}
 
 		FooterButtons
