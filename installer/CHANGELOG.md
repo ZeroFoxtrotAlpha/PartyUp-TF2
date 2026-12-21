@@ -2,7 +2,7 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
-## 0.2.0
+## 0.2.0-testing.1
 
 For PartyUp 1.6, where private matches run through the Steam relay.
 
