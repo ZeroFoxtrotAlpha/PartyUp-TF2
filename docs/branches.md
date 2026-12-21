@@ -20,8 +20,8 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 
 | Branch | Track | What it is | Tag | Release |
 |---|---|---|---|---|
-| `manager-stable` | **Stable** | Released manager versions | `manager-v0.1.0` | Normal release |
-| `manager-testing` | **Testing** | Unstable or experimental manager builds | `manager-v0.2.0-testing.1` | Pre-release |
+| `manager-stable` | **Stable** | Released manager versions | `manager-0.1.0` | Normal release |
+| `manager-testing` | **Testing** | Unstable or experimental manager builds | `manager-0.2.0-testing.1` | Pre-release |
 
 - Each manager release attaches one file: `PartyUp-Manager-<version>.exe` (for example `PartyUp-Manager-0.1.0.exe`).
 - The manager isn't tied to a mod version. It installs whatever mod channel the user picks, from GitHub or a zip file.
