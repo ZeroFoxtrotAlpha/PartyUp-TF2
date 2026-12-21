@@ -16,6 +16,7 @@ struct
 {
 	var menu
 	var textBox
+	var boxLabel
 	var statusLabel
 	array<var> actionButtons
 	array<var> settingButtons
@@ -26,9 +27,12 @@ struct
 	array<string> memberNames
 	string lastNotice = ""
 	// The Party column can switch to a sub-list (dialogs only hold 4 buttons):
-	// "main", "quick", "member", "people" or "more". modeName is the member for "member".
+	// "main", "quick", "member", "people", "person" or "more". modeName is the member for
+	// "member"; modeId/modeName the person (Steam ID) for "person".
 	string mode = "main"
 	string modeName = ""
+	string modeId = ""
+	int peoplePage = 0
 	// Waiting for the network check to finish, to show its result.
 	bool netPending = false
 	var netRunsBefore = 0
@@ -44,6 +48,7 @@ void function PartyUp_InitHubMenu()
 	RegisterSignal( "PartyUpHubClosed" )
 	file.menu = GetMenu( "PartyUpHubMenu" )
 	file.textBox = Hud_GetChild( file.menu, "TextBox" )
+	file.boxLabel = Hud_GetChild( file.menu, "BtnBoxLabel" )
 	file.statusLabel = Hud_GetChild( file.menu, "BtnStatus" )
 
 	for ( int i = 0; i < HUB_ACTIONS; i++ )
@@ -149,6 +154,17 @@ void function PartyUp_HubRender()
 	if ( !st.steam && file.mode != "more" )
 		file.mode = "main"
 	Hud_SetText( Hud_GetChild( file.menu, "HeaderA" ), PartyUp_HubModeTitle( streamer ) )
+	// The text box is only for naming the party (leader). Everything else is a click.
+	if ( leader && file.mode == "main" )
+	{
+		Hud_Show( file.textBox )
+		Hud_Show( file.boxLabel )
+	}
+	else
+	{
+		Hud_Hide( file.textBox )
+		Hud_Hide( file.boxLabel )
+	}
 	if ( file.mode != "main" )
 	{
 		PartyUp_HubSubmenu( labels, leader, streamer )
@@ -197,7 +213,7 @@ void function PartyUp_HubRender()
 		}
 		PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
 		if ( leader )
-			PartyUp_HubAdd( labels, "name", "Set Party Name (from box)" )
+			PartyUp_HubAdd( labels, "name", "Set Party Name (type it at the top)" )
 		PartyUp_HubAdd( labels, "people", "People..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
@@ -263,12 +279,31 @@ void function PartyUp_HubRender()
 		info.append( update )
 	if ( file.mode == "people" && st.steam )
 	{
+		array people = "people" in st ? expect array( st.people ) : []
 		info = [
-			"Favorites: " + PartyUp_HubListText( st, "favoriteNames", streamer ),
-			"Muted: " + PartyUp_HubListText( st, "mutedNames", streamer ),
-			"Blocked: " + PartyUp_HubListText( st, "blockedNames", streamer ),
-			"Type a name in the box at the top, then pick on the left."
+			"Favorites: " + PartyUp_HubCount( st, "favoriteNames" ) + "   Muted: " + PartyUp_HubCount( st, "mutedNames" ) + "   Blocked: " + PartyUp_HubCount( st, "blockedNames" ),
+			people.len() == 0 ? "No one here yet. People you party with show up here." : "Click someone on the left to change them.",
+			"[FAV] favorite   [MUTED] muted in party chat   [BLOCKED] blocked",
+			"For party members, you can also click their name under Members."
 		]
+	}
+	if ( file.mode == "person" && st.steam )
+	{
+		table ornull who = PartyUp_HubPerson( st, file.modeId )
+		if ( who == null )
+		{
+			file.mode = "people"
+		}
+		else
+		{
+			expect table( who )
+			info = [
+				streamer ? "Player" : file.modeName,
+				"Favorite: " + PartyUp_YesNo( who.fav ) + "   Muted: " + PartyUp_YesNo( who.muted ) + "   Blocked: " + PartyUp_YesNo( who.blocked ),
+				"Favorites can still invite you when Do Not Disturb is set to favorites only.",
+				"Blocked players can't invite you or talk in your party chat."
+			]
+		}
 	}
 	PartyUp_HubFill( file.infoLines, info )
 
@@ -391,6 +426,9 @@ void function PartyUp_HubActionClicked( var button )
 			PartyUp_HubRun( "readycheck cancel" )
 			break
 		case "people":
+			file.peoplePage = 0
+			file.mode = action
+			break
 		case "more":
 			file.mode = action
 			break
@@ -404,7 +442,15 @@ void function PartyUp_HubActionClicked( var button )
 			file.mode = "quick"
 			break
 		case "name":
-			PartyUp_HubRun( "name " + text )
+			if ( text == "" )
+			{
+				PartyUp_HubNotice( "Type the party name in the box at the top, then click Set Party Name." )
+			}
+			else
+			{
+				PartyUp_HubRun( "name " + text )
+				Hud_SetText( file.textBox, "" )
+			}
 			break
 		case "leave":
 			PU_HubLeave()
@@ -499,6 +545,8 @@ string function PartyUp_HubModeTitle( bool streamer )
 			return streamer ? "PARTY MEMBER" : file.modeName.toupper()
 		case "people":
 			return "PEOPLE"
+		case "person":
+			return streamer ? "PLAYER" : file.modeName.toupper()
 		case "more":
 			return "MORE"
 	}
@@ -517,26 +565,58 @@ void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool stream
 			break
 
 		case "member":
+		{
+			table st = PartyUp_HubStatus()
 			if ( leader )
 			{
 				PartyUp_HubAdd( labels, "lead", "Make Party Leader" )
 				PartyUp_HubAdd( labels, "kick", "Remove from Party" )
 			}
-			PartyUp_HubAdd( labels, "mute", "Mute in Party Chat" )
-			PartyUp_HubAdd( labels, "unmute", "Unmute" )
-			PartyUp_HubAdd( labels, "fav", "Add to Favorites" )
-			PartyUp_HubAdd( labels, "unfav", "Remove from Favorites" )
+			bool muted = PartyUp_HubListHas( st, "mutedNames", file.modeName )
+			bool fav = PartyUp_HubListHas( st, "favoriteNames", file.modeName )
+			PartyUp_HubAdd( labels, muted ? "unmute" : "mute", muted ? "Unmute in Party Chat" : "Mute in Party Chat" )
+			PartyUp_HubAdd( labels, fav ? "unfav" : "fav", fav ? "Remove from Favorites" : "Add to Favorites" )
 			PartyUp_HubAdd( labels, "block", "Block" )
 			break
+		}
 
 		case "people":
-			PartyUp_HubAdd( labels, "fav", "Add to Favorites (name in box)" )
-			PartyUp_HubAdd( labels, "unfav", "Remove from Favorites (name in box)" )
-			PartyUp_HubAdd( labels, "block", "Block (name in box)" )
-			PartyUp_HubAdd( labels, "unblock", "Unblock (name in box)" )
-			PartyUp_HubAdd( labels, "mute", "Mute (name in box)" )
-			PartyUp_HubAdd( labels, "unmute", "Unmute (name in box)" )
+		{
+			// Everyone you've favorited, muted or blocked, then recent players: click to change.
+			table st = PartyUp_HubStatus()
+			array people = "people" in st ? expect array( st.people ) : []
+			int perPage = 10
+			int pages = people.len() == 0 ? 1 : ( people.len() + perPage - 1 ) / perPage
+			if ( file.peoplePage >= pages )
+				file.peoplePage = pages - 1
+			int first = file.peoplePage * perPage
+			for ( int i = first; i < people.len() && i < first + perPage; i++ )
+			{
+				table who = expect table( people[ i ] )
+				string shown = streamer ? "Player " + ( i + 1 ) : expect string( who.name )
+				string tags = ( who.fav ? "  [FAV]" : "" ) + ( who.muted ? "  [MUTED]" : "" ) + ( who.blocked ? "  [BLOCKED]" : "" )
+				if ( tags == "" && who.recent )
+					tags = "  (recent)"
+				PartyUp_HubAdd( labels, "p" + i, shown + tags )
+			}
+			if ( pages > 1 )
+				PartyUp_HubAdd( labels, "page", "More people  (page " + ( file.peoplePage + 1 ) + " of " + pages + ")  >" )
 			break
+		}
+
+		case "person":
+		{
+			table st = PartyUp_HubStatus()
+			table ornull who = PartyUp_HubPerson( st, file.modeId )
+			if ( who != null )
+			{
+				expect table( who )
+				PartyUp_HubAdd( labels, who.fav ? "unfav" : "fav", who.fav ? "Remove from Favorites" : "Add to Favorites" )
+				PartyUp_HubAdd( labels, who.muted ? "unmute" : "mute", who.muted ? "Unmute in Party Chat" : "Mute in Party Chat" )
+				PartyUp_HubAdd( labels, who.blocked ? "unblock" : "block", who.blocked ? "Unblock" : "Block" )
+			}
+			break
+		}
 
 		case "more":
 			PartyUp_HubAdd( labels, "netcheck", file.netPending ? "Checking your network..." : "Check My Network (can I host?)" )
@@ -552,7 +632,7 @@ void function PartyUp_HubSubmenuClicked( string action )
 {
 	if ( action == "back" )
 	{
-		file.mode = "main"
+		file.mode = file.mode == "person" ? "people" : "main"
 		return
 	}
 
@@ -570,7 +650,33 @@ void function PartyUp_HubSubmenuClicked( string action )
 			return
 
 		case "people":
-			PartyUp_HubWithText( action + " " )
+			if ( action == "page" )
+			{
+				file.peoplePage++
+				table st = PartyUp_HubStatus()
+				array people = "people" in st ? expect array( st.people ) : []
+				if ( file.peoplePage * 10 >= people.len() )
+					file.peoplePage = 0
+				return
+			}
+			if ( action.find( "p" ) == 0 )
+			{
+				int index = action.slice( 1 ).tointeger()
+				table st = PartyUp_HubStatus()
+				array people = "people" in st ? expect array( st.people ) : []
+				if ( index < people.len() )
+				{
+					table who = expect table( people[ index ] )
+					file.modeId = expect string( who.id )
+					file.modeName = expect string( who.name )
+					file.mode = "person"
+				}
+			}
+			return
+
+		case "person":
+			// By Steam ID ("#..."), so it works for anyone on the list, friend or not.
+			PartyUp_HubRun( action + " #" + file.modeId )
 			return
 
 		case "more":
@@ -602,31 +708,40 @@ void function PartyUp_HubSubmenuClicked( string action )
 	}
 }
 
-string function PartyUp_HubListText( table st, string key, bool hideNames )
+int function PartyUp_HubCount( table st, string key )
 {
-	if ( !( key in st ) )
-		return "none"
-	array list = expect array( st[ key ] )
-	if ( list.len() == 0 )
-		return "none"
-	if ( hideNames )
-		return list.len() + " (names hidden in streamer mode)"
-	array<string> names
-	foreach ( item in list )
-		names.append( expect string( item ) )
-	return PU_HubJoin( names, ", " )
+	return key in st ? expect array( st[ key ] ).len() : 0
 }
 
-// Runs a command that needs the name typed in the box.
-void function PartyUp_HubWithText( string command )
+bool function PartyUp_HubListHas( table st, string key, string name )
 {
-	string text = PartyUp_HubText()
-	if ( text == "" )
+	if ( !( key in st ) )
+		return false
+	foreach ( item in expect array( st[ key ] ) )
 	{
-		PartyUp_HubNotice( "Type the name in the box at the top first." )
-		return
+		if ( expect string( item ) == name )
+			return true
 	}
-	PartyUp_HubRun( command + text )
+	return false
+}
+
+// The People list entry for a Steam ID, or null.
+table ornull function PartyUp_HubPerson( table st, string id )
+{
+	if ( !( "people" in st ) )
+		return null
+	foreach ( item in expect array( st.people ) )
+	{
+		table who = expect table( item )
+		if ( who.id == id )
+			return who
+	}
+	return null
+}
+
+string function PartyUp_YesNo( var value )
+{
+	return value ? "yes" : "no"
 }
 
 void function PartyUp_HubLinesDialog( string header, array<string> lines )

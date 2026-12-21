@@ -101,12 +101,12 @@ Open it from any of these:
 
 It has everything you'd otherwise type in chat:
 - **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, leave
-- **People...:** favorites, muted and blocked players; add or remove anyone by name
+- **People...:** a clickable list of your favorites, muted and blocked players and recent players; click someone to favorite, mute or block them (or undo it)
 - **More...:** diagnostics, check for updates, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
 
-The text box at the top is for the party name or a player's name.
+The text box at the top (party leader only) sets the party name. Everything else is a click.
 
 ### Inviting friends
 

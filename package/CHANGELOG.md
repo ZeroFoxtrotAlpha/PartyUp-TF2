@@ -6,6 +6,11 @@
   - If something still doesn't stick (another mod's items the host doesn't have), PartyUp tells you which items and why.
   - Loadout changes you make during a relay match are kept: the next map uses your edited loadouts, not the ones from before the match.
 - **Rejoin the leader's match.** When you're in a party and not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Same as `/p follow`.
+- **Easier to read and use Party page.**
+  - Dark panels behind each column, so the text stands out from the lobby background.
+  - **People** is now a clickable list of everyone you've favorited, muted or blocked, plus recent players (10 per page). Click someone for **Add to / Remove from Favorites**, **Mute / Unmute** and **Block / Unblock**, with no typing. Works for anyone on the list, friend or not.
+  - A party member's options show what applies to them (Mute or Unmute, Add or Remove Favorite).
+  - The text box only shows for the party leader, labelled **Party name**, and clears after you set it.
 - **Removed: saved groups, server password sharing and the Discord webhook.** The Party page, chat commands (`/p group`, `party sharepass`, `/p webhook`) and their settings are gone. Relay private matches don't use passwords, so there was nothing left to share. (Votes were already removed in 1.4.0.)
 
 ## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)

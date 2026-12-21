@@ -152,6 +152,10 @@ fn find_member(s: &Steam, p: &Party, name: &str) -> Option<u64> {
 
 /// Member, or Steam friend, whose name matches.
 fn find_person(s: &Steam, p: &Party, name: &str) -> Option<u64> {
+    // "#76561198..." from the Party page's people list: an exact Steam ID, no name lookup.
+    if let Some(id) = name.trim().strip_prefix('#').and_then(|v| v.parse::<u64>().ok()) {
+        return Some(id);
+    }
     find_member(s, p, name).or_else(|| {
         let want = name.trim().to_lowercase();
         let friends = s.friends();
@@ -868,6 +872,46 @@ fn names_json(s: &Steam, set: &HashSet<u64>) -> String {
     names.iter().map(|n| json_str(n)).collect::<Vec<_>>().join(",")
 }
 
+/// People for the Party page's People list: everyone favorited, muted or blocked, then recent
+/// players, each with their Steam ID (as text) so the page can act on them without typing.
+fn people_json(s: &Steam, p: &Party) -> String {
+    let me = s.me();
+    let mut ids: Vec<u64> = vec![];
+    for id in p.favorites.iter().chain(p.muted.iter()).chain(p.blocked.iter()) {
+        if !ids.contains(id) && *id != me {
+            ids.push(*id);
+        }
+    }
+    ids.sort_by_key(|id| s.name_of(*id).to_lowercase());
+    for id in &p.recent {
+        if ids.len() >= 30 {
+            break;
+        }
+        if !ids.contains(id) && *id != me {
+            ids.push(*id);
+        }
+    }
+    ids.iter()
+        .filter_map(|id| {
+            let name = s.name_of(*id);
+            if name.is_empty() {
+                return None;
+            }
+            Some(format!(
+                "{{\"id\":{},\"name\":{},\"fav\":{},\"muted\":{},\"blocked\":{},\"recent\":{},\"member\":{}}}",
+                json_str(&id.to_string()),
+                json_str(&name),
+                p.favorites.contains(id),
+                p.muted.contains(id),
+                p.blocked.contains(id),
+                p.recent.contains(id),
+                p.members.contains(id)
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join(",")
+}
+
 /// JSON snapshot for Squirrel's DecodeJSON.
 pub fn status_json(s: &Steam, p: &Party) -> String {
     let members = p.members.iter().map(|m| json_str(&s.name_of(*m))).collect::<Vec<_>>().join(",");
@@ -884,7 +928,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -910,6 +954,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         names_json(s, &p.blocked),
         names_json(s, &p.muted),
         names_json(s, &p.favorites),
+        people_json(s, p),
         json_str(&p.host_mode),
         json_str(&host_kind),
         tunnel_port,
