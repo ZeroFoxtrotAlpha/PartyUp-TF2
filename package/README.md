@@ -58,6 +58,11 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 
 ## Install
 
-Install from FlightCore's mod browser. To install by hand, extract the package into `R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.1.0/`.
+PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
+
+- **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
+- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.1.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
+
+You can keep launching the game from FlightCore after installing either way.
 
 The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).
