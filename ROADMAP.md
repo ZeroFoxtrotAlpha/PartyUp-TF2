@@ -43,7 +43,6 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 
 ## Social
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-- [ ] **Party loadout sharing:** send your loadout to the party; others can copy it with one click. *(On hold: writing loadouts safely needs in-game testing.)*
 - [ ] **Party stats:** end-of-match summary of the party's kills, deaths, and best player.
 
 ## Discord
