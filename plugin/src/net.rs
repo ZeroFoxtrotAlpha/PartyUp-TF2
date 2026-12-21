@@ -269,9 +269,9 @@ impl Tunnel {
 
     /// Member side: opens a local UDP port for the game and carries it to the host.
     pub fn member(api: RelayApi, host: u64) -> Result<Tunnel, String> {
-        // Every local address, so the game can reach it as 127.0.0.2 or by this PC's LAN address
-        // (a manual fallback). Packets from anywhere but this PC are dropped below.
-        let sock = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).map_err(|e| format!("couldn't open a local port ({e})"))?;
+        // Bound to 127.0.0.2 itself, not every address: the game only accepts answers from the
+        // exact address it connected to, and an any-address socket answers from 127.0.0.1.
+        let sock = UdpSocket::bind((MEMBER_ADDR, 0)).map_err(|e| format!("couldn't open a local port ({e})"))?;
         let own = own_addresses();
         sock.set_nonblocking(true).map_err(|e| e.to_string())?;
         let port = Arc::new(AtomicU16::new(sock.local_addr().map(|a| a.port()).unwrap_or(0)));
