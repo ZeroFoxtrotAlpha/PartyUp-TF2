@@ -28,8 +28,7 @@ Everything that happens inside a match, shipped together as one update.
 - [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
 
 ## Social and Steam update (its own release)
-Voice, presence and invites through Steam and Discord, shipped together as one update.
-- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
+Presence and invites through Steam and Discord, shipped together as one update.
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
 - [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
 - [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
@@ -45,7 +44,7 @@ Voice, presence and invites through Steam and Discord, shipped together as one u
 - [ ] **Keybinds:** keys for party chat, ready up, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
 - [ ] **Full controller support** in the invite and party screens. *(On hold: needs testing with a controller.)*
 - [ ] **Translations:** party screens in other languages.
-
+- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*

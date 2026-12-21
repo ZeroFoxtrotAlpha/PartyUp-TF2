@@ -214,7 +214,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 Coming next:
 - **1.5: private matches through the Steam relay:** no port forwarding, loadouts that come with you, Rejoin Match, and ready up before the leader starts. In Labs now.
 - **In-game update:** a party HUD, party markers, scoreboard highlight, pings and callouts, and a quick chat wheel, released together.
-- **Social and Steam update:** party voice chat, Steam and Discord rich presence (with Discord invites), Steam's own invite window, and the Steam overlay under Northstar.
+- **Social and Steam update:** Steam and Discord rich presence (with Discord invites), Steam's own invite window, and the Steam overlay under Northstar.
 - **Following and servers:** a PartyUp server picker with room for the whole party, and a "wait for me" queue.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
