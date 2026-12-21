@@ -79,7 +79,7 @@ array<string> function PartyUp_UICommands()
 {
 	return [ "help", "?", "lead", "leader", "ready", "r", "kick", "name", "mute", "unmute",
 		"block", "unblock", "fav", "unfav", "dnd", "private", "open", "sounds", "compact", "streamer", "colorblind", "delay",
-		"q", "quick", "unready", "notready", "host", "unhost", "netcheck", "network", "diag", "status", "update", "rejoin",
+		"q", "quick", "unready", "notready", "host", "unhost", "netcheck", "network", "diag", "status", "update", "rejoin", "back", "rejoinmatch",
 		"keys", "binds" ]
 }
 

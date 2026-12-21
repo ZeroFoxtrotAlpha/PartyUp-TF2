@@ -150,6 +150,7 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
+| `/p back` | Rejoin the match: members go to the leader's server; the leader goes back to the last match (within 15 minutes) and the party follows |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
 | `/p host` / `/p host stop` | Host a private match for the party through the Steam relay / stop hosting |

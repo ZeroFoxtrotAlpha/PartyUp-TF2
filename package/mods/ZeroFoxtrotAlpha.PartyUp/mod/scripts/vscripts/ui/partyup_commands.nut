@@ -46,7 +46,7 @@ array<string> function PartyUp_HelpLines()
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
 		"/p ready | /p unready (the leader can only start once everyone is ready) | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
-		"/p rejoin | /p keys (key binding tips)",
+		"/p rejoin (last party) | /p back (rejoin the match) | /p keys (key binding tips)",
 		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
@@ -238,6 +238,11 @@ bool function PartyUp_RunCommand( string text )
 
 		case "unhost":
 			PartyUp_Send( "HOSTSTOP", "" )
+			return true
+
+		case "back":
+		case "rejoinmatch":
+			PartyUp_RejoinMatch()
 			return true
 
 		case "rejoin":

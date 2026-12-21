@@ -9,6 +9,8 @@ global function PartyUp_OpenInvite
 global function PartyUp_ShowPartyDialog
 global function PartyUp_Notice
 global function PartyUp_CanRejoinLeader
+global function PartyUp_LeaderRejoinLabel
+global function PartyUp_RejoinMatch
 global function PartyUp_WaitingForReady
 global function PartyUp_ShowNotReady
 
@@ -18,6 +20,7 @@ const int FOLLOW_MAX_TRIES = 3
 const float PUBLISH_SETTLE = 2.0      // leader: a server must stay the same this long before it's shared
 const float LEADER_CHANGE_HOLD = 3.0  // member: wait this long after a new leader takes over
 const int MAX_PARTY = 8
+const float LEADER_REJOIN_WINDOW = 900.0  // leader: offer the last match for 15 minutes after leaving it
 
 struct
 {
@@ -49,6 +52,12 @@ struct
 
 	// leader: members who haven't readied up (the lobby locks Server Browser and Private Match)
 	array<string> notReady = []
+
+	// leader: the last match we were in, so we can get back to it (and take the party along)
+	string lastMatch = ""
+	string lastMatchId = ""
+	bool lastMatchHosted = false
+	float lastMatchSeen = -9999.0
 } file
 
 void function PartyUp_UIInit()
@@ -143,6 +152,122 @@ bool function PartyUp_LeaderUsesRelay( table st )
 	return "hostKind" in st && st.hostKind == "relay"
 }
 
+// Leader, back in our own lobby, recently in a match: the Party page's rejoin label, or "".
+string function PartyUp_LeaderRejoinLabel( table st )
+{
+	if ( !st.steam || !( "inParty" in st ) || !st.inParty || !st.leader || file.joining != "" )
+		return ""
+	if ( file.lastMatch == "" || Time() - file.lastMatchSeen > LEADER_REJOIN_WINDOW )
+		return ""
+	if ( PartyUp_InRemoteGame() || ( "hostMode" in st && st.hostMode != "" ) )
+		return ""
+	if ( file.lastMatchHosted )
+		return ">> Rejoin Last Match (host it again) <<"
+	bool streamer = "streamer" in st && st.streamer == true
+	return ">> Rejoin " + ( streamer ? "Last Match" : file.lastMatch ) + " <<"
+}
+
+// The Party page's rejoin button and /p back.
+// Member: go to the leader's match. Leader: back to the last match, and the party follows.
+void function PartyUp_RejoinMatch()
+{
+	table st = PartyUp_GetStatus()
+	if ( !st.steam || !( "inParty" in st ) || !st.inParty )
+	{
+		PU_LocalNotice( "You're not in a party. To get back into your last party, use Rejoin Last Party (or /p rejoin)." )
+		return
+	}
+	if ( !st.leader )
+	{
+		if ( !PartyUp_CanRejoinLeader( st ) )
+		{
+			PU_LocalNotice( PartyUp_InRemoteGame() ? "You're already in the leader's match." : "The leader isn't in a match right now, so there's nothing to rejoin yet." )
+			return
+		}
+		array<string> followArgs = [ "follow" ]
+		PartyUp_ConCommand( followArgs )
+		PU_LocalNotice( "Rejoining the leader's match..." )
+		return
+	}
+	if ( PartyUp_LeaderRejoinLabel( st ) == "" )
+	{
+		PU_LocalNotice( PartyUp_InRemoteGame() ? "You're already in a match." : "No recent match to rejoin (it's offered for 15 minutes after you leave one)." )
+		return
+	}
+	if ( file.lastMatchHosted )
+	{
+		// Your own private match closed when you left it, so host a new one and the party
+		// follows. Hosting is a new custom match: everyone has to be ready first.
+		if ( PartyUp_WaitingForReady() )
+		{
+			PartyUp_ShowNotReady()
+			return
+		}
+		array<string> hostArgs = [ "host" ]
+		PartyUp_ConCommand( hostArgs )
+		return
+	}
+	// Same match the party was already in, so no ready check: members follow as usual.
+	thread PartyUp_LeaderRejoinServer( file.lastMatch, file.lastMatchId )
+}
+
+void function PartyUp_LeaderRejoinServer( string serverName, string serverId )
+{
+	file.joining = serverName
+	OnThreadEnd( function() : ()
+	{
+		file.joining = ""
+	} )
+
+	PU_LocalNotice( "Rejoining " + serverName + "..." )
+	NSRequestServerList()
+	float timeout = Time() + 15.0
+	while ( NSIsRequestingServerList() && Time() < timeout )
+		WaitFrame()
+	if ( !NSMasterServerConnectionSuccessful() )
+	{
+		PU_LocalNotice( "Couldn't rejoin " + serverName + ": couldn't reach the Northstar server list." )
+		return
+	}
+
+	ServerInfo target
+	bool found = false
+	foreach ( ServerInfo server in NSGetGameServers() )
+	{
+		if ( ( serverId != "" && server.id == serverId ) || ( serverId == "" && server.name == serverName ) )
+		{
+			target = server
+			found = true
+			break
+		}
+	}
+	if ( !found )
+	{
+		PU_LocalNotice( "Couldn't rejoin " + serverName + ": it isn't in the server list any more." )
+		return
+	}
+	if ( target.playerCount >= target.maxPlayerCount )
+	{
+		PU_LocalNotice( "Couldn't rejoin " + serverName + ": it's full." )
+		return
+	}
+	if ( target.requiresPassword )
+	{
+		PU_LocalNotice( "Couldn't rejoin " + serverName + ": it has a password. Join it from the server browser instead." )
+		return
+	}
+
+	NSTryAuthWithServer( target.index, "" )
+	while ( NSIsAuthenticatingWithServer() )
+		WaitFrame()
+	if ( !NSWasAuthSuccessful() )
+	{
+		PU_LocalNotice( "Couldn't rejoin " + serverName + ": " + NSGetAuthFailReason() )
+		return
+	}
+	NSConnectToAuthedServer()
+}
+
 // ---------------------------------------------------------------- think loop
 
 void function PartyUp_Think()
@@ -206,6 +331,18 @@ void function PartyUp_Think()
 			}
 			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
 				continue
+
+			// Remember where we are, for "Rejoin Last Match" after leaving or a crash to the lobby.
+			if ( server != "" )
+			{
+				if ( file.lastMatch != server )
+					file.lastMatchId = ""
+				file.lastMatch = server
+				file.lastMatchHosted = "hostMode" in st && st.hostMode != ""
+				file.lastMatchSeen = Time()
+				if ( file.idServer == server && file.resolvedId != "" )
+					file.lastMatchId = file.resolvedId
+			}
 
 			// Server passwords aren't shared (relay private matches don't use one).
 			string pass = ""

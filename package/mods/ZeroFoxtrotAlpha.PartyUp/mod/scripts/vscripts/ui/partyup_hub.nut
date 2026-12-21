@@ -187,6 +187,9 @@ void function PartyUp_HubRender()
 	{
 		if ( PartyUp_CanRejoinLeader( st ) )
 			PartyUp_HubAdd( labels, "rejoinmatch", ">> Rejoin " + ( streamer ? "the Leader's" : expect string( st.leaderName ) + "'s" ) + " Match <<" )
+		string leaderRejoin = PartyUp_LeaderRejoinLabel( st )
+		if ( leaderRejoin != "" )
+			PartyUp_HubAdd( labels, "rejoinmatch", leaderRejoin )
 		PartyUp_HubAdd( labels, "invite", "Invite Friends" )
 		// Members ready up; the leader can only open the server browser or start a private
 		// match once everyone is ready.
@@ -398,10 +401,8 @@ void function PartyUp_HubActionClicked( var button )
 			PartyUp_HubRun( "rejoin" )
 			break
 		case "rejoinmatch":
-			// Same as /p follow: forget "you left, so you won't be pulled back" and failed tries.
-			array<string> followArgs = [ "follow" ]
-			PartyUp_ConCommand( followArgs )
-			PartyUp_HubNotice( "Rejoining the leader's match..." )
+			// Member: same as /p follow. Leader: back to the last match (the party follows).
+			PartyUp_RejoinMatch()
 			PartyUp_HubRender()
 			break
 		case "ready":
