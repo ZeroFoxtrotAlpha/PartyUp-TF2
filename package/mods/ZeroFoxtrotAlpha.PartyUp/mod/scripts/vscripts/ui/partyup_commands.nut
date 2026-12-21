@@ -247,9 +247,11 @@ bool function PartyUp_RunCommand( string text )
 		case "groups":
 		{
 			array<string> parts = split( arg, " " )
-			string action = parts.len() > 0 ? parts[0].tolower() : "list"
+			string action = parts.len() > 0 ? strip( parts[0] ).tolower() : ""
 			if ( parts.len() > 0 )
 				parts.remove( 0 )
+			if ( action == "" )
+				action = "list"
 			string groupName = PartyUp_JoinWords( parts )
 			if ( action == "save" )
 				PartyUp_Send( "GROUPSAVE", groupName )

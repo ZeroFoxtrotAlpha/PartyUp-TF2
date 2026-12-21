@@ -177,7 +177,10 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
             p.ready_check = true;
             p.ready.clear();
             p.ready.insert(from);
-            if from == s.me() {
+            if p.members.len() <= 1 {
+                p.ready_check = false;
+                p.notice("Everyone is ready! (1/1)");
+            } else if from == s.me() {
                 p.notice(&format!("Ready check started (1/{}). Members type /p ready.", p.members.len()));
             } else {
                 p.notice(&format!("{} started a ready check. Type /p ready when you're ready.", who(s, p, from, true)));
