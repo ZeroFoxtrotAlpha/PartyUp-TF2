@@ -36,6 +36,7 @@ pub struct Party {
     ready: HashSet<u64>,
     version_warned: HashSet<u64>,
     rejoining: bool,
+    last_failed_join: u64,
     recent: Vec<u64>,
     groups: BTreeMap<String, Vec<u64>>,
     loaded: bool,
@@ -92,6 +93,12 @@ fn refresh_members(s: &Steam, p: &mut Party) {
     p.members = s.members(p.lobby);
     check_versions(s, p);
     note_recent(s, p);
+    // Auto-rejoin only makes sense if someone else is in the party (a solo party ends when you leave).
+    if p.members.len() >= 2 {
+        write_file("last_party.txt", &format!("{} {}", p.lobby, now_secs()));
+    } else {
+        remove_file("last_party.txt");
+    }
     let owner = s.owner(p.lobby);
     if p.owner != 0 && owner != p.owner && owner != 0 {
         let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", who(s, p, owner, true)) };
@@ -388,6 +395,11 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
         CB_LOBBY_ENTER => {
             let Some(e) = read::<LobbyEnter>(data) else { return };
             if e.response != ENTER_RESPONSE_SUCCESS {
+                // Steam can report one failed join twice; only say it once.
+                if p.last_failed_join == e.lobby {
+                    return;
+                }
+                p.last_failed_join = e.lobby;
                 if p.rejoining {
                     p.rejoining = false;
                     remove_file("last_party.txt");
@@ -398,7 +410,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 return;
             }
             p.rejoining = false;
-            write_file("last_party.txt", &format!("{} {}", e.lobby, now_secs()));
+            p.last_failed_join = 0;
             if p.lobby != 0 && p.lobby != e.lobby {
                 s.leave_lobby(p.lobby);
             }
