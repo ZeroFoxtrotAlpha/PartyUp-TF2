@@ -48,6 +48,10 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 `main` always has the latest code. The PartyUp Manager's **Choose a version online** offers the newest stable, beta and alpha releases separately, and it tells you when the channel you're on has an update.
 
+## Branches and releases
+
+The mod ships on four channels (`main` stable, `beta`, `alpha`, `labs`) and the PartyUp Manager on its own two (`manager-stable`, `manager-testing`). See **[docs/branches.md](docs/branches.md)** for what each is, and how tags and files are named.
+
 ## Install
 
 > **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
