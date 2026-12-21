@@ -27,6 +27,10 @@ struct
 	// leader: debounce loading screens
 	string pendingServer = "\x01"
 	float pendingSince = 0.0
+	// leader: the exact server (ID from the server list) for the current server name
+	string idServer = ""
+	string resolvedId = ""
+	bool resolving = false
 
 	// member: don't pull people back to a server they left, or chase a stale one
 	string onServer = ""
@@ -132,6 +136,14 @@ void function PartyUp_Think()
 				array members = expect array( st.members )
 				PartyUp_PostWebhook( server, expect string( st.partyName ), expect string( st.leaderName ), members.len() )
 			}
+
+			// Then share the exact server, so same-named servers can't send members elsewhere.
+			if ( server == "" && !file.resolving )
+				file.idServer = ""
+			if ( server != "" && file.idServer != server && !file.resolving )
+				thread PartyUp_ResolveServerId( server )
+			if ( server != "" && file.idServer == server && file.resolvedId != "" && st.serverId != file.resolvedId )
+				PU_Command( "SERVERID", file.resolvedId )
 			continue
 		}
 
@@ -199,7 +211,68 @@ void function PartyUp_MemberThink( table st )
 	if ( target == file.failedServer && Time() < file.retryAfter )
 		return
 
-	thread PartyUp_FollowTo( target, expect string( st.pass ) )
+	thread PartyUp_FollowTo( target, expect string( st.pass ), "serverId" in st ? expect string( st.serverId ) : "" )
+}
+
+// Leader: find the exact server we're on in the Northstar server list. Narrow same-named
+// servers down by map and mode; give up (members fall back to the name) if still ambiguous.
+void function PartyUp_ResolveServerId( string serverName )
+{
+	file.resolving = true
+	OnThreadEnd( function() : ( serverName )
+	{
+		file.resolving = false
+		file.idServer = serverName
+	} )
+	file.resolvedId = ""
+
+	NSRequestServerList()
+	float timeout = Time() + 15.0
+	while ( NSIsRequestingServerList() && Time() < timeout )
+		WaitFrame()
+	if ( !NSMasterServerConnectionSuccessful() || PartyUp_CurrentServer() != serverName )
+		return
+
+	array<ServerInfo> matches
+	foreach ( ServerInfo server in NSGetGameServers() )
+	{
+		if ( server.name == serverName )
+			matches.append( server )
+	}
+	if ( matches.len() > 1 )
+	{
+		string level = GetActiveLevel()
+		string playlist = GetCurrentPlaylistName()
+		array<ServerInfo> narrowed
+		foreach ( ServerInfo server in matches )
+		{
+			if ( server.map == level && server.playlist == playlist )
+				narrowed.append( server )
+		}
+		matches = narrowed
+	}
+	if ( matches.len() == 1 )
+		file.resolvedId = matches[0].id
+}
+
+// Mods the server needs that this player doesn't have enabled (core Northstar mods are ignored).
+array<string> function PartyUp_MissingMods( ServerInfo server )
+{
+	array<string> missing
+	foreach ( RequiredModInfo mod in server.requiredMods )
+	{
+		if ( mod.name.find( "Northstar." ) == 0 )
+			continue
+		bool have = false
+		foreach ( ModInfo info in NSGetModInformation( mod.name ) )
+		{
+			if ( info.enabled && info.version == mod.version )
+				have = true
+		}
+		if ( !have )
+			missing.append( mod.name + " " + mod.version )
+	}
+	return missing
 }
 
 void function PartyUp_Pause( string server )
@@ -266,7 +339,7 @@ void function PartyUp_UpdateChatLabel( table st )
 
 // ---------------------------------------------------------------- follow the leader
 
-void function PartyUp_FollowTo( string serverName, string password )
+void function PartyUp_FollowTo( string serverName, string password, string serverId )
 {
 	file.joining = serverName
 	OnThreadEnd( function() : ()
@@ -301,15 +374,31 @@ void function PartyUp_FollowTo( string serverName, string password )
 		return
 	}
 
+	// Prefer the exact server the leader shared; fall back to the server name.
 	ServerInfo target
 	bool found = false
-	foreach ( ServerInfo server in NSGetGameServers() )
+	if ( serverId != "" )
 	{
-		if ( server.name == serverName )
+		foreach ( ServerInfo server in NSGetGameServers() )
 		{
-			target = server
-			found = true
-			break
+			if ( server.id == serverId )
+			{
+				target = server
+				found = true
+				break
+			}
+		}
+	}
+	if ( !found )
+	{
+		foreach ( ServerInfo server in NSGetGameServers() )
+		{
+			if ( server.name == serverName )
+			{
+				target = server
+				found = true
+				break
+			}
 		}
 	}
 
@@ -321,6 +410,14 @@ void function PartyUp_FollowTo( string serverName, string password )
 	if ( target.playerCount >= target.maxPlayerCount )
 	{
 		PartyUp_FollowFailed( serverName, "it's full" )
+		return
+	}
+	array<string> missing = PartyUp_MissingMods( target )
+	if ( missing.len() > 0 )
+	{
+		// Retrying won't help until the mods are installed.
+		PartyUp_Pause( serverName )
+		PU_LocalNotice( "Can't follow the leader to " + serverName + ": you're missing " + PartyUp_JoinWith( missing, ", " ) + ". Join it once from the server browser to download verified mods, or install them, then type /p follow." )
 		return
 	}
 	if ( target.requiresPassword && password == "" )

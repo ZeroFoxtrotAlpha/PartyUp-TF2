@@ -13,7 +13,7 @@ global function PartyUp_PostWebhook
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 
-const string PARTYUP_VERSION = "1.2.1"
+const string PARTYUP_VERSION = "1.3.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 const float WEBHOOK_MIN_GAP = 60.0
@@ -40,6 +40,8 @@ array<string> function PartyUp_HelpLines()
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow | /p link",
 		"/p ready | /p readycheck | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
+		"/p vote A | B | C (leader) | /p vote <number> | /p vote end | /p group save|invite|delete|list <name>",
+		"/p mods share|clear (leader) | /p mods (compare with the leader) | /p rejoin | /p keys (key binding tips)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -221,6 +223,62 @@ bool function PartyUp_RunCommand( string text )
 			return true
 		}
 
+		case "vote":
+		{
+			if ( arg == "" )
+			{
+				table st = PartyUp_StatusTable()
+				if ( st.steam && "vote" in st && st.vote != "" )
+					PartyUp_Reply( "Current vote: " + st.vote + ". Type /p vote <number>." )
+				else
+					PartyUp_Reply( "Leader: /p vote Option A | Option B (2 to 5 options). Everyone: /p vote <number>." )
+				return true
+			}
+			if ( onOff == "end" || onOff == "stop" )
+				PartyUp_Send( "VOTEEND", "" )
+			else if ( arg.find( "|" ) != null )
+				PartyUp_Send( "VOTESTART", arg )
+			else
+				PartyUp_Send( "VOTE", arg )
+			return true
+		}
+
+		case "group":
+		case "groups":
+		{
+			array<string> parts = split( arg, " " )
+			string action = parts.len() > 0 ? parts[0].tolower() : "list"
+			if ( parts.len() > 0 )
+				parts.remove( 0 )
+			string groupName = PartyUp_JoinWords( parts )
+			if ( action == "save" )
+				PartyUp_Send( "GROUPSAVE", groupName )
+			else if ( action == "invite" )
+				PartyUp_Send( "GROUPINVITE", groupName )
+			else if ( action == "delete" || action == "remove" )
+				PartyUp_Send( "GROUPDELETE", groupName )
+			else if ( action == "list" )
+				PartyUp_Send( "GROUPLIST", "" )
+			else
+				PartyUp_Reply( "Usage: /p group save <name> | /p group invite <name> | /p group delete <name> | /p group list" )
+			return true
+		}
+
+		case "mods":
+			PartyUp_ModsCommand( onOff )
+			return true
+
+		case "rejoin":
+			PartyUp_Send( "REJOIN", "" )
+			return true
+
+		case "keys":
+		case "binds":
+			PartyUp_Reply( "Bind party commands to keys in the console (~), for example:" )
+			PartyUp_Reply( "bind F5 \"party readycheck\"  |  bind F6 \"party ready\"  |  bind F7 \"party q 1\"  |  bind F8 \"party menu\"" )
+			printt( "[PartyUp] Example key binds: bind F5 \"party readycheck\" ; bind F6 \"party ready\" ; bind F7 \"party q 1\" ; bind F8 \"party menu\"" )
+			return true
+
 		case "webhook":
 			if ( arg == "" || onOff == "off" )
 			{
@@ -246,6 +304,80 @@ bool function PartyUp_RunCommand( string text )
 	}
 
 	return false
+}
+
+// Leader shares their mod list; members compare it with their own.
+void function PartyUp_ModsCommand( string action )
+{
+	table st = PartyUp_StatusTable()
+	if ( !st.steam || !st.inParty )
+	{
+		PartyUp_Reply( "You're not in a party." )
+		return
+	}
+
+	if ( action == "share" )
+	{
+		array<string> mods
+		foreach ( string name in NSGetModNames() )
+		{
+			if ( name.find( "Northstar." ) == 0 )
+				continue
+			foreach ( ModInfo info in NSGetModInformation( name ) )
+			{
+				if ( info.enabled )
+					mods.append( name + "@" + info.version )
+			}
+		}
+		PartyUp_Send( "MODS", PartyUp_JoinList( mods, "," ) )
+		return
+	}
+	if ( action == "clear" || action == "off" )
+	{
+		PartyUp_Send( "MODS", "" )
+		return
+	}
+
+	string shared = expect string( st.mods )
+	if ( shared == "" )
+	{
+		PartyUp_Reply( st.leader ? "Share your mod list with /p mods share." : "The leader hasn't shared a mod list. They can with /p mods share." )
+		return
+	}
+	array<string> missing
+	array<string> wrongVersion
+	foreach ( string entry in split( shared, "," ) )
+	{
+		var at = entry.find( "@" )
+		if ( at == null )
+			continue
+		string name = entry.slice( 0, expect int( at ) )
+		string version = entry.slice( expect int( at ) + 1 )
+		bool haveAny = false
+		bool haveVersion = false
+		foreach ( ModInfo info in NSGetModInformation( name ) )
+		{
+			if ( !info.enabled )
+				continue
+			haveAny = true
+			if ( info.version == version )
+				haveVersion = true
+		}
+		if ( !haveAny )
+			missing.append( name + " " + version )
+		else if ( !haveVersion )
+			wrongVersion.append( name + " " + version )
+	}
+	if ( missing.len() == 0 && wrongVersion.len() == 0 )
+	{
+		PartyUp_Reply( "You have every mod on the leader's list." )
+		return
+	}
+	if ( missing.len() > 0 )
+		PartyUp_Reply( "Missing (" + missing.len() + "): " + PartyUp_JoinList( missing, ", " ) )
+	if ( wrongVersion.len() > 0 )
+		PartyUp_Reply( "Different version (" + wrongVersion.len() + "): " + PartyUp_JoinList( wrongVersion, ", " ) )
+	printt( "[PartyUp] Leader's mod list: " + shared )
 }
 
 void function PartyUp_Toggle( string convar, string value, string label )
@@ -288,7 +420,9 @@ void function PartyUp_Diagnostics()
 		{
 			array members = expect array( st.members )
 			lines.append( "Party: " + members.len() + "/8, leader " + st.leaderName + ( st.leader ? " (you)" : "" ) + ( st.partyName != "" ? ", name \"" + st.partyName + "\"" : "" ) )
-			lines.append( "Leader's server: " + ( st.server == "" ? "none (menus/lobby)" : st.server ) )
+			lines.append( "Leader's server: " + ( st.server == "" ? "none (menus/lobby)" : st.server ) + ( st.serverId != "" ? " (exact server shared)" : "" ) )
+			if ( st.vote != "" )
+				lines.append( "Vote: " + st.vote )
 		}
 		else
 		{
@@ -338,6 +472,8 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 		PUC_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
 		PUC_Command( "MUTELIST", GetConVarString( "party_muted" ) )
 		PUC_Command( "FAVLIST", GetConVarString( "party_favorites" ) )
+		if ( GetConVarBool( "party_autorejoin" ) && !st.inParty )
+			PUC_Command( "REJOIN", "" )
 		file.blockSyncAt = Time()
 	}
 	else if ( Time() - file.blockSyncAt > 3.0 )
@@ -470,6 +606,14 @@ int function PartyUp_ParseInt( string text, int fallback )
 			return fallback
 	}
 	return t.tointeger()
+}
+
+string function PartyUp_JoinList( array<string> parts, string sep )
+{
+	string out = ""
+	foreach ( i, part in parts )
+		out += ( i > 0 ? sep : "" ) + part
+	return out
 }
 
 string function PartyUp_JoinWords( array<string> words )

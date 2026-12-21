@@ -7,7 +7,8 @@
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
 //!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
 //!   (CMD names: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
-//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE)
+//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, MODS, REJOIN, VOTESTART, VOTE, VOTEEND,
+//!    GROUPSAVE, GROUPINVITE, GROUPDELETE, GROUPLIST)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   FRIENDS\t<json>
@@ -125,7 +126,7 @@ fn main() {
                         }
                         "SAY" => party::say(&steam, &mut p, fields.next().unwrap_or("")),
                         "FRIENDS" => {
-                            out.send("FRIENDS", &party::friends_json(&steam, &p));
+                            out.send("FRIENDS", &party::friends_json(&steam, &mut p));
                         }
                         "CMD" => {
                             let name = fields.next().unwrap_or("").to_string();

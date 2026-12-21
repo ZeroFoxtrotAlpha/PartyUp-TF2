@@ -129,13 +129,29 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
+| `/p vote A \| B \| C` / `/p vote <number>` / `/p vote end` | Leader starts a vote; everyone answers; leader can end it |
+| `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
+| `/p mods share` / `/p mods` | Leader shares their mod list / compare yours with it |
+| `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
+| `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports |
 | `/p update` | Check GitHub for a newer PartyUp |
 | `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
 
 Every `/p` command also works in the console as `party <command>`, for example `party readycheck`.
 
-### Console commands
+### Key bindings
+
+Any party command can be bound to a key from the console (`~`):
+
+```
+bind F5 "party readycheck"
+bind F6 "party ready"
+bind F7 "party q 1"
+bind F8 "party menu"
+```
+
+## Console commands
 
 ```
 party create | invite | accept | leave | follow 0/1 | sharepass <password> | say <msg> | menu | status
@@ -150,14 +166,14 @@ party create | invite | accept | leave | follow 0/1 | sharepass <password> | say
 | FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the installer, r2modman, or install by hand (see [Install](#install)). |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
-| Members don't follow the leader | Type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The leader's server must not need mods the member lacks, and its name must be unique. |
+| Members don't follow the leader | If PartyUp says you're missing mods, install them (or join the server once from the browser), then type `/p follow`. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The leader's server must not need mods the member lacks, and its name must be unique. |
 | Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
 ## Limits
 
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
-- Following works by server name. If two servers have exactly the same name, members may land on the wrong one.
+- Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
 - If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
 - Up to 8 people per party.
 

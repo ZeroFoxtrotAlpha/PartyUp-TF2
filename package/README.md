@@ -60,11 +60,27 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
+| `/p vote A \| B \| C` / `/p vote <number>` / `/p vote end` | Leader starts a vote; everyone answers; leader can end it |
+| `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
+| `/p mods share` / `/p mods` | Leader shares their mod list / compare yours with it |
+| `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
+| `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports |
 | `/p update` | Check GitHub for a newer PartyUp |
 | `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
 
 Every `/p` command also works in the console as `party <command>`, for example `party readycheck`.
+
+## Key bindings
+
+Any party command can be bound to a key from the console (`~`):
+
+```
+bind F5 "party readycheck"
+bind F6 "party ready"
+bind F7 "party q 1"
+bind F8 "party menu"
+```
 
 ## Console commands
 
@@ -77,7 +93,7 @@ Every `/p` command also works in the console as `party <command>`, for example `
 - Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs; the source is on GitHub.
 - The Steam overlay (Shift+Tab) only works when Steam starts the game itself. PartyUp has its own invite screen, so you don't need the overlay to invite.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
-- Following works by server name. If two servers have exactly the same name, members may land on the wrong one.
+- Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
 - If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
 - Up to 8 people per party.
 
@@ -86,7 +102,7 @@ Every `/p` command also works in the console as `party <command>`, for example `
 PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
 
 - **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.2.1/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
+- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.3.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
 
 You can keep launching the game from FlightCore after installing either way.
 

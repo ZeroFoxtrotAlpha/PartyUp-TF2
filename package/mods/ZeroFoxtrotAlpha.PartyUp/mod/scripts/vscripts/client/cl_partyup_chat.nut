@@ -78,7 +78,8 @@ array<string> function PartyUp_UICommands()
 {
 	return [ "help", "?", "lead", "leader", "readycheck", "rc", "ready", "r", "kick", "name", "mute", "unmute",
 		"block", "unblock", "fav", "unfav", "dnd", "private", "open", "sounds", "compact", "streamer", "colorblind", "delay",
-		"q", "quick", "link", "webhook", "diag", "status", "update" ]
+		"q", "quick", "link", "webhook", "diag", "status", "update", "vote", "group", "groups", "mods", "rejoin",
+		"keys", "binds" ]
 }
 
 void function PartyUp_ChatThink()

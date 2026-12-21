@@ -130,6 +130,9 @@ int function PartyUp_FriendRank( table f )
 {
 	if ( f.inParty )
 		return 5
+	// People you've partied with recently, if they're online
+	if ( "recent" in f && f.recent && f.state != 0 )
+		return 0
 	if ( f.tf2 )
 		return 0
 	// JSON numbers can't be cast with int() here, so compare them as they are.
@@ -180,18 +183,19 @@ string function PartyUp_FriendStatusText( table f )
 		return "Invite sent"
 	if ( f.inParty )
 		return "In your party"
+	string recent = ( "recent" in f && f.recent ) ? " (played together recently)" : ""
 	if ( f.tf2 )
-		return "Playing Titanfall 2"
+		return "Playing Titanfall 2" + recent
 	var state = f.state
 	if ( state == 0 )
-		return "Offline"
+		return "Offline" + recent
 	if ( state == 2 )
-		return "Busy"
+		return "Busy" + recent
 	if ( state == 3 )
-		return "Away"
+		return "Away" + recent
 	if ( state == 4 )
-		return "Snooze"
-	return f.game ? "In another game" : "Online"
+		return "Snooze" + recent
+	return ( f.game ? "In another game" : "Online" ) + recent
 }
 
 void function PartyUp_OnSearchChanged( var box )

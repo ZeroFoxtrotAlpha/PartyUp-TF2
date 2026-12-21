@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.2.1",
+	"Version": "1.3.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -73,6 +73,12 @@
 			"Name": "party_update_check",
 			"DefaultValue": "1",
 			"HelpString": "Check GitHub for a newer PartyUp at startup",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_autorejoin",
+			"DefaultValue": "1",
+			"HelpString": "After a crash or restart, rejoin the party you were in (within 15 minutes)",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{

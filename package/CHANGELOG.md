@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (beta)
+Following:
+- **Follows the exact server.** The leader's game finds its server in the Northstar server list (narrowing same-named servers by map and mode) and shares its ID, so members can't land on a different server with the same name. Falls back to the name if needed.
+- **Mod check before following.** If the leader's server needs mods you don't have, PartyUp tells you which ones instead of failing to join, and waits until you type `/p follow`.
+- **Auto-rejoin.** After a crash or restart, you rejoin the party you were in (within 15 minutes). `/p rejoin` does it by hand; set `party_autorejoin 0` to turn it off.
+
+Party tools:
+- **Vote on what's next:** the leader starts a vote with `/p vote Option A | Option B`, everyone answers with `/p vote <number>`, and the result is announced when everyone has voted (or the leader types `/p vote end`).
+- **Saved groups:** `/p group save <name>` saves your current party, `/p group invite <name>` invites them all again, plus `/p group list` and `/p group delete <name>`.
+- **Recent players:** friends you've partied with recently are marked in Invite Friends and listed near the top.
+- **Party mod list:** the leader shares their mods with `/p mods share`; members type `/p mods` to see what they're missing or have a different version of.
+- **Key binding tips:** `/p keys` shows how to bind party commands to keys (for example `bind F5 "party readycheck"`).
+
 ## 1.2.1 (beta)
 - **Mutes are saved** between game restarts, like blocks.
 - **Favorites:** `/p fav <name>` / `/p unfav <name>`, saved.
