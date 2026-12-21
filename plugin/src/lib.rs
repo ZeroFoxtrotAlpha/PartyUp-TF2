@@ -199,6 +199,7 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_create);
         register_sq_functions(partyup_invite);
         register_sq_functions(partyup_leave);
+        register_sq_functions(partyup_command);
         register_sq_functions(partyup_request_friends);
         register_sq_functions(partyup_get_friends);
         register_sq_functions(partyup_invite_user);
@@ -208,6 +209,8 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_poll_chat);
         register_sq_functions(partyup_poll_notice);
         register_sq_functions(partyup_local_notice);
+        register_sq_functions(partyup_set_server_convar);
+        register_sq_functions(partyup_get_server_convar);
         Self
     }
 
@@ -278,6 +281,13 @@ fn partyup_set_server(server: String, password: String) -> Result<bool, String> 
     Ok(state_has("\"leader\":true") && send("SERVER", &[&server, &password]))
 }
 
+/// Party commands that need no reply: LEAD, READY, KICK, NAME, MUTE, UNMUTE,
+/// BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE. Results come back as notices.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Command")]
+fn partyup_command(name: String, argument: String) -> Result<bool, String> {
+    Ok(send("CMD", &[name.trim(), &argument]))
+}
+
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Say")]
 fn partyup_say(message: String) -> Result<bool, String> {
     Ok(state_has("\"inParty\":true") && !message.trim().is_empty() && send("SAY", &[&message]))
@@ -300,4 +310,41 @@ fn partyup_poll_notice() -> Result<String, String> {
 fn partyup_local_notice(text: String) -> Result<(), String> {
     local_notice(&mut BRIDGE.lock(), &text);
     Ok(())
+}
+
+/// The server settings PartyUp may change while hosting a private match.
+const HOST_CONVARS: [&str; 3] = ["ns_auth_allow_insecure", "ns_report_server_to_masterserver", "ns_server_password"];
+
+/// Sets one of the hosting server settings directly in the engine. A console command from
+/// the menu scripts is sent to the running lobby server instead, so it never took effect.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_SetServerConVar")]
+fn partyup_set_server_convar(name: String, value: String) -> Result<bool, String> {
+    if !HOST_CONVARS.contains(&name.as_str()) {
+        return Ok(false);
+    }
+    // Squirrel functions run on the engine thread.
+    let token = unsafe { rrplug::high::engine::EngineToken::new_unchecked() };
+    match rrplug::high::engine::convars::ConVarStruct::find_convar_by_name(&name, token) {
+        Ok(cvar) => {
+            cvar.set_value_string(&value, token);
+            log::info!("{name} set for hosting");
+            Ok(true)
+        }
+        Err(_) => {
+            log::warn!("{name} not found");
+            Ok(false)
+        }
+    }
+}
+
+/// Reads one of the hosting server settings (for diagnostics).
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_GetServerConVar")]
+fn partyup_get_server_convar(name: String) -> Result<String, String> {
+    if !HOST_CONVARS.contains(&name.as_str()) {
+        return Ok(String::new());
+    }
+    let token = unsafe { rrplug::high::engine::EngineToken::new_unchecked() };
+    Ok(rrplug::high::engine::convars::ConVarStruct::find_convar_by_name(&name, token)
+        .map(|c| c.get_value_string())
+        .unwrap_or_else(|_| "?".into()))
 }

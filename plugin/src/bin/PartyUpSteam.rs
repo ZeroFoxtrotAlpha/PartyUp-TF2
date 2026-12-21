@@ -5,13 +5,18 @@
 //!
 //! Game -> helper (one command per line, fields separated by tabs):
 //!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
-//!   FRIENDS | INVITEUSER\t<steamid>
+//!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
+//!   (CMD names: LEAD, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
+//!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN, UNREADY,
+//!    HOST (Steam relay), HOSTSTOP)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   FRIENDS\t<json>
 //! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
 #![windows_subsystem = "windows"]
 
+#[path = "../net.rs"]
+mod net;
 #[path = "../party.rs"]
 mod party;
 #[path = "../steam.rs"]
@@ -89,6 +94,7 @@ fn main() {
     out.send("READY", &steam.my_name());
 
     let mut p = party::Party::default();
+    party::load_saved(&mut p);
 
     // Started by a Steam invite while the game was closed.
     let args = std::env::args().collect::<Vec<_>>().join(" ");
@@ -123,7 +129,12 @@ fn main() {
                         }
                         "SAY" => party::say(&steam, &mut p, fields.next().unwrap_or("")),
                         "FRIENDS" => {
-                            out.send("FRIENDS", &party::friends_json(&steam, &p));
+                            out.send("FRIENDS", &party::friends_json(&steam, &mut p));
+                        }
+                        "CMD" => {
+                            let name = fields.next().unwrap_or("").to_string();
+                            let arg = fields.next().unwrap_or("").to_string();
+                            party::command(&steam, &mut p, &name, &arg);
                         }
                         "INVITEUSER" => {
                             let user = fields.next().unwrap_or("").trim().parse::<u64>().unwrap_or(0);
@@ -139,6 +150,8 @@ fn main() {
                 }
             }
         }
+
+        party::tick(&steam, &mut p);
 
         while let Some(n) = p.notices.pop_front() {
             out.send("NOTICE", &n);

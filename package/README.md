@@ -2,7 +2,11 @@
 
 Steam parties for Northstar. Invite your Steam friends from inside the game, and your party follows you to whatever server you join. The lobby's NETWORK chat box becomes party chat, and `/p` sends party chat from a match.
 
-Client-side only. Servers don't need it, and there's nothing to host.
+Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
+
+![Invite Friends screen](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/invite-friends.png)
+
+![Lobby party chat](https://raw.githubusercontent.com/ZeroFoxtrotAlpha/PartyUp-TF2/main/docs/images/party-chat.png)
 
 ## Requirements
 
@@ -12,7 +16,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 ## Using it
 
 **Party screen.** Open it from any of these:
-- **Networks > Party** in the lobby menu
+- **PartyUp > Party** in the lobby menu
 - The **Party** button at the bottom of the main menu and the in-game pause menu
 - `party menu` in the console
 
@@ -36,10 +40,45 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | Command | What it does |
 |---|---|
 | `/p <message>` | Party chat |
-| `/p accept` | Join the party you were last invited to |
-| `/p leave` | Leave the party |
-| `/p stay` / `/p follow` | Turn following the leader off / on |
+| `/p help` | List every command |
+| `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
+| `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
+| `/p readycheck` / `/p ready` / `/p unready` | Leader starts a ready check / mark yourself ready / take it back |
+| `/p readycheck cancel` | Leader cancels the ready check |
+| `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
+| `/p lead <name>` | Hand leadership to another member (leader only) |
+| `/p kick <name>` | Remove someone from the party (leader only) |
+| `/p name <name>` | Name your party (leader only) |
+| `/p mute <name>` / `/p unmute <name>` | Hide someone's party chat (saved) |
+| `/p block <name>` / `/p unblock <name>` | No invites or party chat from someone (saved) |
+| `/p fav <name>` / `/p unfav <name>` | Mark favorites (saved) |
+| `/p dnd on/off/favorites` | Do Not Disturb: ignore all party invites, or allow only favorites |
+| `/p private on/off` | Make your party invite-only |
+| `/p delay <0-30>` | Seconds of warning before following the leader out of a match |
+| `/p sounds on/off` | Sounds for party chat and notices |
+| `/p compact on/off` | Keep party notices out of chat |
+| `/p streamer on/off` | Hide friends' names on screen, including in party notices |
+| `/p colorblind on/off` | Colorblind-friendly party chat colors |
+| `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
+| `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
+| `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
+| `/p keys` | How to bind party commands to keys |
+| `/p diag` | Diagnostics for bug reports |
+| `/p update` | Check GitHub for a newer PartyUp |
 | `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
+
+Every `/p` command also works in the console as `party <command>`, for example `party readycheck`.
+
+## Key bindings
+
+Any party command can be bound to a key from the console (`~`):
+
+```
+bind F5 "party readycheck"
+bind F6 "party ready"
+bind F7 "party q 1"
+bind F8 "party menu"
+```
 
 ## Console commands
 
@@ -52,7 +91,7 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 - Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs; the source is on GitHub.
 - The Steam overlay (Shift+Tab) only works when Steam starts the game itself. PartyUp has its own invite screen, so you don't need the overlay to invite.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
-- Following works by server name. If two servers have exactly the same name, members may land on the wrong one.
+- Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
 - If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
 - Up to 8 people per party.
 
@@ -61,7 +100,7 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
 
 - **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.1.1/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
+- **By hand:** download the zip from Thunderstore and extract it into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.4.0/`. The folder name must be `zerofoxtrotalpha-PartyUp-<version>`, and `manifest.json` must sit directly inside it.
 
 You can keep launching the game from FlightCore after installing either way.
 

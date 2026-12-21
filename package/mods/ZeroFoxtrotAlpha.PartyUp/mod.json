@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.1.1",
+	"Version": "1.5.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -17,9 +17,82 @@
 			"HelpString": "Internal: bumped by /p follow to retry following after a pause"
 		},
 		{
-			"Name": "party_share_password",
+			"Name": "party_relay_hosting",
+			"DefaultValue": "0",
+			"HelpString": "Set while hosting through the Steam relay, so PartyUp can undo the server settings after a crash",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_follow_delay",
+			"DefaultValue": "8",
+			"HelpString": "Seconds of warning before following the leader out of a match (0-30)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_sounds",
+			"DefaultValue": "1",
+			"HelpString": "Play sounds for party chat and party notices",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_compact",
+			"DefaultValue": "0",
+			"HelpString": "Hide party notices from chat (they still go to the console)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_dnd",
+			"DefaultValue": "0",
+			"HelpString": "Do Not Disturb: 0 off, 1 ignore all party invites, 2 only favorites can invite",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_private",
+			"DefaultValue": "0",
+			"HelpString": "When you lead a party, make it invite-only",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_streamer",
+			"DefaultValue": "0",
+			"HelpString": "Streamer mode: hide friends' names in PartyUp screens and party chat",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_colorblind",
+			"DefaultValue": "0",
+			"HelpString": "Colorblind-friendly party chat colors",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_update_check",
+			"DefaultValue": "1",
+			"HelpString": "Check GitHub for a newer PartyUp at startup",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_autorejoin",
+			"DefaultValue": "1",
+			"HelpString": "After a crash or restart, rejoin the party you were in (within 15 minutes)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_blocked",
 			"DefaultValue": "",
-			"HelpString": "Leader only: server password shared with party members"
+			"HelpString": "Internal: Steam IDs you blocked with /p block",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_muted",
+			"DefaultValue": "",
+			"HelpString": "Internal: Steam IDs you muted with /p mute",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_favorites",
+			"DefaultValue": "",
+			"HelpString": "Internal: Steam IDs you added with /p fav",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
 		}
 	],
 	"ConCommands": [
@@ -27,7 +100,7 @@
 			"Name": "party",
 			"Function": "PartyUp_ConCommand",
 			"Context": "UI",
-			"HelpString": "party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status"
+			"HelpString": "party menu (Party page) | create | invite | accept | leave | follow 0/1 | say <msg> | status | help (more commands)"
 		}
 	],
 	"Scripts": [
@@ -37,6 +110,21 @@
 			"UICallback": {
 				"Before": "PartyUp_AddInviteMenu"
 			}
+		},
+		{
+			"Path": "ui/partyup_commands.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_hub.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddHubMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_loadouts.nut",
+			"RunOn": "UI"
 		},
 		{
 			"Path": "ui/partyup_ui.nut",
@@ -50,6 +138,13 @@
 			"RunOn": "CLIENT && MP",
 			"ClientCallback": {
 				"After": "PartyUp_ClientInit"
+			}
+		},
+		{
+			"Path": "server/sv_partyup_loadouts.nut",
+			"RunOn": "SERVER && MP",
+			"ServerCallback": {
+				"After": "PartyUp_ServerInit"
 			}
 		}
 	],
