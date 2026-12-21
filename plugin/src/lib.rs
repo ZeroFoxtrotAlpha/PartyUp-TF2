@@ -1,41 +1,42 @@
 #![allow(non_snake_case)]
 //! PartyUp: Steam lobby parties for Northstar.
-//! The plugin owns the Steam side (lobby, invites, party chat). Squirrel polls it through
-//! the PartyUp_* script functions and does the in-game work (UI, following the leader).
-
-mod steam;
+//!
+//! The plugin never loads Steam itself: doing that inside the game process freezes the
+//! game's input. It starts the PartyUpSteam helper (bin/PartyUpSteam.exe) and relays
+//! the PartyUp_* script functions to it over a pipe. See src/bin/PartyUpSteam.rs.
 
 use parking_lot::Mutex;
 use rrplug::prelude::*;
 use std::collections::VecDeque;
-use steam::*;
+use std::io::{BufRead, BufReader, Write};
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{Child, ChildStdin, Command, Stdio};
 
-const MAX_PARTY: i32 = 8;
 const QUEUE_CAP: usize = 64;
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
-#[derive(Default)]
-struct Party {
-    lobby: u64,
-    owner: u64,
-    members: Vec<u64>,
-    open_invite_after_create: bool,
-    creating: bool,
-    invite: Option<(u64, u64)>, // (lobby, from)
-    chat: VecDeque<String>,     // for the CLIENT vm (shown in game chat)
-    notices: VecDeque<String>,  // for the UI vm (console + party screen)
-}
-
-struct State {
-    steam: Option<Steam>,
+struct Bridge {
+    started: bool,
+    child: Option<Child>,
+    stdin: Option<ChildStdin>,
+    ready: bool,
+    state: String,
     error: String,
-    tried: bool,
-    party: Party,
+    chat: VecDeque<String>,
+    notices: VecDeque<String>,
 }
 
-static STATE: Mutex<State> = Mutex::new(State { steam: None, error: String::new(), tried: false, party: Party {
-    lobby: 0, owner: 0, members: Vec::new(), open_invite_after_create: false, creating: false, invite: None,
-    chat: VecDeque::new(), notices: VecDeque::new(),
-} });
+static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
+    started: false,
+    child: None,
+    stdin: None,
+    ready: false,
+    state: String::new(),
+    error: String::new(),
+    chat: VecDeque::new(),
+    notices: VecDeque::new(),
+});
 
 fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
@@ -44,9 +45,7 @@ fn json_str(s: &str) -> String {
         match c {
             '"' => out.push_str("\\\""),
             '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' | '\t' => out.push(' '),
-            c if (c as u32) < 0x20 => {}
+            c if (c as u32) < 0x20 => out.push(' '),
             c => out.push(c),
         }
     }
@@ -61,173 +60,128 @@ fn push(q: &mut VecDeque<String>, item: String) {
     q.push_back(item);
 }
 
-impl Party {
-    fn notice(&mut self, text: &str) {
-        log::info!("{text}");
-        push(&mut self.notices, text.to_string());
-        push(&mut self.chat, format!("{{\"system\":true,\"name\":\"\",\"msg\":{}}}", json_str(text)));
-    }
+fn local_notice(b: &mut Bridge, text: &str) {
+    log::info!("{text}");
+    push(&mut b.notices, text.to_string());
+    push(&mut b.chat, format!("{{\"system\":true,\"name\":\"\",\"msg\":{}}}", json_str(text)));
 }
 
-fn parse_lobby_arg(text: &str) -> Option<u64> {
-    let mut parts = text.split_whitespace();
-    while let Some(p) = parts.next() {
-        if p == "+connect_lobby" || p == "+partyup_lobby" {
-            return parts.next()?.parse().ok();
+/// Folder that holds PartyUp.dll.
+fn plugin_dir() -> Option<PathBuf> {
+    use windows_sys::Win32::System::LibraryLoader::*;
+    unsafe {
+        let mut module = std::ptr::null_mut();
+        let flags = GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
+        if GetModuleHandleExW(flags, plugin_dir as *const u16, &mut module) == 0 {
+            return None;
         }
+        let mut buf = [0u16; 1024];
+        let len = GetModuleFileNameW(module, buf.as_mut_ptr(), buf.len() as u32) as usize;
+        PathBuf::from(String::from_utf16_lossy(&buf[..len])).parent().map(|p| p.to_path_buf())
     }
-    None
 }
 
-fn ensure_steam(state: &mut State) {
-    if state.tried {
+fn start_helper(b: &mut Bridge) {
+    if b.started {
         return;
     }
-    state.tried = true;
-    match Steam::init() {
-        Ok(s) => {
-            log::info!("Steam ready as {}", s.my_name());
-            // Launched from a Steam invite while the game was closed.
-            let args = std::env::args().collect::<Vec<_>>().join(" ");
-            if let Some(lobby) = parse_lobby_arg(&args) {
-                s.join_lobby(lobby);
+    b.started = true;
+
+    let Some(exe) = plugin_dir().map(|d| d.join("..").join("bin").join("PartyUpSteam.exe")) else {
+        b.error = "Couldn't find the PartyUp folder.".into();
+        return;
+    };
+    if !exe.exists() {
+        b.error = format!("Missing {}. Reinstall PartyUp.", exe.display());
+        log::error!("{}", b.error);
+        return;
+    }
+
+    let mut cmd = Command::new(&exe);
+    cmd.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).creation_flags(CREATE_NO_WINDOW);
+    if let Some(dir) = exe.parent() {
+        cmd.current_dir(dir);
+    }
+    // Hand over a lobby from a Steam invite that launched the game.
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "+connect_lobby" || a == "+partyup_lobby") {
+        if let Some(lobby) = args.get(i + 1) {
+            cmd.arg("+partyup_lobby").arg(lobby);
+        }
+    }
+
+    match cmd.spawn() {
+        Ok(mut child) => {
+            b.stdin = child.stdin.take();
+            let stdout = child.stdout.take();
+            b.child = Some(child);
+            log::info!("Started Steam helper");
+            if let Some(stdout) = stdout {
+                std::thread::spawn(move || read_helper(stdout));
             }
-            state.steam = Some(s);
         }
         Err(e) => {
-            log::error!("{e}");
-            state.error = e;
+            b.error = format!("Couldn't start the Steam helper: {e}");
+            log::error!("{}", b.error);
         }
     }
 }
 
-fn refresh_members(s: &Steam, p: &mut Party) {
-    if p.lobby == 0 {
-        return;
+fn read_helper(stdout: std::process::ChildStdout) {
+    for line in BufReader::new(stdout).lines() {
+        let Ok(line) = line else { break };
+        let (kind, body) = line.split_once('\t').unwrap_or((line.as_str(), ""));
+        let mut b = BRIDGE.lock();
+        match kind {
+            "READY" => {
+                b.ready = true;
+                log::info!("Steam ready as {body}");
+            }
+            "ERROR" => {
+                b.error = body.to_string();
+                log::error!("{body}");
+            }
+            "STATE" => b.state = body.to_string(),
+            "NOTICE" => {
+                log::info!("{body}");
+                push(&mut b.notices, body.to_string());
+            }
+            "CHAT" => push(&mut b.chat, body.to_string()),
+            _ => {}
+        }
     }
-    p.members = s.members(p.lobby);
-    let owner = s.owner(p.lobby);
-    if p.owner != 0 && owner != p.owner && owner != 0 {
-        let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", s.name_of(owner)) };
-        p.notice(&format!("{who} now the party leader."));
+    let mut b = BRIDGE.lock();
+    b.ready = false;
+    b.state.clear();
+    b.stdin = None;
+    if b.error.is_empty() {
+        b.error = "The Steam helper stopped. Restart the game to reconnect.".into();
     }
-    p.owner = owner;
+    log::warn!("Steam helper exited");
 }
 
-fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
-    match id {
-        CB_LOBBY_CREATED => {
-            p.creating = false;
-            if let Some(c) = read::<LobbyCreated>(data) {
-                if c.result != 1 {
-                    p.open_invite_after_create = false;
-                    p.notice(&format!("Couldn't create the party (Steam error {}).", c.result));
-                } else {
-                    s.set_data(c.lobby, "partyup", "1");
-                }
-            }
-        }
-        CB_LOBBY_ENTER => {
-            let Some(e) = read::<LobbyEnter>(data) else { return };
-            if e.response != ENTER_RESPONSE_SUCCESS {
-                p.notice("Couldn't join that party. It may be full or closed.");
-                return;
-            }
-            if p.lobby != 0 && p.lobby != e.lobby {
-                s.leave_lobby(p.lobby);
-            }
-            p.lobby = e.lobby;
-            p.owner = 0;
-            refresh_members(s, p);
-            p.owner = s.owner(e.lobby);
-            s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
-            s.set_rich_presence("status", "In a PartyUp party");
-            if p.owner == s.me() {
-                p.notice("Party created. Invite friends from your Steam friends list: right-click a friend, Invite to Game.");
-            } else {
-                p.notice(&format!("Joined {}'s party.", s.name_of(p.owner)));
-            }
-            if p.open_invite_after_create {
-                p.open_invite_after_create = false;
-                s.invite_overlay(e.lobby);
-            }
-        }
-        CB_LOBBY_CHAT_UPDATE => {
-            let Some(u) = read::<LobbyChatUpdate>(data) else { return };
-            if u.lobby != p.lobby {
-                return;
-            }
-            let name = s.name_of(u.changed);
-            if u.state & 0x1 != 0 {
-                p.notice(&format!("{name} joined the party."));
-            } else if u.state & 0x1E != 0 {
-                p.notice(&format!("{name} left the party."));
-            }
-            refresh_members(s, p);
-        }
-        CB_LOBBY_DATA_UPDATE => {
-            if let Some(u) = read::<LobbyDataUpdate>(data) {
-                if u.lobby == p.lobby {
-                    refresh_members(s, p);
-                }
-            }
-        }
-        CB_LOBBY_CHAT_MSG => {
-            let Some(m) = read::<LobbyChatMsg>(data) else { return };
-            if m.lobby != p.lobby {
-                return;
-            }
-            if let Some((from, text)) = s.chat_entry(m.lobby, m.chat_id) {
-                let me = from == s.me();
-                push(&mut p.chat, format!(
-                    "{{\"system\":false,\"me\":{me},\"name\":{},\"msg\":{}}}",
-                    json_str(&s.name_of(from)),
-                    json_str(&text)
-                ));
-            }
-        }
-        CB_LOBBY_KICKED => {
-            if let Some(k) = read::<LobbyKicked>(data) {
-                if k.lobby == p.lobby {
-                    leave(s, p);
-                    p.notice("You were removed from the party.");
-                }
-            }
-        }
-        CB_LOBBY_INVITE => {
-            if let Some(i) = read::<LobbyInvite>(data) {
-                if i.lobby != p.lobby {
-                    p.invite = Some((i.lobby, i.user));
-                    p.notice(&format!("{} invited you to a party. Open Networks > Party, or type /p accept.", s.name_of(i.user)));
-                }
-            }
-        }
-        CB_GAME_LOBBY_JOIN_REQUESTED => {
-            // Accepted an invite (or clicked "Join game") in the Steam overlay / friends list.
-            if let Some(j) = read::<GameLobbyJoinRequested>(data) {
-                s.join_lobby(j.lobby);
-            }
-        }
-        CB_RICH_PRESENCE_JOIN_REQUESTED => {
-            if let Some(j) = read::<RichPresenceJoinRequested>(data) {
-                let text = unsafe { std::ffi::CStr::from_ptr(j.connect.as_ptr()) }.to_string_lossy().into_owned();
-                if let Some(lobby) = parse_lobby_arg(&text) {
-                    s.join_lobby(lobby);
-                }
-            }
-        }
-        _ => {}
+/// Sends one command line to the helper. False if it isn't running.
+fn send(command: &str, args: &[&str]) -> bool {
+    let mut b = BRIDGE.lock();
+    start_helper(&mut b);
+    if !b.ready {
+        return false;
     }
+    let mut line = command.to_string();
+    for a in args {
+        line.push('\t');
+        line.push_str(&a.replace(['\r', '\n', '\t'], " "));
+    }
+    line.push('\n');
+    let ok = b.stdin.as_mut().map(|s| s.write_all(line.as_bytes()).and_then(|_| s.flush()).is_ok()).unwrap_or(false);
+    if !ok {
+        b.stdin = None;
+    }
+    ok
 }
 
-fn leave(s: &Steam, p: &mut Party) {
-    if p.lobby != 0 {
-        s.leave_lobby(p.lobby);
-    }
-    p.lobby = 0;
-    p.owner = 0;
-    p.members.clear();
-    s.clear_rich_presence();
+fn state_has(flag: &str) -> bool {
+    BRIDGE.lock().state.contains(flag)
 }
 
 pub struct PartyUpPlugin;
@@ -250,144 +204,73 @@ impl Plugin for PartyUpPlugin {
     }
 
     fn runframe(&self, _engine_token: EngineToken) {
-        let mut guard = STATE.lock();
-        let state = &mut *guard;
-        ensure_steam(state);
-        if let Some(s) = state.steam.as_ref() {
-            let party = &mut state.party;
-            s.dispatch(|s, id, data| on_callback(s, party, id, data));
-        }
+        let mut b = BRIDGE.lock();
+        start_helper(&mut b);
     }
 }
 
 entry!(PartyUpPlugin);
 
-/// Runs `f` with Steam ready, or returns `fail`.
-fn with_steam<T>(fail: T, f: impl FnOnce(&Steam, &mut Party) -> T) -> T {
-    let mut guard = STATE.lock();
-    let state = &mut *guard;
-    ensure_steam(state);
-    match state.steam.as_ref() {
-        Some(s) => f(s, &mut state.party),
-        None => fail,
-    }
-}
-
 /// JSON snapshot of the party for Squirrel's DecodeJSON.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Status")]
 fn partyup_status() -> Result<String, String> {
-    let mut guard = STATE.lock();
-    let state = &mut *guard;
-    ensure_steam(state);
-    let Some(s) = state.steam.as_ref() else {
-        return Ok(format!("{{\"steam\":false,\"error\":{}}}", json_str(&state.error)));
-    };
-    let p = &state.party;
-    let members = p.members.iter().map(|m| json_str(&s.name_of(*m))).collect::<Vec<_>>().join(",");
-    let (server, pass, leader_name) = if p.lobby != 0 {
-        (s.data(p.lobby, "server"), s.data(p.lobby, "pass"), s.name_of(p.owner))
-    } else {
-        Default::default()
-    };
-    let invite = p.invite.map(|(_, from)| s.name_of(from)).unwrap_or_default();
-    Ok(format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{}}}",
-        json_str(&s.my_name()),
-        p.lobby != 0,
-        p.creating,
-        p.lobby != 0 && p.owner == s.me(),
-        json_str(&leader_name),
-        members,
-        json_str(&server),
-        json_str(&pass),
-        json_str(&invite)
-    ))
+    let mut b = BRIDGE.lock();
+    start_helper(&mut b);
+    if b.ready && !b.state.is_empty() {
+        return Ok(b.state.clone());
+    }
+    let error = if !b.error.is_empty() { b.error.clone() } else { "Connecting to Steam...".to_string() };
+    Ok(format!("{{\"steam\":false,\"error\":{}}}", json_str(&error)))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Create")]
 fn partyup_create() -> Result<bool, String> {
-    Ok(with_steam(false, |s, p| {
-        if p.lobby != 0 || p.creating {
-            return false;
-        }
-        p.creating = true;
-        s.create_lobby(MAX_PARTY);
-        true
-    }))
+    Ok(!state_has("\"inParty\":true") && send("CREATE", &[]))
 }
 
-/// Opens the Steam overlay invite list, creating the party first if needed.
+/// Starts a party if needed; friends are invited from the Steam friends list.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_InviteFriends")]
 fn partyup_invite() -> Result<bool, String> {
-    Ok(with_steam(false, |s, p| {
-        if p.lobby != 0 {
-            s.invite_overlay(p.lobby);
-            p.notice("To invite: open your Steam friends list, right-click a friend, and pick Invite to Game.");
-        } else {
-            p.open_invite_after_create = true;
-            if !p.creating {
-                p.creating = true;
-                s.create_lobby(MAX_PARTY);
-            }
-        }
-        true
-    }))
+    Ok(send("INVITE", &[]))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Leave")]
 fn partyup_leave() -> Result<(), String> {
-    with_steam((), |s, p| {
-        if p.lobby != 0 {
-            leave(s, p);
-            p.notice("You left the party.");
-        }
-    });
+    send("LEAVE", &[]);
     Ok(())
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_AcceptInvite")]
 fn partyup_accept() -> Result<bool, String> {
-    Ok(with_steam(false, |s, p| match p.invite.take() {
-        Some((lobby, _)) => {
-            s.join_lobby(lobby);
-            true
-        }
-        None => false,
-    }))
+    Ok(!state_has("\"invite\":\"\"") && send("ACCEPT", &[]))
 }
 
 /// Leader only: publishes the server the party should follow ("" = none).
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_SetServer")]
 fn partyup_set_server(server: String, password: String) -> Result<bool, String> {
-    Ok(with_steam(false, |s, p| {
-        if p.lobby == 0 || p.owner != s.me() {
-            return false;
-        }
-        s.set_data(p.lobby, "server", &server) && s.set_data(p.lobby, "pass", &password)
-    }))
+    Ok(state_has("\"leader\":true") && send("SERVER", &[&server, &password]))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Say")]
 fn partyup_say(message: String) -> Result<bool, String> {
-    let msg: String = message.trim().chars().take(240).collect();
-    Ok(with_steam(false, |s, p| p.lobby != 0 && !msg.is_empty() && s.send_chat(p.lobby, &msg)))
+    Ok(state_has("\"inParty\":true") && !message.trim().is_empty() && send("SAY", &[&message]))
 }
 
 /// Next party chat line as JSON, or "" when empty. Polled by the CLIENT vm.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_PollChat")]
 fn partyup_poll_chat() -> Result<String, String> {
-    Ok(STATE.lock().party.chat.pop_front().unwrap_or_default())
+    Ok(BRIDGE.lock().chat.pop_front().unwrap_or_default())
 }
 
 /// Next party notice as plain text, or "" when empty. Polled by the UI vm.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_PollNotice")]
 fn partyup_poll_notice() -> Result<String, String> {
-    Ok(STATE.lock().party.notices.pop_front().unwrap_or_default())
+    Ok(BRIDGE.lock().notices.pop_front().unwrap_or_default())
 }
 
 /// Lets scripts post a party notice (shown in console and in game chat).
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_LocalNotice")]
 fn partyup_local_notice(text: String) -> Result<(), String> {
-    STATE.lock().party.notice(&text);
+    local_notice(&mut BRIDGE.lock(), &text);
     Ok(())
 }

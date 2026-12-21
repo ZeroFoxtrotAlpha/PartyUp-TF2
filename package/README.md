@@ -40,7 +40,7 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 ## Limits
 
-- The Steam overlay is kept out of the game (it can freeze the menus), so invites are sent from the Steam friends list, not an in-game overlay.
+- Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, so invites are sent from the Steam friends list, not an in-game overlay. Some antivirus programs flag new unsigned programs; the source is on GitHub.
 
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
 - Following works by server name. If two servers have exactly the same name, members may land on the wrong one.
@@ -49,6 +49,6 @@ Client-side only. Servers don't need it, and there's nothing to host.
 
 ## Install
 
-Install from FlightCore's mod browser. To install by hand, extract the package into `R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.0.2/`.
+Install from FlightCore's mod browser. To install by hand, extract the package into `R2Northstar/packages/zerofoxtrotalpha-PartyUp-1.0.3/`.
 
-The package has a native plugin (`plugins/PartyUp.dll`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).
+The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).

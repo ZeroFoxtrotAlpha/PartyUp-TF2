@@ -1,0 +1,122 @@
+//! PartyUpSteam: holds the Steam connection outside the game.
+//!
+//! Connecting Steam inside Titanfall 2's own process freezes the game's input, so the
+//! PartyUp plugin starts this helper instead and talks to it over stdin/stdout.
+//!
+//! Game -> helper (one command per line, fields separated by tabs):
+//!   CREATE | INVITE | LEAVE | ACCEPT | SERVER\t<name>\t<password> | SAY\t<text>
+//! Helper -> game:
+//!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
+//! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
+#![windows_subsystem = "windows"]
+
+#[path = "../party.rs"]
+mod party;
+#[path = "../steam.rs"]
+mod steam;
+
+use std::io::{BufRead, Write};
+use std::sync::mpsc::{self, TryRecvError};
+use std::time::Duration;
+
+fn clean(text: &str) -> String {
+    text.replace(['\r', '\n', '\t'], " ")
+}
+
+struct Out(std::io::Stdout);
+
+impl Out {
+    fn send(&mut self, kind: &str, body: &str) -> bool {
+        let mut lock = self.0.lock();
+        writeln!(lock, "{kind}\t{}", clean(body)).and_then(|_| lock.flush()).is_ok()
+    }
+}
+
+fn main() {
+    let mut out = Out(std::io::stdout());
+
+    // Commands arrive on a reader thread so the Steam loop never blocks.
+    let (tx, rx) = mpsc::channel::<String>();
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines() {
+            match line {
+                Ok(l) => {
+                    if tx.send(l).is_err() {
+                        return;
+                    }
+                }
+                Err(_) => return,
+            }
+        }
+        // EOF: dropping tx tells the main loop the game is gone.
+    });
+
+    let steam = match steam::Steam::init() {
+        Ok(s) => s,
+        Err(e) => {
+            out.send("ERROR", &e);
+            // Stay alive until the game goes away so it can keep showing the error.
+            while rx.recv().is_ok() {}
+            return;
+        }
+    };
+    out.send("READY", &steam.my_name());
+
+    let mut p = party::Party::default();
+
+    // Started by a Steam invite while the game was closed.
+    let args = std::env::args().collect::<Vec<_>>().join(" ");
+    if let Some(lobby) = party::parse_lobby_arg(&args) {
+        steam.join_lobby(lobby);
+    }
+
+    let mut last_state = String::new();
+    loop {
+        steam.dispatch(|s, id, data| party::on_callback(s, &mut p, id, data));
+
+        loop {
+            match rx.try_recv() {
+                Ok(line) => {
+                    let mut fields = line.split('\t');
+                    match fields.next().unwrap_or("") {
+                        "CREATE" => party::create(&steam, &mut p),
+                        "INVITE" => party::invite(&steam, &mut p),
+                        "LEAVE" => party::leave_cmd(&steam, &mut p),
+                        "ACCEPT" => party::accept(&steam, &mut p),
+                        "SERVER" => {
+                            let server = fields.next().unwrap_or("");
+                            let password = fields.next().unwrap_or("");
+                            party::set_server(&steam, &mut p, server, password);
+                        }
+                        "SAY" => party::say(&steam, &mut p, fields.next().unwrap_or("")),
+                        _ => {}
+                    }
+                }
+                Err(TryRecvError::Empty) => break,
+                Err(TryRecvError::Disconnected) => {
+                    party::leave(&steam, &mut p);
+                    return;
+                }
+            }
+        }
+
+        while let Some(n) = p.notices.pop_front() {
+            out.send("NOTICE", &n);
+        }
+        while let Some(c) = p.chat.pop_front() {
+            out.send("CHAT", &c);
+        }
+
+        let state = party::status_json(&steam, &p);
+        if state != last_state {
+            if !out.send("STATE", &state) {
+                // Game closed the pipe.
+                party::leave(&steam, &mut p);
+                return;
+            }
+            last_state = state;
+        }
+
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}

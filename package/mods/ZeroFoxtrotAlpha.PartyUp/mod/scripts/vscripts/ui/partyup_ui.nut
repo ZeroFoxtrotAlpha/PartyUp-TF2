@@ -40,7 +40,8 @@ table function PartyUp_GetStatus()
 
 string function PartyUp_CurrentServer()
 {
-	if ( !IsConnected() )
+	// The lobby is the player's own local server, which friends can't join.
+	if ( !IsConnected() || IsLobby() )
 		return ""
 	return GetConVarString( "ns_server_name" )
 }
@@ -64,9 +65,13 @@ void function PartyUp_Think()
 		table st = PartyUp_GetStatus()
 		if ( !st.steam )
 		{
-			if ( !file.steamErrorShown )
-				printt( "[PartyUp] Steam unavailable: " + ( "error" in st ? st.error : "unknown" ) )
-			file.steamErrorShown = true
+			// "Connecting to Steam..." is normal for the first moments; only report real errors, once.
+			string err = "error" in st ? expect string( st.error ) : "unknown"
+			if ( !file.steamErrorShown && err.find( "Connecting" ) != 0 )
+			{
+				printt( "[PartyUp] Steam unavailable: " + err )
+				file.steamErrorShown = true
+			}
 			continue
 		}
 
@@ -215,7 +220,7 @@ void function PartyUp_ShowPartyDialog()
 		string message = "Leader: " + st.leaderName + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
 		foreach ( name in members )
 			message += "   " + name + "\n"
-		message += "\nLeader is on: " + ( st.server == "" ? "main menu" : st.server )
+		message += "\nLeader is on: " + ( st.server == "" ? "menus / lobby" : st.server )
 		if ( !st.leader )
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
 		message += "\n\nIn game, type /p <message> for party chat."
