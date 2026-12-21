@@ -130,9 +130,6 @@ int function PartyUp_FriendRank( table f )
 {
 	if ( f.inParty )
 		return 5
-	// People you've partied with recently, if they're online
-	if ( "recent" in f && f.recent && f.state != 0 )
-		return 0
 	if ( f.tf2 )
 		return 0
 	// JSON numbers can't be cast with int() here, so compare them as they are.
@@ -183,19 +180,18 @@ string function PartyUp_FriendStatusText( table f )
 		return "Invite sent"
 	if ( f.inParty )
 		return "In your party"
-	string recent = ( "recent" in f && f.recent ) ? " (played together recently)" : ""
 	if ( f.tf2 )
-		return "Playing Titanfall 2" + recent
+		return "Playing Titanfall 2"
 	var state = f.state
 	if ( state == 0 )
-		return "Offline" + recent
+		return "Offline"
 	if ( state == 2 )
-		return "Busy" + recent
+		return "Busy"
 	if ( state == 3 )
-		return "Away" + recent
+		return "Away"
 	if ( state == 4 )
-		return "Snooze" + recent
-	return ( f.game ? "In another game" : "Online" ) + recent
+		return "Snooze"
+	return f.game ? "In another game" : "Online"
 }
 
 void function PartyUp_OnSearchChanged( var box )
@@ -234,7 +230,7 @@ void function PartyUp_RenderFriends()
 		if ( index < file.shown.len() )
 		{
 			table f = file.shown[ index ]
-			Hud_SetText( button, PartyUp_ShownName( expect string( f.name ) ) + "   -   " + PartyUp_FriendStatusText( f ) )
+			Hud_SetText( button, f.name + "   -   " + PartyUp_FriendStatusText( f ) )
 			Hud_Show( button )
 		}
 		else
@@ -249,14 +245,6 @@ void function PartyUp_RenderFriends()
 		pageText += "   (" + file.shown.len() + " of " + file.friends.len() + " friends)"
 	Hud_SetText( file.pageLabel, pageText )
 	Hud_SetText( file.statusLabel, file.status )
-}
-
-// Streamer mode: show only the first letter (search still matches full names).
-string function PartyUp_ShownName( string name )
-{
-	if ( !GetConVarBool( "party_streamer" ) || name.len() == 0 )
-		return name
-	return name.slice( 0, 1 ) + "*****"
 }
 
 void function PartyUp_SetInviteStatus( string text )
@@ -294,7 +282,7 @@ void function PartyUp_OnFriendClicked( var button )
 	string name = expect string( f.name )
 	if ( f.inParty )
 	{
-		PartyUp_SetInviteStatus( PartyUp_ShownName( name ) + " is already in your party." )
+		PartyUp_SetInviteStatus( name + " is already in your party." )
 		return
 	}
 
@@ -302,11 +290,11 @@ void function PartyUp_OnFriendClicked( var button )
 	{
 		if ( !( "invited" in f ) )
 			f.invited <- true
-		PartyUp_SetInviteStatus( "Invite sent to " + PartyUp_ShownName( name ) + ". They'll get it in Steam." )
+		PartyUp_SetInviteStatus( "Invite sent to " + name + ". They'll get it in Steam." )
 	}
 	else
 	{
-		PartyUp_SetInviteStatus( "Couldn't invite " + PartyUp_ShownName( name ) + ": Steam isn't connected." )
+		PartyUp_SetInviteStatus( "Couldn't invite " + name + ": Steam isn't connected." )
 	}
 	PartyUp_RenderFriends()
 }

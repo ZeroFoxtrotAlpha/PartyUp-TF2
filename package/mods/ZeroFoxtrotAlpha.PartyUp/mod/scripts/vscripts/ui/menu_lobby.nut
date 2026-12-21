@@ -144,10 +144,29 @@ void function Lobby_UpdateInboxButtons()
 	if ( GetUIPlayer() == null || !IsPersistenceAvailable() )
 		return
 
-	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
-	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTYUP" )
-	ComboButton_SetText( file.inboxButton, "Party" )
-	ComboButton_SetNewMail( file.inboxButton, false )
+	bool hasNewMail = ( Inbox_HasUnreadMessages() && Inbox_GetTotalMessageCount() > 0 ) || PlayerRandomUnlock_GetTotal( GetUIPlayer() ) > 0
+	if ( hasNewMail )
+	{
+		int messageCount = Inbox_GetTotalMessageCount()
+		int lootCount = PlayerRandomUnlock_GetTotal( GetUIPlayer() )
+		int totalCount = messageCount + lootCount
+
+		string countString
+		if ( totalCount >= MAX_MAIL_COUNT )
+			countString = MAX_MAIL_COUNT + "+"
+		else
+			countString = string( totalCount )
+
+		SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#MENU_HEADER_NETWORKS_NEW_MSGS", countString ) )
+		ComboButton_SetText( file.inboxButton, Localize( "#MENU_TITLE_INBOX_NEW_MSGS", countString ) )
+	}
+	else
+	{
+		SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#MENU_HEADER_NETWORKS" ) )
+		ComboButton_SetText( file.inboxButton, Localize( "#MENU_TITLE_READ" ) )
+	}
+
+	ComboButton_SetNewMail( file.inboxButton, hasNewMail )
 }
 
 void function InitLobbyMenu()
@@ -341,13 +360,15 @@ void function SetupComboButtonTest( var menu )
 
 	headerIndex++
 	buttonIndex = 0
-	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTYUP" )
+	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "#MENU_HEADER_NETWORKS" )
 	file.inboxHeaderIndex = headerIndex
-	// PartyUp: Networks now drives Steam parties. The old Inbox button opens the Party page.
-	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
+	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#MENU_TITLE_INBOX" )
 	file.inboxButton = networksInbox
 	file.lobbyButtons.append( networksInbox )
-	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyDialog )
+	Hud_AddEventHandler( networksInbox, UIE_CLICK, OnInboxButton_Activate )
+	// PartyUp: Networks now drives Steam parties
+	var switchButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
+	Hud_AddEventHandler( switchButton, UIE_CLICK, PartyUp_OpenPartyDialog )
 	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Invite Friends" )
 	file.lobbyButtons.append( browseButton )
 	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_OpenInvite )

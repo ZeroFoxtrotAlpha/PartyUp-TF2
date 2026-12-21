@@ -9,10 +9,8 @@ global function PartyUp_OpenInvite
 global function PartyUp_ShowPartyDialog
 
 const float THINK_INTERVAL = 0.5
+const float FOLLOW_DELAY_MIDMATCH = 8.0
 const float FOLLOW_RETRY_COOLDOWN = 30.0
-const int FOLLOW_MAX_TRIES = 3
-const float PUBLISH_SETTLE = 2.0      // leader: a server must stay the same this long before it's shared
-const float LEADER_CHANGE_HOLD = 3.0  // member: wait this long after a new leader takes over
 const int MAX_PARTY = 8
 
 struct
@@ -23,24 +21,6 @@ struct
 	float retryAfter = 0.0
 	bool steamErrorShown = false
 	string chatLabel = ""
-
-	// leader: debounce loading screens
-	string pendingServer = "\x01"
-	float pendingSince = 0.0
-	// leader: the exact server (ID from the server list) for the current server name
-	string idServer = ""
-	string resolvedId = ""
-	bool resolving = false
-
-	// member: don't pull people back to a server they left, or chase a stale one
-	string onServer = ""
-	bool hasPause = false
-	string pausedFor = ""
-	string lastLeader = ""
-	bool holding = false
-	float holdUntil = 0.0
-	table failCount = {}
-	int lastReset = 0
 } file
 
 void function PartyUp_UIInit()
@@ -61,24 +41,10 @@ table function PartyUp_GetStatus()
 
 string function PartyUp_CurrentServer()
 {
-	// The main lobby is the player's own local server, which friends can't join.
-	// A private match lobby (ours or someone else's) is a real server.
-	if ( !IsConnected() )
-		return ""
-	if ( IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
+	// The lobby is the player's own local server, which friends can't join.
+	if ( !IsConnected() || IsLobby() )
 		return ""
 	return GetConVarString( "ns_server_name" )
-}
-
-// In someone's game (a private match lobby or a match), not our own main lobby.
-bool function PartyUp_InRemoteGame()
-{
-	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
-}
-
-bool function PartyUp_LeaderUsesRelay( table st )
-{
-	return "hostKind" in st && st.hostKind == "relay"
 }
 
 // ---------------------------------------------------------------- think loop
@@ -89,19 +55,15 @@ void function PartyUp_Think()
 	{
 		wait THINK_INTERVAL
 
-		bool hadNotice = false
 		for ( ;; )
 		{
 			string notice = PU_PollNotice()
 			if ( notice == "" )
 				break
 			printt( "[PartyUp] " + notice )
-			PartyUp_HubNotice( notice )
-			hadNotice = true
 		}
 
 		table st = PartyUp_GetStatus()
-		PartyUp_ExtrasThink( st, hadNotice )
 		PartyUp_UpdateChatLabel( st )
 		if ( !st.steam )
 		{
@@ -118,193 +80,31 @@ void function PartyUp_Think()
 		if ( !st.inParty )
 		{
 			file.lastPublished = "\x01"
-			file.pendingServer = "\x01"
-			file.lastLeader = ""
-			file.onServer = ""
-			PartyUp_ClearPause()
 			continue
 		}
 
 		if ( st.leader )
 		{
-			file.lastLeader = expect string( st.leaderName )
-			file.onServer = ""
-			PartyUp_ClearPause()
-
-			// Share where the leader is so members can follow. Only share a server once it has
-			// stayed the same for a moment, so loading screens don't send members back and forth.
+			// Publish where the leader is so members can follow.
 			string server = PartyUp_CurrentServer()
-			if ( server != file.pendingServer )
-			{
-				file.pendingServer = server
-				file.pendingSince = Time()
-				continue
-			}
-			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
-				continue
-
-			// While hosting, the private match has a random password PartyUp manages.
-			string hostPass = GetConVarString( "party_host_password" )
-			string pass = server == "" ? "" : ( hostPass != "" ? hostPass : GetConVarString( "party_share_password" ) )
+			string pass = server == "" ? "" : GetConVarString( "party_share_password" )
 			string key = server + "\n" + pass
 			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
-			{
 				file.lastPublished = key
-				array members = expect array( st.members )
-				PartyUp_PostWebhook( server, expect string( st.partyName ), expect string( st.leaderName ), members.len() )
-			}
-
-			// Then share the exact server, so same-named servers can't send members elsewhere.
-			if ( server == "" && !file.resolving )
-				file.idServer = ""
-			if ( server != "" && file.idServer != server && !file.resolving )
-				thread PartyUp_ResolveServerId( server )
-			if ( server != "" && file.idServer == server && file.resolvedId != "" && st.serverId != file.resolvedId )
-				PU_Command( "SERVERID", file.resolvedId )
 			continue
 		}
 
 		file.lastPublished = "\x01"
-		file.pendingServer = "\x01"
-		PartyUp_MemberThink( st )
-	}
-}
-
-void function PartyUp_MemberThink( table st )
-{
-	string current = PartyUp_CurrentServer()
-	string target = expect string( st.server )
-	// Through the Steam relay the only game we can be in is the leader's.
-	if ( PartyUp_LeaderUsesRelay( st ) && target != "" && PartyUp_InRemoteGame() )
-		current = target
-	string leaderName = expect string( st.leaderName )
-
-	// "/p follow" or "party follow 1": forget pauses and failed tries.
-	int reset = GetConVarInt( "party_follow_reset" )
-	if ( reset != file.lastReset )
-	{
-		file.lastReset = reset
-		PartyUp_ClearPause()
-		file.failCount = {}
-		file.retryAfter = 0.0
-	}
-
-	// A new leader took over (the old one left). Don't chase whatever was posted before;
-	// follow the new leader once they move to a new server.
-	if ( leaderName != file.lastLeader )
-	{
-		if ( file.lastLeader != "" )
-		{
-			file.holding = true
-			file.holdUntil = Time() + LEADER_CHANGE_HOLD
-			PU_LocalNotice( leaderName + " is now the party leader. You'll follow them when they join a new server." )
-		}
-		file.lastLeader = leaderName
-	}
-	if ( file.holding )
-	{
-		if ( Time() < file.holdUntil )
-			return
-		file.holding = false
-		if ( target != "" && target != current )
-			PartyUp_Pause( target )
-	}
-
-	// Left the leader's server yourself: don't get pulled straight back.
-	if ( file.onServer != "" && current != file.onServer && file.joining == "" && file.onServer == target )
-	{
-		PartyUp_Pause( target )
-		PU_LocalNotice( "You left " + target + ", so you won't be pulled back. You'll follow again when the leader moves, or type /p follow." )
-	}
-	file.onServer = current
-
-	// The leader moved somewhere new: following resumes.
-	if ( file.hasPause && target != file.pausedFor )
-		PartyUp_ClearPause()
-
-	if ( target == "" || !GetConVarBool( "party_follow" ) || file.joining != "" )
-		return
-	if ( target == current )
-		return
-	if ( file.hasPause && target == file.pausedFor )
-		return
-	if ( target == file.failedServer && Time() < file.retryAfter )
-		return
-
-	thread PartyUp_FollowTo( target, expect string( st.pass ), "serverId" in st ? expect string( st.serverId ) : "" )
-}
-
-// Leader: find the exact server we're on in the Northstar server list. Narrow same-named
-// servers down by map and mode; give up (members fall back to the name) if still ambiguous.
-void function PartyUp_ResolveServerId( string serverName )
-{
-	file.resolving = true
-	OnThreadEnd( function() : ( serverName )
-	{
-		file.resolving = false
-		file.idServer = serverName
-	} )
-	file.resolvedId = ""
-
-	NSRequestServerList()
-	float timeout = Time() + 15.0
-	while ( NSIsRequestingServerList() && Time() < timeout )
-		WaitFrame()
-	if ( !NSMasterServerConnectionSuccessful() || PartyUp_CurrentServer() != serverName )
-		return
-
-	array<ServerInfo> matches
-	foreach ( ServerInfo server in NSGetGameServers() )
-	{
-		if ( server.name == serverName )
-			matches.append( server )
-	}
-	if ( matches.len() > 1 )
-	{
-		string level = GetActiveLevel()
-		string playlist = GetCurrentPlaylistName()
-		array<ServerInfo> narrowed
-		foreach ( ServerInfo server in matches )
-		{
-			if ( server.map == level && server.playlist == playlist )
-				narrowed.append( server )
-		}
-		matches = narrowed
-	}
-	if ( matches.len() == 1 )
-		file.resolvedId = matches[0].id
-}
-
-// Mods the server needs that this player doesn't have enabled (core Northstar mods are ignored).
-array<string> function PartyUp_MissingMods( ServerInfo server )
-{
-	array<string> missing
-	foreach ( RequiredModInfo mod in server.requiredMods )
-	{
-		if ( mod.name.find( "Northstar." ) == 0 )
+		string target = expect string( st.server )
+		if ( target == "" || !GetConVarBool( "party_follow" ) || file.joining != "" )
 			continue
-		bool have = false
-		foreach ( ModInfo info in NSGetModInformation( mod.name ) )
-		{
-			if ( info.enabled && info.version == mod.version )
-				have = true
-		}
-		if ( !have )
-			missing.append( mod.name + " " + mod.version )
+		if ( target == PartyUp_CurrentServer() )
+			continue
+		if ( target == file.failedServer && Time() < file.retryAfter )
+			continue
+
+		thread PartyUp_FollowTo( target, expect string( st.pass ) )
 	}
-	return missing
-}
-
-void function PartyUp_Pause( string server )
-{
-	file.hasPause = true
-	file.pausedFor = server
-}
-
-void function PartyUp_ClearPause()
-{
-	file.hasPause = false
-	file.pausedFor = ""
 }
 
 // The lobby's NETWORK chat box carries party chat; label it so.
@@ -316,39 +116,27 @@ void function PartyUp_UpdateChatLabel( table st )
 		return
 	}
 
-	// Replaces the "NETWORK | #name" header of the lobby chat box,
-	// e.g. "PARTYUP | #Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
+	// Shows after the "NETWORK |" header, where the Titanfall Network name used to be,
+	// e.g. "#Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
 	// is filled by the game itself, so the party members are listed here instead.
-	string label = "PARTYUP `2| `1#Party"
+	string label = "#Party"
 	if ( st.steam && st.inParty )
 	{
 		array members = expect array( st.members )
 		string leaderName = "leaderName" in st ? expect string( st.leaderName ) : ""
-		string me = "me" in st ? expect string( st.me ) : ""
-		bool streamer = GetConVarBool( "party_streamer" )
-		if ( "partyName" in st && st.partyName != "" )
-			label = "PARTYUP `2| `1#" + st.partyName
 		label += " (" + members.len() + "/" + MAX_PARTY + ")"
 		array<string> names
-		int hidden = 0
 		foreach ( m in members )
 		{
 			string name = expect string( m )
-			if ( streamer && name != me )
-			{
-				hidden++
-				continue
-			}
 			names.append( name == leaderName ? name + " [Lead]" : name )
 		}
-		if ( hidden > 0 )
-			names.append( "+" + hidden + ( hidden == 1 ? " friend" : " friends" ) )
 		if ( names.len() > 0 )
 			label += " " + PartyUp_JoinWith( names, ", " )
 	}
 	else
 	{
-		label += " - not in a party. Pick Party under PartyUp to start one."
+		label += " - not in a party. Pick Party under Networks to start one."
 	}
 
 	if ( label == file.chatLabel )
@@ -359,7 +147,7 @@ void function PartyUp_UpdateChatLabel( table st )
 
 // ---------------------------------------------------------------- follow the leader
 
-void function PartyUp_FollowTo( string serverName, string password, string serverId )
+void function PartyUp_FollowTo( string serverName, string password )
 {
 	file.joining = serverName
 	OnThreadEnd( function() : ()
@@ -369,43 +157,13 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 
 	if ( IsConnected() && !IsLobby() )
 	{
-		float delay = GetConVarFloat( "party_follow_delay" )
-		delay = delay < 0.0 ? 0.0 : ( delay > 30.0 ? 30.0 : delay )
-		if ( delay > 0.0 )
-		{
-			PU_LocalNotice( "Following the party leader to " + serverName + " in " + int( delay ) + "s. Type /p stay to stop following." )
-			wait delay
-		}
+		PU_LocalNotice( "Following the party leader to " + serverName + " in " + int( FOLLOW_DELAY_MIDMATCH ) + "s. Type /p stay to stop following." )
+		wait FOLLOW_DELAY_MIDMATCH
 
 		// Leader may have moved again, or the player opted out.
 		table st = PartyUp_GetStatus()
 		if ( !st.steam || !st.inParty || st.leader || st.server != serverName || !GetConVarBool( "party_follow" ) )
 			return
-	}
-
-	// The leader hosts through the Steam relay: connect through our end of the tunnel.
-	table relaySt = PartyUp_GetStatus()
-	if ( PartyUp_LeaderUsesRelay( relaySt ) )
-	{
-		if ( !( "tunnelPort" in relaySt ) || relaySt.tunnelPort == 0 )
-		{
-			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
-			return
-		}
-		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadout resets for this match." )
-		// The leader's random match password, so the server lets us straight in.
-		if ( password != "" )
-			ClientCommand( "password \"" + password + "\"" )
-		ClientCommand( "connect 127.0.0.1:" + relaySt.tunnelPort )
-		float until = Time() + 30.0
-		while ( Time() < until )
-		{
-			wait 1.0
-			if ( PartyUp_InRemoteGame() )
-				return
-		}
-		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" )
-		return
 	}
 
 	NSRequestServerList()
@@ -419,31 +177,15 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		return
 	}
 
-	// Prefer the exact server the leader shared; fall back to the server name.
 	ServerInfo target
 	bool found = false
-	if ( serverId != "" )
+	foreach ( ServerInfo server in NSGetGameServers() )
 	{
-		foreach ( ServerInfo server in NSGetGameServers() )
+		if ( server.name == serverName )
 		{
-			if ( server.id == serverId )
-			{
-				target = server
-				found = true
-				break
-			}
-		}
-	}
-	if ( !found )
-	{
-		foreach ( ServerInfo server in NSGetGameServers() )
-		{
-			if ( server.name == serverName )
-			{
-				target = server
-				found = true
-				break
-			}
+			target = server
+			found = true
+			break
 		}
 	}
 
@@ -455,14 +197,6 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 	if ( target.playerCount >= target.maxPlayerCount )
 	{
 		PartyUp_FollowFailed( serverName, "it's full" )
-		return
-	}
-	array<string> missing = PartyUp_MissingMods( target )
-	if ( missing.len() > 0 )
-	{
-		// Retrying won't help until the mods are installed.
-		PartyUp_Pause( serverName )
-		PU_LocalNotice( "Can't follow the leader to " + serverName + ": you're missing " + PartyUp_JoinWith( missing, ", " ) + ". Join it once from the server browser to download verified mods, or install them, then type /p follow." )
 		return
 	}
 	if ( target.requiresPassword && password == "" )
@@ -487,23 +221,9 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 
 void function PartyUp_FollowFailed( string serverName, string reason )
 {
-	int tries = 1
-	if ( serverName in file.failCount )
-		tries = expect int( file.failCount[ serverName ] ) + 1
-	file.failCount[ serverName ] <- tries
-
 	file.failedServer = serverName
 	file.retryAfter = Time() + FOLLOW_RETRY_COOLDOWN
-
-	if ( tries >= FOLLOW_MAX_TRIES )
-	{
-		PartyUp_Pause( serverName )
-		PU_LocalNotice( "Stopped trying to follow the leader to " + serverName + " (" + reason + "). You'll follow when they move, or type /p follow to try again." )
-	}
-	else
-	{
-		PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason + ". Trying again in " + int( FOLLOW_RETRY_COOLDOWN ) + "s (" + tries + "/" + FOLLOW_MAX_TRIES + ")." )
-	}
+	PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason )
 }
 
 // ---------------------------------------------------------------- party screen
@@ -520,8 +240,7 @@ void function PartyUp_OpenInvite( var button )
 
 void function PartyUp_OpenPartyDialog( var button )
 {
-	// The Party page replaces the old Party dialog everywhere.
-	PartyUp_OpenHub()
+	PartyUp_ShowPartyDialog()
 }
 
 void function PartyUp_ShowPartyDialog()
@@ -541,32 +260,16 @@ void function PartyUp_ShowPartyDialog()
 	if ( st.inParty )
 	{
 		array members = expect array( st.members )
-		bool streamer = GetConVarBool( "party_streamer" )
-		string message = ""
-		if ( "partyName" in st && st.partyName != "" )
-			message += "Party: " + st.partyName + "\n"
-		message += "Leader: " + ( streamer && !st.leader ? "(hidden)" : expect string( st.leaderName ) ) + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
-		foreach ( m in members )
-		{
-			string memberName = expect string( m )
-			message += "   " + ( streamer && memberName != expect string( st.me ) ? "(hidden)" : memberName ) + "\n"
-		}
+		string message = "Leader: " + st.leaderName + "\nMembers (" + members.len() + "/" + MAX_PARTY + "):\n"
+		foreach ( name in members )
+			message += "   " + name + "\n"
 		message += "\nLeader is on: " + ( st.server == "" ? "menus / lobby" : st.server )
 		if ( !st.leader )
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
-		if ( "readyCheck" in st && st.readyCheck )
-			message += "\nReady check in progress."
-		message += "\nChat with /p <message>. Type /p help for every command."
-		string update = PartyUp_UpdateNotice()
-		if ( update != "" )
-			message += "\n\n" + update
+		message += "\n\nIn game, type /p <message> for party chat."
 		dialogData.message = message
 
 		AddDialogButton( dialogData, "Invite Friends", PartyUp_DialogInvite )
-		if ( st.leader )
-			AddDialogButton( dialogData, "Start Ready Check", PartyUp_DialogReadyCheck )
-		else if ( "readyCheck" in st && st.readyCheck )
-			AddDialogButton( dialogData, "I'm Ready", PartyUp_DialogReady )
 		if ( !st.leader )
 			AddDialogButton( dialogData, GetConVarBool( "party_follow" ) ? "Stop Following Leader" : "Follow Leader", PartyUp_DialogToggleFollow )
 		AddDialogButton( dialogData, "Leave Party", PartyUp_DialogLeave )
@@ -600,16 +303,6 @@ void function PartyUp_OpenInviteMenuAfterDialog()
 	WaitFrame()
 	WaitFrame()
 	PartyUp_OpenInviteMenu()
-}
-
-void function PartyUp_DialogReadyCheck()
-{
-	PU_Command( "READYCHECK", "" )
-}
-
-void function PartyUp_DialogReady()
-{
-	PU_Command( "READY", "" )
 }
 
 void function PartyUp_DialogCreate()
@@ -664,7 +357,6 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			break
 		case "follow":
 			SetConVarBool( "party_follow", args.len() < 2 || args[1] != "0" )
-			SetConVarInt( "party_follow_reset", GetConVarInt( "party_follow_reset" ) + 1 )
 			printt( "[PartyUp] Follow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" ) )
 			break
 		case "sharepass":
@@ -677,21 +369,13 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			PU_Say( PartyUp_Join( args ) )
 			break
 		case "menu":
-			PartyUp_OpenHub()
-			break
-		case "dialog":
 			PartyUp_ShowPartyDialog()
 			break
 		case "status":
 			PartyUp_PrintStatus()
 			break
 		default:
-			if ( !PartyUp_RunCommand( PartyUp_Join( args ) ) )
-			{
-				printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status" )
-				foreach ( line in PartyUp_HelpLines() )
-					printt( "[PartyUp] " + line )
-			}
+			printt( "[PartyUp] party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status" )
 	}
 }
 
@@ -777,15 +461,6 @@ bool function PU_SetServer( string server, string password )
 {
 	#if PARTYUP
 		return PartyUp_SetServer( server, password )
-	#else
-		return false
-	#endif
-}
-
-bool function PU_Command( string name, string arg )
-{
-	#if PARTYUP
-		return PartyUp_Command( name, arg )
 	#else
 		return false
 	#endif
