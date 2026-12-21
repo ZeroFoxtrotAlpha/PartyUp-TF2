@@ -153,7 +153,9 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
 | `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
 | `/p keys` | How to bind party commands to keys |
-| `/p diag` | Diagnostics for bug reports |
+| `/p diag` | Diagnostics for bug reports (also shows hosting state) |
+| `/p host` / `/p host relay` / `/p host stop` | Host a private match for the party (UPnP, then Steam relay) / relay only / stop |
+| `/p netcheck` | Can I host? UPnP, CGNAT, double NAT, IPv6, Steam relay |
 | `/p update` | Check GitHub for a newer PartyUp |
 | `/p invite` | Reminds you where Invite Friends is (Esc > Party > Invite Friends) |
 
@@ -173,11 +175,13 @@ bind F8 "party menu"
 
 ### Hosting a private match (no port forwarding)
 
-The party leader presses **Host Private Match** on the Party page (or types `/p host`). PartyUp then:
+The party leader presses **Private Match** in the lobby, or **Host Private Match** on the Party page (or types `/p host`). PartyUp then:
 1. **Runs a UPnP self-check.** If your router opens UDP 37015 automatically, the private match is hosted like any normal Northstar server: it shows in the server browser, everyone signs in normally, and loadouts are kept.
 2. **Falls back to the Steam relay** if UPnP isn't possible (UPnP off, CGNAT, double NAT). It tells you why, then carries the game over Steam's network, so nobody needs port forwarding and nobody sees anyone's IP. Party members' loadouts reset for that match, because they connect directly instead of through Northstar's sign-in.
 
-Party members follow you into the private match automatically either way. PartyUp locks the match with a **random password** it makes for each session, shares it with your party through Steam, and clears it when you stop hosting, so strangers can't join from the server browser. `/p host relay` skips UPnP, and `/p host stop` (or **Stop Hosting**) closes the port and turns the relay off. Not sure what your network supports? Run `PartyUp-HostTest.exe` from the releases.
+Party members follow you into the private match automatically either way. PartyUp locks the match with a **random password** it makes for each session, shares it with your party through Steam, and clears it when you stop hosting, so strangers can't join from the server browser. `/p host relay` (or **Host Through Steam Relay Only**) skips UPnP, and `/p host stop` (or **Stop Hosting**) closes the port and turns the relay off. In the private match lobby the chat box is the match's chat; party chat is `/p <message>`.
+
+Not sure what your network supports? Press **Check My Network** in the PartyUp Manager (it can also add the Windows Firewall rule for hosting), use **PartyUp → Party → More → Check My Network** in game (`/p netcheck`), or run `PartyUp-HostTest.exe` from the releases.
 
 ## Console commands
 
