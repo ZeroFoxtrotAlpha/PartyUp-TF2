@@ -111,7 +111,7 @@ void function PartyUp_LoadoutsThink( table st )
 
 	if ( file.applying || !IsConnected() || !IsFullyConnected() )
 		return
-	string level = string( uiGlobal.loadedLevel )
+	string level = uiGlobal.loadedLevel
 	if ( level == "" )
 		return
 	if ( level == file.appliedLevel )
@@ -188,10 +188,10 @@ void function PartyUp_LoadoutsApply( string level )
 	float until = Time() + 20.0
 	while ( Time() < until && !PartyUp_PersistenceReady() )
 		wait 0.5
-	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
 	wait APPLY_SETTLE
-	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
 
 	// Progression stays as the player set it (Northstar sends that preference on connect).
@@ -214,7 +214,7 @@ void function PartyUp_LoadoutsApply( string level )
 	// 2. Anything still different (the host runs an older PartyUp, or a value it refused):
 	//    try the game's own loadout command, then report what didn't stick.
 	wait 2.0
-	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
 	table<string, string> mid = {}
 	PartyUp_LoadoutsRead( GetUIPlayer(), mid )
@@ -233,7 +233,7 @@ void function PartyUp_LoadoutsApply( string level )
 		ClientCommand( "RequestTitanLoadout " + file.titanSpawn )
 
 	wait ( retry.len() > 0 ? 2.0 : 0.5 )
-	if ( !PartyUp_PersistenceReady() || string( uiGlobal.loadedLevel ) != level )
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
 	array<string> refused = []
 	table<string, string> after = {}
@@ -270,7 +270,7 @@ bool function PartyUp_LoadoutsSend( string prefix, array<string> keys, string le
 	int sent = 0
 	foreach ( key in keys )
 	{
-		if ( !IsConnected() || string( uiGlobal.loadedLevel ) != level )
+		if ( !IsConnected() || uiGlobal.loadedLevel != level )
 			return false
 		ClientCommand( prefix + key + " " + file.snapshot[ key ] )
 		sent++
