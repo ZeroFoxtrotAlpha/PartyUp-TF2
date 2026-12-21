@@ -120,9 +120,9 @@ void function PartyUp_ChatThink()
 				text = nameColor + "[Party] " + name + ": \x1b[0m" + chat.msg
 			}
 
-			// 0 = the lobby's NETWORK chat box, 1 = the in-match chat box
-			NSChatWriteLine( 0, text )
-			NSChatWriteLine( 1, text )
+			// 0 = the lobby's chat box, 1 = the in-match chat box. Write to one only:
+			// in the lobby both can show, which printed every line twice.
+			NSChatWriteLine( IsLobby() ? 0 : 1, text )
 		}
 	}
 }
