@@ -212,11 +212,11 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 ## Roadmap
 
 Coming next:
-- **Better server identification:** follow the exact server, not its name.
-- **Better private matches** through Steam lobbies.
-- **Team sync** with party-aware servers.
+- **1.5: private matches through the Steam relay:** no port forwarding, loadouts that come with you, Rejoin Match, and ready up before the leader starts. In Labs now.
+- **In-game update:** a party HUD, party markers, pings and callouts, a quick chat wheel and party voice chat, released together.
+- **Following and servers:** a PartyUp server picker with room for the whole party, a "wait for me" queue, and party playlists.
 
-Plus quick wins like a party HUD and a party server picker. The full list, about 60 ideas grouped by area, is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
 ## How it works
 

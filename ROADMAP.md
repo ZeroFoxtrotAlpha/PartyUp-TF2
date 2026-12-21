@@ -17,12 +17,16 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [ ] **Relay ping** shown on the Party page
 - [ ] **Promote to alpha** once several sessions go cleanly, then beta and stable
 
-## Next up
-- [ ] **Team sync:** put party members on the same team where possible *(server add-on)*.
-
-## Party basics
+## In-game update (its own release, after 1.5)
+Everything that happens inside a match, shipped together as one update.
 - [ ] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
 - [ ] **AFK detection:** marks idle members so the party doesn't drag them into a match.
+- [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard. *(On hold: needs changes to Northstar's scoreboard that clash with HUD mods.)*
+- [ ] **Party markers:** party members get a distinct outline or color in-match *(may need a server add-on)*.
+- [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
+- [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
+- [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
+- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 
 ## Following and servers
 - [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
@@ -30,14 +34,6 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [ ] **Party-size filter in the server browser:** hide servers without room for your whole party. *(On hold: needs changes to Northstar's server browser; planned as part of the PartyUp server picker instead.)*
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
 - [ ] **Party playlist:** the leader queues modes and maps ("3 rounds Attrition, then LTS"), and the party follows the queue.
-
-## Playing together
-- [ ] **Party scoreboard highlight:** party members are highlighted on the scoreboard. *(On hold: needs changes to Northstar's scoreboard that clash with HUD mods.)*
-- [ ] **Party markers:** party members get a distinct outline or color in-match *(may need a server add-on)*.
-- [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
-- [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
-- [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
-- [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
 
 ## Social
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
