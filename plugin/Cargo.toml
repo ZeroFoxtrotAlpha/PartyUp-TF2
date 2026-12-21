@@ -1,6 +1,6 @@
 [package]
 name = "partyup"
-version = "1.4.0"
+version = "1.5.0"
 edition = "2021"
 
 [dependencies]
@@ -8,7 +8,6 @@ rrplug = "=4.3.0"
 parking_lot = "0.12"
 libloading = "0.8"
 log = "0.4"
-igd-next = { version = "0.15", default-features = false }
 
 [lib]
 name = "PartyUp"

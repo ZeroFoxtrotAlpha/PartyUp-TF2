@@ -1,5 +1,56 @@
 # Changelog
 
+## 1.5.0: Native Steam P2P Gameplay and UI Polish
+**Private matches over native Steam P2P.** The party leader presses **Private Match** in the lobby (or **Host Private Match** on the Party page, or `/p host`) and the whole party is pulled in over Steam's network: no port forwarding, no router settings, no passwords, and nobody sees anyone's IP. Only party members get through.
+
+- **Your loadouts come with you** into relay matches, with progression on, and after every map change.
+- **Rejoin Match** (`/p back`): members get back into the leader's match; the leader gets back to the last match and the party follows.
+- **Ready up:** the leader's Server Browser and Private Match stay greyed out until every member is ready, and clicking them says who isn't.
+- **Easier Party page and Invite Friends:** dark panels, everything works by clicking, People list, Set Party Name next to the name box.
+- **Removed:** direct-connect hosting and UPnP, server password sharing, saved groups, group votes, the ready check (replaced by ready up) and the Discord webhook.
+
+The Labs builds below have the details.
+
+## 1.5.0-labs.3 (Labs playtest: private matches)
+- **Your loadouts come with you into relay matches.** Relay members join without Northstar's sign-in, so the host's server started them on default loadouts. PartyUp now remembers your pilot and titan loadouts (and which ones are selected) while you're in your own lobby or on a normal server. After you join a relay match it sends them to the host's server with the game's own loadout command, and again after every map change. Your progression setting is kept as it is. If PartyUp hasn't seen your loadouts yet, it says so: open your own lobby once first.
+  - **Your gear works with progression on.** Relay members arrive on the host's server at level 1, so the game's own loadout command refused anything unlocked later. The host's PartyUp now takes party members' loadouts directly, skipping only the "is it unlocked" check; items that don't exist on the host's server are still refused. Only active while PartyUp hosts through the relay, where everyone who can join is in your Steam party. (If the host runs an older PartyUp, it falls back to the game's own command.)
+  - If something still doesn't stick (another mod's items the host doesn't have), PartyUp tells you which items and why.
+  - Loadout changes you make during a relay match are kept: the next map uses your edited loadouts, not the ones from before the match.
+- **Rejoin Match.** Members: when you're not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Leaders: for 15 minutes after you leave a match (or crash back to the lobby), the Party page shows **>> Rejoin <server> <<**, which puts you back on that server and the party follows (no ready-up needed, it's the match you were already in). If it was your own private match, which closed when you left, the button says **Rejoin Last Match (host it again)** and hosts a new one, which does need everyone ready. `/p back` does the same from chat.
+- **Ready up replaces the ready check.** Party members mark themselves **I'm Ready** (Party page, or `/p ready`); there's no ready check to start any more. As party leader, **Server Browser** and **Private Match** in the lobby (and **Host Private Match**) stay greyed out until every member is ready; clicking one says who isn't ready yet. The lobby's party bar shows **ALL READY** or how many aren't, with [ready] / [not ready] by each name. Everyone's ready resets when the leader takes the party to a server.
+- **Party page top bar:** the **Set Party Name** button sits next to the name box. **Quick Chat** only shows on the in-game Party menu (`/p q` still works anywhere).
+- **Invite Friends** gets the same treatment as the Party page: dark panels, and the list starts under the search box so it no longer runs into the pilot on the right.
+- **Easier to read and use Party page.**
+  - Dark panels behind each column, so the text stands out from the lobby background.
+  - **People** is now a clickable list of everyone you've favorited, muted or blocked, plus recent players (10 per page). Click someone for **Add to / Remove from Favorites**, **Mute / Unmute** and **Block / Unblock**, with no typing. Works for anyone on the list, friend or not.
+  - A party member's options show what applies to them (Mute or Unmute, Add or Remove Favorite).
+  - The text box only shows for the party leader, labelled **Party name**, and clears after you set it.
+- **Removed: saved groups, server password sharing and the Discord webhook.** The Party page, chat commands (`/p group`, `party sharepass`, `/p webhook`) and their settings are gone. Relay private matches don't use passwords, so there was nothing left to share. (Votes were already removed in 1.4.0.)
+
+## 1.5.0-labs.2 (Labs playtest: private matches, tentatively working)
+**Private matches through the Steam relay now work** (first successful test, Dec 21 2026).
+- **Steam relay only.** Hosting no longer tries UPnP or a direct connection: every private match goes through the Steam relay. No port forwarding, no router settings, nobody sees anyone's IP. **Host Through Steam Relay Only** is gone; there's one **Host Private Match** button (`/p host`).
+- **No match password.** Only party members get through the relay, so the random password is gone. Any server password of your own is cleared while you host and put back afterwards.
+- **Fixed: relay joins always timed out.** The member's game was told to connect to `127.0.0.1`, which Titanfall treats as its own local server, so nothing reached the relay (Diagnostics: `local 0`). It now connects to `127.0.0.2`, which is still your own PC, and the relay port is bound there so the host's answers come back from the address the game expects.
+- **Check My Network** now just checks that you're online and the Steam relay is available (the UPnP, CGNAT and IPv6 checks are gone, since hosting no longer needs them).
+- The Steam helper is much smaller (0.7 MB instead of 2.6 MB) without the UPnP and web-lookup code.
+
+## 1.5.0-labs.1 (Labs playtest: private matches)
+
+Invited playtest build. Everything from 1.4.0 alpha, plus:
+- **Host Private Match** with no port forwarding: UPnP self-check, then Steam relay fallback, random password managed by PartyUp, party follows you in. **Host Through Steam Relay Only** skips UPnP.
+- **Relay diagnostics**: the helper counts packets at each step (from the game, out over the relay, back in, refused, Steam send errors) and reports Steam relay sessions (connected / refused / failed with Steam's reason). Shown in Diagnostics, on the Party page while hosting or connected, and in the "didn't answer" message.
+- The lobby's **Private Match** button now hosts through PartyUp when you lead a party (UPnP self-check, Steam relay fallback, random password, party follows you in). Without a party it's Northstar's normal private match.
+- Fixed: hosting settings (relay sign-in, server-list listing, the random password) never took effect, because the menu sent them to the lobby server as console commands. The plugin now sets them in the engine directly, and keeps them set while you host (starting a private match re-runs `autoexec_ns_server.cfg`).
+- Fixed: chat in a private match lobby goes to the players in the match again (PartyUp was sending it to the Steam party). The chat box there is labelled **PRIVATE MATCH**; party chat is `/p <message>`.
+- Every chat command now has a button on the Party page (nothing is chat-only except chatting).
+- **More → Diagnostics** shows hosting state: mode, password, relay port and connection, server settings.
+- Crash safety: if the game closes while hosting through the relay, the server settings are put back on the next start.
+- **New PartyUp Manager**: one window instead of a chain of pop-ups. Closing it closes the manager. Tabs: **Home** (status, install / update / repair, launch Northstar), **Versions** (stable, beta, alpha and Labs from GitHub, with what's new), **Network** (Check My Network, copy the result, Windows Firewall fix), **Tools** (folders and logs, restore the previous version, change folder, uninstall) and **Labs & bug reports** (bug report zip, Leave Labs). Work runs in the background with an activity log at the bottom. Double-clicking installs straight away when PartyUp is missing or older.
+- **PartyUp Manager 2.0 is no longer tied to a PartyUp version.** One `PartyUp-Manager` exe installs whatever you pick: choose a channel on Home (Stable, Beta, Alpha, Labs or any new one; it's remembered) and it installs the newest build from GitHub, or use **Tools → Install from a zip file** offline. First run installs the newest build on your channel (a manager downloaded with "labs", "alpha" or "beta" in its name starts on that channel). It has its own version number and updates itself from releases that attach a newer `PartyUp-Manager-<version>.exe`. Command line: `/install`, `/update`, `/uninstall`, `/zip <file>`, `/channel <name>`.
+- PartyUp Manager, built to last: it **updates itself** (when a newer manager is attached to a release on your channel, Home offers **Update the manager**, swaps itself in and restarts), orders versions properly (`1.5.0-labs.2` after `labs.1`, `-rc` after `-beta`, and Labs updates are now offered at all), shows any new pre-release channel on the Versions tab, and finds Titanfall 2 in the EA app and Origin as well as Steam.
+- **Check My Network (can I host?)** in More (or `/p netcheck`): the HostTest checks run inside the game (UPnP, CGNAT, double NAT, IPv6) plus whether the Steam relay is available, with a plain-language result. **PartyUp-HostTest.exe** is still in the release for checking before installing.
+
 ## 1.4.0 (alpha)
 - **New Party page.** Networks > Inbox is now **Party**: one page for everything you'd otherwise type in chat.
   - **Party actions:** create, invite, join an invite, rejoin, ready check / I'm ready, quick chat, party name, save and invite groups, leave.

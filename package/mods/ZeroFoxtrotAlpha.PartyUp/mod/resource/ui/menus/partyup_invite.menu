@@ -35,6 +35,34 @@ resource/ui/menus/partyup_invite.menu
 			InheritProperties MenuTopBar
 		}
 
+		// PartyUp: dark panels so the list reads over the lobby background.
+		BackTop
+		{
+			ControlName Label
+			xpos 100
+			ypos 148
+			zpos 0
+			wide 1140
+			tall 64
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+		BackList
+		{
+			ControlName Label
+			xpos 100
+			ypos 222
+			zpos 0
+			wide 1140
+			tall 540
+			labelText ""
+			bgcolor_override "0 0 0 185"
+			visible 1
+			paintbackground 1
+		}
+
 		ButtonRowAnchor
 		{
 			ControlName Label
@@ -66,7 +94,7 @@ resource/ui/menus/partyup_invite.menu
 			zpos 100
 			xpos 10
 			ypos -5
-			wide 600
+			wide 820
 			tall 30
 			textHidden 0
 			editable 1
@@ -90,7 +118,7 @@ resource/ui/menus/partyup_invite.menu
 			wide 1100
 			ypos 20
 
-			pin_to_sibling SearchBox
+			pin_to_sibling BtnSearchLabel
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
 			navUp SearchBox
@@ -257,7 +285,7 @@ resource/ui/menus/partyup_invite.menu
 			ControlName RuiButton
 			InheritProperties RuiSmallButton
 			labelText ""
-			wide 600
+			wide 580
 
 			pin_to_sibling BtnNextPage
 			pin_corner_to_sibling TOP_LEFT
