@@ -1,0 +1,44 @@
+{
+	"Name": "PartyUp",
+	"Description": "Steam parties for Northstar: invite friends through Steam, follow the party leader to their server, and use party chat with /p.",
+	"Version": "1.0.0",
+	"LoadPriority": 2,
+	"RequiredOnClient": false,
+	"ConVars": [
+		{
+			"Name": "party_follow",
+			"DefaultValue": "1",
+			"HelpString": "Follow the party leader to their server",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_share_password",
+			"DefaultValue": "",
+			"HelpString": "Leader only: server password shared with party members"
+		}
+	],
+	"ConCommands": [
+		{
+			"Name": "party",
+			"Function": "PartyUp_ConCommand",
+			"Context": "UI",
+			"HelpString": "party create | invite | accept | leave | follow 0/1 | sharepass <pw> | say <msg> | menu | status"
+		}
+	],
+	"Scripts": [
+		{
+			"Path": "ui/partyup_ui.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_UIInit"
+			}
+		},
+		{
+			"Path": "client/cl_partyup_chat.nut",
+			"RunOn": "CLIENT && MP",
+			"ClientCallback": {
+				"After": "PartyUp_ClientInit"
+			}
+		}
+	]
+}

@@ -1,0 +1,7 @@
+{
+    "name": "PartyUp",
+    "version_number": "1.0.0",
+    "website_url": "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2",
+    "description": "Steam parties for Northstar. Invite friends through Steam, follow the party leader to their server, and chat with /p. Client-side, no hosting.",
+    "dependencies": []
+}

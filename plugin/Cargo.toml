@@ -1,0 +1,22 @@
+[package]
+name = "partyup"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+rrplug = "=4.3.0"
+parking_lot = "0.12"
+libloading = "0.8"
+log = "0.4"
+
+[lib]
+name = "PartyUp"
+crate-type = ["cdylib"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+
+[dependencies.windows-sys]
+version = "0.59"
+features = ["Win32_Foundation", "Win32_System_LibraryLoader"]
