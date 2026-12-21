@@ -335,6 +335,83 @@ fn is_private_or_cgnat(ip: Ipv4Addr) -> bool {
     ip.is_private() || ip.is_link_local() || (o[0] == 100 && (64..=127).contains(&o[1]))
 }
 
+// ---------------------------------------------------------------- network check (in-game HostTest)
+
+/// Runs the "can I host?" checks in the background. `relay` says whether the Steam relay API is
+/// available; `hosting_upnp` skips the port test while we already hold the port open.
+pub fn network_check(relay: bool, hosting_upnp: bool) -> mpsc::Receiver<Vec<String>> {
+    let (tx, rx) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = tx.send(network_check_now(relay, hosting_upnp));
+    });
+    rx
+}
+
+fn http_text(url: &str) -> Option<String> {
+    ureq::get(url).set("User-Agent", "PartyUp").timeout(Duration::from_secs(6)).call().ok()?.into_string().ok()
+}
+
+fn network_check_now(relay: bool, hosting_upnp: bool) -> Vec<String> {
+    let mut lines = Vec::new();
+    let local = local_ipv4();
+    lines.push(format!("This PC: {}", local.map(|i| i.to_string()).unwrap_or_else(|| "not found (are you online?)".into())));
+    let public = http_text("https://api.ipify.org").and_then(|t| t.trim().parse::<Ipv4Addr>().ok());
+    lines.push(format!("Public IPv4: {}", public.map(|i| i.to_string()).unwrap_or_else(|| "couldn't check".into())));
+
+    let gw = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }).ok();
+    let mut wan: Option<Ipv4Addr> = None;
+    let mut mapped = false;
+    match &gw {
+        Some(gw) => {
+            match gw.get_external_ip() {
+                Ok(IpAddr::V4(ip)) => {
+                    wan = Some(ip);
+                    lines.push(format!("Router (UPnP): found, internet address {ip}"));
+                }
+                _ => lines.push("Router (UPnP): found, but it didn't give its address".into()),
+            }
+            if hosting_upnp {
+                mapped = true;
+                lines.push(format!("UPnP port test: UDP {GAME_PORT} is already open (you're hosting)"));
+            } else if let Some(l) = local {
+                let addr = SocketAddr::new(IpAddr::V4(l), GAME_PORT);
+                match gw.add_port(igd_next::PortMappingProtocol::UDP, GAME_PORT, addr, 60, "PartyUp network check") {
+                    Ok(()) => {
+                        mapped = true;
+                        let _ = gw.remove_port(igd_next::PortMappingProtocol::UDP, GAME_PORT);
+                        lines.push(format!("UPnP port test: the router opened UDP {GAME_PORT} (closed it again)"));
+                    }
+                    Err(e) => lines.push(format!("UPnP port test: the router refused ({e})")),
+                }
+            }
+        }
+        None => lines.push("Router (UPnP): no answer (UPnP is off or unsupported)".into()),
+    }
+    let ipv6 = http_text("https://api6.ipify.org").map(|t| t.trim().to_string()).filter(|t| t.contains(':'));
+    lines.push(format!("Public IPv6: {}", if ipv6.is_some() { "yes" } else { "no" }));
+    lines.push(format!("Steam relay: {}", if relay { "available" } else { "not available with this Steam version" }));
+
+    // Verdict
+    let cgnat = wan.map(|w| { let o = w.octets(); o[0] == 100 && (64..=127).contains(&o[1]) }).unwrap_or(false);
+    let double_nat = wan.map(|w| (w.is_private() || w.is_link_local()) && !cgnat).unwrap_or(false);
+    lines.push(String::new());
+    let host_with = if relay { "Host Private Match uses the Steam relay instead (no port forwarding, loadouts reset)." } else { "Use port forwarding, playit.gg or ZeroTier." };
+    if public.is_none() && gw.is_none() {
+        lines.push("RESULT: couldn't reach the internet, so nothing could be checked.".into());
+    } else if cgnat {
+        lines.push(format!("RESULT: CGNAT. Your provider shares one public address, so UPnP and port forwarding can't work. {host_with}"));
+    } else if double_nat {
+        lines.push(format!("RESULT: double NAT (another router in front of yours). Put the modem in bridge mode, or: {host_with}"));
+    } else if mapped {
+        lines.push("RESULT: GOOD. UPnP works: Host Private Match opens the port for you, with normal sign-in and saved loadouts.".into());
+    } else if gw.is_some() {
+        lines.push(format!("RESULT: UPnP is on but refused the port. Forward UDP {GAME_PORT} by hand, or: {host_with}"));
+    } else {
+        lines.push(format!("RESULT: no UPnP. Turn UPnP on in your router, or forward UDP {GAME_PORT} by hand. Otherwise: {host_with}"));
+    }
+    lines
+}
+
 #[allow(dead_code)]
 pub fn since(t: Instant) -> u64 {
     t.elapsed().as_secs()

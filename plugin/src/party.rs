@@ -53,6 +53,10 @@ pub struct Party {
     relay_missing: bool,
     /// Random password for the private match while we host (never saved).
     host_pass: String,
+    /// In-game network check ("can I host?"): running, and its last result.
+    net_wait: Option<std::sync::mpsc::Receiver<Vec<String>>>,
+    net_lines: Vec<String>,
+    net_runs: u64,
 }
 
 pub fn json_str(s: &str) -> String {
@@ -635,6 +639,13 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                 p.notice("Running a UPnP self-check on your router (a few seconds)...");
             }
         }
+        "NETCHECK" => {
+            if p.net_wait.is_some() {
+                return p.notice("The network check is already running.");
+            }
+            p.net_wait = Some(net::network_check(s.relay_api().is_some(), p.host_mode == "upnp"));
+            p.notice("Checking your network (about 10 seconds)...");
+        }
         "HOSTSTOP" => {
             if p.host_mode.is_empty() {
                 return p.notice("You're not hosting a private match.");
@@ -904,6 +915,20 @@ fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
 
 /// Called every helper loop: finishes UPnP checks and keeps the relay tunnel in step with the party.
 pub fn tick(s: &Steam, p: &mut Party) {
+    if let Some(rx) = &p.net_wait {
+        if let Ok(lines) = rx.try_recv() {
+            p.net_wait = None;
+            for l in &lines {
+                log::info!("[network check] {l}");
+            }
+            if let Some(result) = lines.iter().find(|l| l.starts_with("RESULT")) {
+                p.notice(&format!("Network check done. {result}"));
+            }
+            p.net_lines = lines;
+            p.net_runs += 1;
+        }
+    }
+
     // UPnP finished?
     if let Some(rx) = &p.upnp_wait {
         if let Ok(result) = rx.try_recv() {
@@ -1008,7 +1033,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     let groups = p.groups.iter().map(|(n, ids)| json_str(&format!("{n} ({})", ids.len()))).collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"hostPass\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"groups\":[{}],\"hostMode\":{},\"hostAddr\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"hostPass\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1040,6 +1065,9 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&host_kind),
         tunnel_port,
         p.tunnel.as_ref().map(|t| t.alive()).unwrap_or(false),
-        json_str(&p.host_pass)
+        json_str(&p.host_pass),
+        p.net_wait.is_some(),
+        p.net_runs,
+        p.net_lines.iter().map(|l| json_str(l)).collect::<Vec<_>>().join(",")
     )
 }

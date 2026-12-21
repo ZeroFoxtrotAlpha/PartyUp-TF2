@@ -8,7 +8,7 @@ Invited playtest build. Everything from 1.4.0 alpha, plus:
 - **More → Diagnostics** shows hosting state: mode, password, relay port and connection, server settings.
 - Crash safety: if the game closes while hosting through the relay, the server settings are put back on the next start.
 - PartyUp Manager: new **Labs** channel. Labs builds only show under *Choose a version online*, and are only offered as updates to people already on Labs.
-- Bundled **PartyUp-HostTest.exe** in the release to check your network first.
+- **Check My Network (can I host?)** in More (or `/p netcheck`): the HostTest checks run inside the game (UPnP, CGNAT, double NAT, IPv6) plus whether the Steam relay is available, with a plain-language result. **PartyUp-HostTest.exe** is still in the release for checking before installing.
 
 ## 1.4.0 (alpha)
 - **New Party page.** Networks > Inbox is now **Party**: one page for everything you'd otherwise type in chat.

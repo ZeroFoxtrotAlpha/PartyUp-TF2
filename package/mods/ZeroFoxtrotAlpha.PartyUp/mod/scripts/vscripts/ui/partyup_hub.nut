@@ -29,6 +29,9 @@ struct
 	// "main", "quick", "member", "people" or "more". modeName is the member for "member".
 	string mode = "main"
 	string modeName = ""
+	// Waiting for the network check to finish, to show its result.
+	bool netPending = false
+	var netRunsBefore = 0
 } file
 
 void function PartyUp_AddHubMenu()
@@ -127,6 +130,16 @@ void function PartyUp_HubRender()
 			meReady = true
 	}
 	bool streamer = GetConVarBool( "party_streamer" )
+
+	// The network check finished: show what it found.
+	if ( file.netPending && "netRuns" in st && st.netRuns != file.netRunsBefore )
+	{
+		file.netPending = false
+		array<string> netLines
+		foreach ( line in expect array( st.netLines ) )
+			netLines.append( expect string( line ) )
+		PartyUp_HubLinesDialog( "CAN I HOST?", netLines )
+	}
 
 	// ---- party actions
 	array<string> labels
@@ -553,6 +566,7 @@ void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool stream
 			break
 
 		case "more":
+			PartyUp_HubAdd( labels, "netcheck", file.netPending ? "Checking your network..." : "Check My Network (can I host?)" )
 			PartyUp_HubAdd( labels, "diag", "Diagnostics" )
 			PartyUp_HubAdd( labels, "update", "Check for Updates" )
 			if ( GetConVarString( "party_webhook" ) != "" )
@@ -596,6 +610,15 @@ void function PartyUp_HubSubmenuClicked( string action )
 		case "more":
 			switch ( action )
 			{
+				case "netcheck":
+					if ( !file.netPending )
+					{
+						table st = PartyUp_HubStatus()
+						file.netRunsBefore = "netRuns" in st ? st.netRuns : 0
+						file.netPending = true
+						PartyUp_HubRun( "netcheck" )
+					}
+					break
 				case "diag":
 					PartyUp_HubLinesDialog( "DIAGNOSTICS", PartyUp_DiagLines() )
 					break

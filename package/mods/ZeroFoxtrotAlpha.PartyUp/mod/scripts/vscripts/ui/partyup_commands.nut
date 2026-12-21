@@ -50,7 +50,7 @@ array<string> function PartyUp_HelpLines()
 		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p group save|invite|delete|list <name> | /p rejoin | /p keys (key binding tips)",
-		"/p host (private match: tries UPnP, falls back to the Steam relay) | /p host relay | /p host stop",
+		"/p host (private match: tries UPnP, falls back to the Steam relay) | /p host relay | /p host stop | /p netcheck (can I host?)",
 		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
 	]
 }
@@ -258,6 +258,11 @@ bool function PartyUp_RunCommand( string text )
 			file.hostPending = true
 			file.hostPendingSince = Time()
 			PartyUp_Send( "HOST", onOff == "relay" || onOff == "upnp" ? onOff : "auto" )
+			return true
+
+		case "netcheck":
+		case "network":
+			PartyUp_Send( "NETCHECK", "" )
 			return true
 
 		case "unhost":
