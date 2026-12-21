@@ -177,6 +177,10 @@ impl Steam {
     pub fn init() -> Result<Steam, String> {
         std::env::set_var("SteamAppId", TITANFALL2_APPID);
         std::env::set_var("SteamGameId", TITANFALL2_APPID);
+        // Keep the Steam overlay out of the game: when it hooks the game's window it can
+        // swallow mouse/keyboard input and freeze the menus. Invites go through the
+        // Steam friends list instead.
+        std::env::set_var("SteamNoOverlayUIDrawing", "1");
         let lib = load_library()?;
 
         unsafe {

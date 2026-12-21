@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Northstar: invite friends through Steam, follow the party leader to their server, and use party chat with /p.",
-	"Version": "1.0.1",
+	"Version": "1.0.2",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -40,5 +40,8 @@
 				"After": "PartyUp_ClientInit"
 			}
 		}
+	],
+	"PluginDependencies": [
+		"PARTYUP"
 	]
 }

@@ -143,7 +143,7 @@ fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
             s.set_rich_presence("status", "In a PartyUp party");
             if p.owner == s.me() {
-                p.notice("Party created. Invite friends from Networks > Invite Friends.");
+                p.notice("Party created. Invite friends from your Steam friends list: right-click a friend, Invite to Game.");
             } else {
                 p.notice(&format!("Joined {}'s party.", s.name_of(p.owner)));
             }
@@ -322,6 +322,7 @@ fn partyup_invite() -> Result<bool, String> {
     Ok(with_steam(false, |s, p| {
         if p.lobby != 0 {
             s.invite_overlay(p.lobby);
+            p.notice("To invite: open your Steam friends list, right-click a friend, and pick Invite to Game.");
         } else {
             p.open_invite_after_create = true;
             if !p.creating {

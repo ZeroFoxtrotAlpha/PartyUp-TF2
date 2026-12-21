@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.2
+- Fixed the menus freezing after Steam connected: the Steam overlay is no longer drawn in the game. Invite friends from the Steam friends list (right-click, Invite to Game).
+- The mod no longer breaks the menus if the plugin fails to load; the Party screen explains the problem instead.
+
 ## 1.0.1
 - Fixed a UI script compile error that stopped the Party button and Networks menu buttons from loading.
 - Fixed a menu crash ("Execution reached script marked as unreachable") from the main menu Party footer button.

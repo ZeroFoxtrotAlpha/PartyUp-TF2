@@ -32,7 +32,7 @@ void function PartyUp_UIInit()
 
 table function PartyUp_GetStatus()
 {
-	table st = DecodeJSON( PartyUp_Status() )
+	table st = DecodeJSON( PU_Status() )
 	if ( !( "steam" in st ) )
 		st.steam <- false
 	return st
@@ -55,7 +55,7 @@ void function PartyUp_Think()
 
 		for ( ;; )
 		{
-			string notice = PartyUp_PollNotice()
+			string notice = PU_PollNotice()
 			if ( notice == "" )
 				break
 			printt( "[PartyUp] " + notice )
@@ -82,7 +82,7 @@ void function PartyUp_Think()
 			string server = PartyUp_CurrentServer()
 			string pass = server == "" ? "" : GetConVarString( "party_share_password" )
 			string key = server + "\n" + pass
-			if ( key != file.lastPublished && PartyUp_SetServer( server, pass ) )
+			if ( key != file.lastPublished && PU_SetServer( server, pass ) )
 				file.lastPublished = key
 			continue
 		}
@@ -112,7 +112,7 @@ void function PartyUp_FollowTo( string serverName, string password )
 
 	if ( IsConnected() && !IsLobby() )
 	{
-		PartyUp_LocalNotice( "Following the party leader to " + serverName + " in " + int( FOLLOW_DELAY_MIDMATCH ) + "s. Type /p stay to stop following." )
+		PU_LocalNotice( "Following the party leader to " + serverName + " in " + int( FOLLOW_DELAY_MIDMATCH ) + "s. Type /p stay to stop following." )
 		wait FOLLOW_DELAY_MIDMATCH
 
 		// Leader may have moved again, or the player opted out.
@@ -160,7 +160,7 @@ void function PartyUp_FollowTo( string serverName, string password )
 		return
 	}
 
-	PartyUp_LocalNotice( "Joining " + serverName + "..." )
+	PU_LocalNotice( "Joining " + serverName + "..." )
 	NSTryAuthWithServer( target.index, password )
 	while ( NSIsAuthenticatingWithServer() )
 		WaitFrame()
@@ -178,7 +178,7 @@ void function PartyUp_FollowFailed( string serverName, string reason )
 {
 	file.failedServer = serverName
 	file.retryAfter = Time() + FOLLOW_RETRY_COOLDOWN
-	PartyUp_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason )
+	PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason )
 }
 
 // ---------------------------------------------------------------- party screen
@@ -186,7 +186,7 @@ void function PartyUp_FollowFailed( string serverName, string reason )
 // Menu/footer handlers must be exactly void functionref( var ): no default arguments.
 void function PartyUp_OpenInvite( var button )
 {
-	if ( !PartyUp_InviteFriends() )
+	if ( !PU_InviteFriends() )
 		PartyUp_ShowPartyDialog()
 }
 
@@ -245,17 +245,17 @@ void function PartyUp_ShowPartyDialog()
 
 void function PartyUp_DialogInvite()
 {
-	PartyUp_InviteFriends()
+	PU_InviteFriends()
 }
 
 void function PartyUp_DialogAccept()
 {
-	PartyUp_AcceptInvite()
+	PU_AcceptInvite()
 }
 
 void function PartyUp_DialogLeave()
 {
-	PartyUp_Leave()
+	PU_Leave()
 }
 
 void function PartyUp_DialogToggleFollow()
@@ -279,18 +279,18 @@ void function PartyUp_ConCommand( array<string> args = [] )
 	switch ( cmd )
 	{
 		case "create":
-			if ( !PartyUp_Create() )
+			if ( !PU_Create() )
 				printt( "[PartyUp] Already in a party, or Steam isn't available." )
 			break
 		case "invite":
-			PartyUp_InviteFriends()
+			PU_InviteFriends()
 			break
 		case "accept":
-			if ( !PartyUp_AcceptInvite() )
+			if ( !PU_AcceptInvite() )
 				printt( "[PartyUp] No pending invite." )
 			break
 		case "leave":
-			PartyUp_Leave()
+			PU_Leave()
 			break
 		case "follow":
 			SetConVarBool( "party_follow", args.len() < 2 || args[1] != "0" )
@@ -303,7 +303,7 @@ void function PartyUp_ConCommand( array<string> args = [] )
 			break
 		case "say":
 			args.remove( 0 )
-			PartyUp_Say( PartyUp_Join( args ) )
+			PU_Say( PartyUp_Join( args ) )
 			break
 		case "menu":
 			PartyUp_ShowPartyDialog()
@@ -340,4 +340,86 @@ string function PartyUp_Join( array<string> parts )
 	foreach ( int i, string p in parts )
 		out += ( i > 0 ? " " : "" ) + p
 	return out
+}
+
+// ---------------------------------------------------------------- plugin bridge
+// PARTYUP is defined by Northstar only when PartyUp.dll loaded (mod.json PluginDependencies).
+// Without it the scripts still compile and the menus keep working.
+string function PU_Status()
+{
+	#if PARTYUP
+		return PartyUp_Status()
+	#else
+		return "{\"steam\":false,\"error\":\"PartyUp plugin (PartyUp.dll) did not load\"}"
+	#endif
+}
+
+bool function PU_Create()
+{
+	#if PARTYUP
+		return PartyUp_Create()
+	#else
+		return false
+	#endif
+}
+
+bool function PU_InviteFriends()
+{
+	#if PARTYUP
+		return PartyUp_InviteFriends()
+	#else
+		return false
+	#endif
+}
+
+void function PU_Leave()
+{
+	#if PARTYUP
+		PartyUp_Leave()
+	#else
+	#endif
+}
+
+bool function PU_AcceptInvite()
+{
+	#if PARTYUP
+		return PartyUp_AcceptInvite()
+	#else
+		return false
+	#endif
+}
+
+bool function PU_SetServer( string server, string password )
+{
+	#if PARTYUP
+		return PartyUp_SetServer( server, password )
+	#else
+		return false
+	#endif
+}
+
+bool function PU_Say( string message )
+{
+	#if PARTYUP
+		return PartyUp_Say( message )
+	#else
+		return false
+	#endif
+}
+
+string function PU_PollNotice()
+{
+	#if PARTYUP
+		return PartyUp_PollNotice()
+	#else
+		return ""
+	#endif
+}
+
+void function PU_LocalNotice( string text )
+{
+	#if PARTYUP
+		PartyUp_LocalNotice( text )
+	#else
+	#endif
 }

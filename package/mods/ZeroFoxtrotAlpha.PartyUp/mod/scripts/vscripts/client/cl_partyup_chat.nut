@@ -30,29 +30,29 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 	{
 		case "":
 		case "help":
-			PartyUp_LocalNotice( "/p <message> party chat | /p invite | /p accept | /p leave | /p stay | /p follow" )
+			PU_LocalNotice( "/p <message> party chat | /p invite | /p accept | /p leave | /p stay | /p follow" )
 			break
 		case "invite":
-			PartyUp_InviteFriends()
+			PU_InviteFriends()
 			break
 		case "accept":
-			if ( !PartyUp_AcceptInvite() )
-				PartyUp_LocalNotice( "No pending party invite." )
+			if ( !PU_AcceptInvite() )
+				PU_LocalNotice( "No pending party invite." )
 			break
 		case "leave":
-			PartyUp_Leave()
+			PU_Leave()
 			break
 		case "stay":
 			SetConVarBool( "party_follow", false )
-			PartyUp_LocalNotice( "Stopped following the party leader. Type /p follow to turn it back on." )
+			PU_LocalNotice( "Stopped following the party leader. Type /p follow to turn it back on." )
 			break
 		case "follow":
 			SetConVarBool( "party_follow", true )
-			PartyUp_LocalNotice( "Following the party leader." )
+			PU_LocalNotice( "Following the party leader." )
 			break
 		default:
-			if ( !PartyUp_Say( rest ) )
-				PartyUp_LocalNotice( "You're not in a party. Open the menu and pick Party, or type /p invite." )
+			if ( !PU_Say( rest ) )
+				PU_LocalNotice( "You're not in a party. Open the menu and pick Party, or type /p invite." )
 	}
 
 	return message
@@ -65,7 +65,7 @@ void function PartyUp_ChatThink()
 		wait 0.25
 		for ( ;; )
 		{
-			string line = PartyUp_PollChat()
+			string line = PU_PollChat()
 			if ( line == "" )
 				break
 
@@ -79,4 +79,59 @@ void function PartyUp_ChatThink()
 				NSChatWriteLine( 1, "\x1b[111m[Party] " + chat.name + ": \x1b[0m" + chat.msg )
 		}
 	}
+}
+
+// ---------------------------------------------------------------- plugin bridge
+// PARTYUP is defined by Northstar only when PartyUp.dll loaded (mod.json PluginDependencies).
+// Without it the scripts still compile and the menus keep working.
+bool function PU_InviteFriends()
+{
+	#if PARTYUP
+		return PartyUp_InviteFriends()
+	#else
+		return false
+	#endif
+}
+
+void function PU_Leave()
+{
+	#if PARTYUP
+		PartyUp_Leave()
+	#else
+	#endif
+}
+
+bool function PU_AcceptInvite()
+{
+	#if PARTYUP
+		return PartyUp_AcceptInvite()
+	#else
+		return false
+	#endif
+}
+
+bool function PU_Say( string message )
+{
+	#if PARTYUP
+		return PartyUp_Say( message )
+	#else
+		return false
+	#endif
+}
+
+string function PU_PollChat()
+{
+	#if PARTYUP
+		return PartyUp_PollChat()
+	#else
+		return ""
+	#endif
+}
+
+void function PU_LocalNotice( string text )
+{
+	#if PARTYUP
+		PartyUp_LocalNotice( text )
+	#else
+	#endif
 }
