@@ -26,7 +26,14 @@ Everything that happens inside a match, shipped together as one update.
 - [ ] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
 - [ ] **Quick chat wheel:** radial menu of party-only quick messages and emotes.
 - [ ] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
+
+## Social and Steam update (its own release)
+Voice, presence and invites through Steam and Discord, shipped together as one update.
 - [ ] **Party voice chat:** voice chat that works across servers, through Steam networking.
+- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
+- [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
+- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
+- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
 ## Following and servers
 - [ ] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
@@ -35,20 +42,10 @@ Everything that happens inside a match, shipped together as one update.
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
 - [ ] **Party playlist:** the leader queues modes and maps ("3 rounds Attrition, then LTS"), and the party follows the queue.
 
-## Social
-- [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
-
-## Discord
-- [ ] **Discord Rich Presence:** shows party size and server in Discord, with an "Ask to join" button.
-
 ## Comfort and accessibility
 - [ ] **Keybinds:** keys for party chat, ready up, and opening the party screen. *(For now: bind `party` commands in the console; see `/p keys`. A settings screen is still planned.)*
 - [ ] **Full controller support** in the invite and party screens. *(On hold: needs testing with a controller.)*
 - [ ] **Translations:** party screens in other languages.
-
-## Steam and install
-- [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
-- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 
 ## Done
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
