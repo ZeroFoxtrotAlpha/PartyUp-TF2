@@ -236,6 +236,8 @@ pub struct Release {
     /// lets older managers update themselves.
     pub manager_url: String,
     pub manager_version: String,
+    /// A PartyUp Manager release (tag "manager-v2.1.0" or "manager-v2.1.0-testing.1"), not a mod release.
+    pub is_manager: bool,
 }
 
 /// Channel of a version label: "stable" for plain versions, otherwise the word after '-'
@@ -289,6 +291,8 @@ pub struct Channels {
 
 impl Channels {
     pub fn from(releases: &[Release]) -> Self {
+        let mods: Vec<Release> = releases.iter().filter(|r| !r.is_manager).cloned().collect();
+        let releases = mods.as_slice();
         let stable = releases.iter().find(|r| !r.prerelease).cloned();
         let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
         let beta = releases.iter().find(|r| r.prerelease && r.channel() == "beta").filter(newer).cloned();
@@ -321,12 +325,14 @@ impl Channels {
         options.into_iter().filter(|r| version_cmp(&r.label, have).is_gt()).max_by(|a, b| version_cmp(&a.label, &b.label)).cloned()
     }
 
-    /// A newer PartyUp Manager than this one, from a stable release or one on your channel.
-    pub fn manager_update(releases: &[Release], channel: &str) -> Option<Release> {
+    /// A newer PartyUp Manager than this one. Manager releases are tagged "manager-v<version>":
+    /// plain versions are the stable track, "-testing.N" the testing track. Testing users also
+    /// get a newer stable manager.
+    pub fn manager_update(releases: &[Release], track: &str) -> Option<Release> {
         releases
             .iter()
-            .filter(|r| !r.manager_url.is_empty() && !r.manager_version.is_empty())
-            .filter(|r| r.channel() == "stable" || r.channel() == channel)
+            .filter(|r| r.is_manager && !r.manager_url.is_empty())
+            .filter(|r| track == "testing" || channel_of(&r.manager_version) == "stable")
             .filter(|r| version_cmp(&r.manager_version, MANAGER_VERSION).is_gt())
             .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
             .cloned()
@@ -369,7 +375,32 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
         if r["draft"].as_bool().unwrap_or(false) {
             continue;
         }
-        let tag = r["tag_name"].as_str().unwrap_or("").trim_start_matches(['v', 'V']).to_string();
+        let raw_tag = r["tag_name"].as_str().unwrap_or("");
+        // Manager releases: "manager-v2.1.0" / "manager-v2.1.0-testing.1" with a PartyUp-Manager-*.exe.
+        if let Some(mv) = raw_tag.to_ascii_lowercase().strip_prefix("manager-") {
+            let version = mv.trim_start_matches('v').to_string();
+            let exe = r["assets"].as_array().and_then(|assets| {
+                assets.iter().find(|a| {
+                    let n = a["name"].as_str().unwrap_or("").to_ascii_lowercase();
+                    n.starts_with("partyup-manager") && n.ends_with(".exe")
+                })
+            });
+            if let Some(exe) = exe {
+                out.push(Release {
+                    name: r["name"].as_str().unwrap_or(raw_tag).to_string(),
+                    label: raw_tag.to_string(),
+                    version: version.clone(),
+                    prerelease: r["prerelease"].as_bool().unwrap_or(false),
+                    zip_url: String::new(),
+                    notes: r["body"].as_str().unwrap_or("").to_string(),
+                    manager_url: exe["browser_download_url"].as_str().unwrap_or("").to_string(),
+                    manager_version: version,
+                    is_manager: true,
+                });
+            }
+            continue;
+        }
+        let tag = raw_tag.trim_start_matches(['v', 'V']).to_string();
         let zip = r["assets"].as_array().and_then(|assets| {
             assets.iter().find(|a| {
                 let n = a["name"].as_str().unwrap_or("").to_ascii_lowercase();
@@ -377,18 +408,10 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             })
         });
         let Some(zip) = zip else { continue };
-        // "PartyUp-Manager-2.1.0.exe": the version is in the name.
-        let manager = r["assets"].as_array().and_then(|assets| {
-            assets.iter().find_map(|a| {
-                let name = a["name"].as_str().unwrap_or("");
-                let lower = name.to_ascii_lowercase();
-                let version = lower.strip_prefix("partyup-manager-")?.strip_suffix(".exe")?.to_string();
-                Some((version, a["browser_download_url"].as_str().unwrap_or("").to_string()))
-            })
-        });
         out.push(Release {
-            manager_version: manager.as_ref().map(|m| m.0.clone()).unwrap_or_default(),
-            manager_url: manager.map(|m| m.1).unwrap_or_default(),
+            manager_version: String::new(),
+            manager_url: String::new(),
+            is_manager: false,
             name: r["name"].as_str().unwrap_or(&tag).to_string(),
             label: tag.clone(),
             version: tag,
@@ -397,13 +420,13 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             notes: r["body"].as_str().unwrap_or("").to_string(),
         });
     }
-    out.retain(|r| !r.zip_url.is_empty());
+    out.retain(|r| !r.zip_url.is_empty() || (r.is_manager && !r.manager_url.is_empty()));
     out.sort_by(|a, b| version_cmp(&b.label, &a.label));
     Ok(out)
 }
 
 pub fn newest_online(include_beta: bool) -> Result<Option<Release>, String> {
-    Ok(fetch_releases()?.into_iter().find(|r| r.channel() != "labs" && (include_beta || !r.prerelease)))
+    Ok(fetch_releases()?.into_iter().find(|r| !r.is_manager && r.channel() != "labs" && (include_beta || !r.prerelease)))
 }
 
 pub fn download(url: &str) -> Result<Vec<u8>, String> {
@@ -508,6 +531,24 @@ pub fn save_label(label: &str) {
     use winreg::enums::HKEY_CURRENT_USER;
     if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
         let _ = key.set_value("Installed", &label.to_string());
+    }
+}
+
+/// Which manager updates to take: "stable" or "testing". Defaults to the track of this build.
+pub fn manager_track() -> String {
+    use winreg::enums::HKEY_CURRENT_USER;
+    winreg::RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(SETTINGS_KEY)
+        .ok()
+        .and_then(|k| k.get_value::<String, _>("ManagerTrack").ok())
+        .filter(|t| t == "stable" || t == "testing")
+        .unwrap_or_else(|| if channel_of(MANAGER_VERSION) == "stable" { "stable".into() } else { "testing".into() })
+}
+
+pub fn save_manager_track(track: &str) {
+    use winreg::enums::HKEY_CURRENT_USER;
+    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
+        let _ = key.set_value("ManagerTrack", &track.to_string());
     }
 }
 

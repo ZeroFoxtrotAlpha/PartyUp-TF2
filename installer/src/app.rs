@@ -79,6 +79,8 @@ pub struct App {
     channel: String,
     /// First run: install the newest build on the channel once GitHub answers.
     auto_install: bool,
+    /// Manager updates: "stable" or "testing".
+    manager_track: String,
 }
 
 impl App {
@@ -109,6 +111,7 @@ impl App {
             last_firewall: Instant::now(),
             channel: default_channel(),
             auto_install,
+            manager_track: manager_track(),
         };
         app.refresh();
         app.check_online();
@@ -453,7 +456,7 @@ impl App {
             ui.add_space(4.0);
         }
 
-        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.channel));
+        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.manager_track));
         if let Some(m) = manager_update {
             egui::Frame::group(ui.style()).fill(Color32::from_rgb(35, 55, 90)).show(ui, |ui| {
                 ui.horizontal_wrapped(|ui| {
@@ -754,6 +757,17 @@ impl App {
         if self.strays > 0 && ui.add_enabled(can, egui::Button::new(format!("Remove {} old copies from R2Northstar\\mods", self.strays))).clicked() {
             self.start(Action::RemoveStrays);
         }
+        ui.separator();
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Manager updates").strong());
+            let before = self.manager_track.clone();
+            ui.radio_value(&mut self.manager_track, "stable".to_string(), "Stable");
+            ui.radio_value(&mut self.manager_track, "testing".to_string(), "Testing (experimental manager builds)");
+            if self.manager_track != before {
+                save_manager_track(&self.manager_track);
+            }
+        });
+        ui.label(RichText::new(format!("This is PartyUp Manager {MANAGER_VERSION}. It updates itself from manager releases on GitHub.")).weak());
         ui.separator();
         ui.label(RichText::new("Uninstall").strong());
         ui.checkbox(&mut self.remove_settings, "Also remove my saved groups, recent players and settings (%APPDATA%\\PartyUp)");

@@ -1,6 +1,6 @@
 [package]
 name = "partyup-setup"
-version = "2.0.0"
+version = "0.1.0"
 edition = "2021"
 description = "PartyUp Manager: installs, updates and manages the PartyUp Northstar mod (any version)"
 license = "MIT"
