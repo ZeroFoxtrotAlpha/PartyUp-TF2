@@ -44,7 +44,7 @@ array<string> function PartyUp_HelpLines()
 {
 	return [
 		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
-		"/p ready | /p unready | /p readycheck [cancel] | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
+		"/p ready | /p unready (the leader can only start once everyone is ready) | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p rejoin | /p keys (key binding tips)",
 		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
@@ -96,14 +96,6 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Reply( "Usage: /p lead <name>" )
 			else
 				PartyUp_Send( "LEAD", arg )
-			return true
-
-		case "readycheck":
-		case "rc":
-			if ( onOff == "cancel" || onOff == "end" || onOff == "stop" )
-				PartyUp_Send( "READYEND", "" )
-			else
-				PartyUp_Send( "READYCHECK", "" )
 			return true
 
 		case "unready":
@@ -229,6 +221,11 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Send( "HOSTSTOP", "" )
 				return true
 			}
+			if ( PartyUp_WaitingForReady() )
+			{
+				PartyUp_ShowNotReady()
+				return true
+			}
 			file.hostPending = true
 			file.hostPendingSince = Time()
 			PartyUp_Send( "HOST", "" )
@@ -307,7 +304,7 @@ array<string> function PartyUp_KeyLines()
 {
 	return [
 		"Bind party commands to keys in the console (~), for example:",
-		"bind F5 \"party readycheck\"   (start a ready check)",
+		"bind F5 \"party ready\"   (ready up)",
 		"bind F6 \"party ready\"   (I'm ready)",
 		"bind F7 \"party q 1\"   (quick chat: Ready!)",
 		"bind F8 \"party menu\"   (open this page)"

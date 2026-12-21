@@ -77,7 +77,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 
 array<string> function PartyUp_UICommands()
 {
-	return [ "help", "?", "lead", "leader", "readycheck", "rc", "ready", "r", "kick", "name", "mute", "unmute",
+	return [ "help", "?", "lead", "leader", "ready", "r", "kick", "name", "mute", "unmute",
 		"block", "unblock", "fav", "unfav", "dnd", "private", "open", "sounds", "compact", "streamer", "colorblind", "delay",
 		"q", "quick", "unready", "notready", "host", "unhost", "netcheck", "network", "diag", "status", "update", "rejoin",
 		"keys", "binds" ]

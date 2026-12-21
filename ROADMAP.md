@@ -72,7 +72,7 @@ The party leader presses **Host Private Match** and the party is pulled in, with
 - [x] **Recent players:** a list of people you played with recently, with a quick invite. *(1.3.0 beta; Steam friends you've partied with, marked in Invite Friends)*
 - [x] ~~**Saved groups:** save a friend group and invite them all at once.~~ *(1.3.0 beta; removed in 1.5.0-labs.3)*
 - [x] **Join notifications:** a pop-up and sound when someone joins or leaves the party, or the leader switches servers. *(1.2.0 beta)*
-- [x] **Ready check:** the leader asks "ready?", and members answer with one key before the party jumps to a new server. *(1.2.0 beta)*
+- [x] **Ready up:** members mark themselves ready; the leader can only open the server browser or start a private match once everyone is ready. *(1.2.0 beta as a ready check; reworked in 1.5.0-labs.3)*
 - [x] **Transfer leader:** `/p lead <name>` hands leadership to someone else on purpose. *(1.2.0 beta)*
 - [x] **Kick member:** the leader can remove someone from the party. *(1.2.0 beta)*
 - [x] **Party name and tag:** name your party; the tag shows in party chat and the HUD. *(1.2.0 beta)*

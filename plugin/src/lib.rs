@@ -281,7 +281,7 @@ fn partyup_set_server(server: String, password: String) -> Result<bool, String> 
     Ok(state_has("\"leader\":true") && send("SERVER", &[&server, &password]))
 }
 
-/// Party commands that need no reply: LEAD, READYCHECK, READY, KICK, NAME, MUTE, UNMUTE,
+/// Party commands that need no reply: LEAD, READY, KICK, NAME, MUTE, UNMUTE,
 /// BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE. Results come back as notices.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Command")]
 fn partyup_command(name: String, argument: String) -> Result<bool, String> {

@@ -401,6 +401,12 @@ bool function MatchResultsExist()
 
 void function StartPrivateMatch( var button )
 {
+	// PartyUp: everyone in the party has to be ready first.
+	if ( PartyUp_WaitingForReady() )
+	{
+		PartyUp_ShowNotReady()
+		return
+	}
 	if ( Hud_IsLocked( button ) )
 		return
 
@@ -718,8 +724,11 @@ void function LobbyMenuUpdate( var menu )
 	while ( GetTopNonDialogMenu() == menu )
 	{
 		bool inPendingOpenInvite = InPendingOpenInvite()
-		Hud_SetLocked( file.findGameButton, !IsPartyLeader() || inPendingOpenInvite )
-		Hud_SetLocked( file.inviteRoomButton, IsOpenInviteVisible() || GetPartySize() > 1 || inPendingOpenInvite )
+		// PartyUp: as party leader, Server Browser and Private Match stay greyed out until
+		// every party member has readied up (clicking them says who isn't ready).
+		bool partyNotReady = PartyUp_WaitingForReady()
+		Hud_SetLocked( file.findGameButton, !IsPartyLeader() || inPendingOpenInvite || partyNotReady )
+		Hud_SetLocked( file.inviteRoomButton, IsOpenInviteVisible() || GetPartySize() > 1 || inPendingOpenInvite || partyNotReady )
 		Hud_SetLocked( file.inviteFriendsButton, inPendingOpenInvite )
 
 		bool canGenUp = false
@@ -1250,6 +1259,12 @@ void function SetUIPlayerCreditsInfo( var infoElement, int credits, int xp, int 
 
 void function OpenServerBrowser( var button )
 {
+	// PartyUp: everyone in the party has to be ready first.
+	if ( PartyUp_WaitingForReady() )
+	{
+		PartyUp_ShowNotReady()
+		return
+	}
 	if ( Hud_IsLocked( button ) )
 		return
 

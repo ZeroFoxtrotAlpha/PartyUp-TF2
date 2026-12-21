@@ -33,8 +33,12 @@ pub struct Party {
     dnd: u8,
     streamer: bool,
     private: bool,
-    ready_check: bool,
+    /// Members (not the leader) who have readied up, from each member's "ready" lobby data.
     ready: HashSet<u64>,
+    /// False until the first read after joining, so joining doesn't announce everyone's state.
+    ready_known: bool,
+    /// The leader's last shared server: when it changes to a server, everyone's ready resets.
+    ready_server: String,
     version_warned: HashSet<u64>,
     rejoining: bool,
     last_failed_join: u64,
@@ -191,46 +195,6 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
     let mut words = body.split_whitespace();
     let from_leader = from == p.owner;
     match words.next().unwrap_or("") {
-        "READYCHECK" if from_leader => {
-            p.ready_check = true;
-            p.ready.clear();
-            p.ready.insert(from);
-            if p.members.len() <= 1 {
-                p.ready_check = false;
-                p.notice("Everyone is ready! (1/1)");
-            } else if from == s.me() {
-                p.notice(&format!("Ready check started (1/{}). Members type /p ready.", p.members.len()));
-            } else {
-                p.notice(&format!("{} started a ready check. Type /p ready when you're ready.", who(s, p, from, true)));
-            }
-        }
-        "READY" => {
-            if !p.ready_check {
-                return;
-            }
-            p.ready.insert(from);
-            let (have, need) = (p.members.iter().filter(|m| p.ready.contains(m)).count(), p.members.len());
-            if have >= need {
-                p.ready_check = false;
-                p.notice(&format!("Everyone is ready! ({have}/{need})"));
-            } else if from != s.me() || !is_leader(s, p) {
-                p.notice(&format!("{} is ready ({have}/{need}).", who(s, p, from, true)));
-            }
-        }
-        "UNREADY" => {
-            if !p.ready_check || !p.ready.remove(&from) {
-                return;
-            }
-            let (have, need) = (p.members.iter().filter(|m| p.ready.contains(m)).count(), p.members.len());
-            p.notice(&format!("{} is no longer ready ({have}/{need}).", who(s, p, from, true)));
-        }
-        "READYEND" if from_leader => {
-            if p.ready_check {
-                p.ready_check = false;
-                p.ready.clear();
-                p.notice("The ready check was cancelled.");
-            }
-        }
         "KICK" if from_leader => {
             let target: u64 = words.next().and_then(|w| w.parse().ok()).unwrap_or(0);
             if target == s.me() {
@@ -365,8 +329,11 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             p.lobby = e.lobby;
             p.owner = 0;
             p.version_warned.clear();
-            p.ready_check = false;
+            p.ready.clear();
+            p.ready_known = false;
+            p.ready_server.clear();
             s.set_member_data(e.lobby, "ver", VERSION);
+            s.set_member_data(e.lobby, "ready", "");
             refresh_members(s, p);
             p.owner = s.owner(e.lobby);
             if p.owner == s.me() && p.private {
@@ -503,8 +470,9 @@ pub fn leave(s: &Steam, p: &mut Party) {
     p.lobby = 0;
     p.owner = 0;
     p.members.clear();
-    p.ready_check = false;
     p.ready.clear();
+    p.ready_known = false;
+    p.ready_server.clear();
     stop_hosting(s, p, false);
     p.tunnel = None;
     s.clear_rich_presence();
@@ -645,38 +613,20 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                 None => p.notice(&format!("No party member called \"{arg}\".")),
             }
         }
-        "READYCHECK" => {
-            if !is_leader(s, p) {
-                return p.notice("Only the party leader can start a ready check.");
-            }
-            send_control(s, p, "READYCHECK");
-        }
-        "READY" => {
+        // Ready up: members mark themselves ready; the leader can only open the server browser
+        // or start a private match once every member is ready.
+        "READY" | "UNREADY" => {
             if p.lobby == 0 {
                 return p.notice("You're not in a party.");
             }
-            if !p.ready_check {
-                return p.notice("There's no ready check right now.");
+            if is_leader(s, p) {
+                return p.notice("You're the leader: you're always ready. Members ready up before you can start.");
             }
-            if p.ready.contains(&s.me()) {
-                return p.notice("You're already marked ready.");
+            let on = name == "READY";
+            if on == p.ready.contains(&s.me()) {
+                return p.notice(if on { "You're already ready." } else { "You're already not ready." });
             }
-            send_control(s, p, "READY");
-        }
-        "UNREADY" => {
-            if p.lobby == 0 || !p.ready_check {
-                return p.notice("There's no ready check right now.");
-            }
-            send_control(s, p, "UNREADY");
-        }
-        "READYEND" => {
-            if !is_leader(s, p) {
-                return p.notice("Only the party leader can cancel the ready check.");
-            }
-            if !p.ready_check {
-                return p.notice("There's no ready check right now.");
-            }
-            send_control(s, p, "READYEND");
+            s.set_member_data(p.lobby, "ready", if on { "1" } else { "" });
         }
         "KICK" => {
             if !is_leader(s, p) {
@@ -799,6 +749,50 @@ fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
     }
 }
 
+/// Reads who is ready (each member's "ready" lobby data), announces changes, and resets your own
+/// ready when the leader takes the party to a server, so the next start needs everyone again.
+fn update_ready(s: &Steam, p: &mut Party) {
+    let me = s.me();
+    let server = s.data(p.lobby, "server");
+    if server != p.ready_server {
+        if !server.is_empty() && !s.member_data(p.lobby, me, "ready").is_empty() {
+            s.set_member_data(p.lobby, "ready", "");
+        }
+        p.ready_server = server;
+    }
+
+    let others: Vec<u64> = p.members.iter().copied().filter(|m| *m != p.owner).collect();
+    let now: HashSet<u64> = others.iter().copied().filter(|m| s.member_data(p.lobby, *m, "ready") == "1").collect();
+    if !p.ready_known {
+        p.ready_known = true;
+        p.ready = now;
+        return;
+    }
+    if now == p.ready {
+        return;
+    }
+    let need = others.len();
+    let have = now.len();
+    if need > 0 && have == need {
+        p.notice(&format!("Everyone is ready ({have}/{need}). The leader can start."));
+    } else {
+        let became: Vec<u64> = now.difference(&p.ready).copied().filter(|id| *id != me).collect();
+        let stopped: Vec<u64> = p.ready.difference(&now).copied().filter(|id| *id != me && p.members.contains(id)).collect();
+        for id in became {
+            let n = who(s, p, id, true);
+            p.notice(&format!("{n} is ready ({have}/{need})."));
+        }
+        for id in stopped {
+            let n = who(s, p, id, true);
+            p.notice(&format!("{n} is no longer ready ({have}/{need})."));
+        }
+    }
+    if now.contains(&me) != p.ready.contains(&me) {
+        p.notice(if now.contains(&me) { "You're ready." } else { "You're not ready." });
+    }
+    p.ready = now;
+}
+
 /// Called every helper loop: finishes the network check and keeps the relay tunnel in step with the party.
 pub fn tick(s: &Steam, p: &mut Party) {
     if let Some(rx) = &p.net_wait {
@@ -819,6 +813,7 @@ pub fn tick(s: &Steam, p: &mut Party) {
         return;
     }
     let me = s.me();
+    update_ready(s, p);
 
     // Host: only current party members get through.
     if let Some(t) = &p.tunnel {
@@ -923,12 +918,20 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let invite = p.invite.map(|(_, from)| s.name_of(from)).unwrap_or_default();
     let party_name = if p.lobby != 0 { s.data(p.lobby, "name") } else { String::new() };
     // One true/false per member, in the same order as "members": who has readied up.
-    let ready_list = p.members.iter().map(|m| (p.ready_check && p.ready.contains(m)).to_string()).collect::<Vec<_>>().join(",");
+    // One true/false per member, in the same order as "members": the leader always counts as ready.
+    let ready_list = p.members.iter().map(|m| (*m == p.owner || p.ready.contains(m)).to_string()).collect::<Vec<_>>().join(",");
+    let not_ready = p
+        .members
+        .iter()
+        .filter(|m| **m != p.owner && !p.ready.contains(m))
+        .map(|m| json_str(&s.name_of(*m)))
+        .collect::<Vec<_>>()
+        .join(",");
     let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"readyCheck\":{},\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -943,14 +946,14 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         p.private,
         json_str(&p.dnd.to_string()),
         p.streamer,
-        p.ready_check,
+        not_ready,
         p.chat_count,
         json_str(&ids_csv(&p.blocked)),
         json_str(&ids_csv(&p.muted)),
         json_str(&ids_csv(&p.favorites)),
         json_str(&if p.lobby != 0 { s.data(p.lobby, "serverId") } else { String::new() }),
         ready_list,
-        p.ready_check && p.ready.contains(&s.me()),
+        p.owner == s.me() || p.ready.contains(&s.me()),
         names_json(s, &p.blocked),
         names_json(s, &p.muted),
         names_json(s, &p.favorites),

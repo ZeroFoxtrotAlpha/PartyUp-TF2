@@ -122,17 +122,17 @@ void function PartyUp_HubRender()
 	table st = PartyUp_HubStatus()
 	bool inParty = false
 	bool leader = false
-	bool readyCheck = false
 	bool meReady = false
+	int notReady = 0
 	if ( st.steam && st.inParty )
 	{
 		inParty = true
 		if ( st.leader )
 			leader = true
-		if ( "readyCheck" in st && st.readyCheck )
-			readyCheck = true
 		if ( "meReady" in st && st.meReady )
 			meReady = true
+		if ( "notReady" in st )
+			notReady = expect array( st.notReady ).len()
 	}
 	bool streamer = GetConVarBool( "party_streamer" )
 
@@ -188,25 +188,21 @@ void function PartyUp_HubRender()
 		if ( PartyUp_CanRejoinLeader( st ) )
 			PartyUp_HubAdd( labels, "rejoinmatch", ">> Rejoin " + ( streamer ? "the Leader's" : expect string( st.leaderName ) + "'s" ) + " Match <<" )
 		PartyUp_HubAdd( labels, "invite", "Invite Friends" )
-		if ( readyCheck )
+		// Members ready up; the leader can only open the server browser or start a private
+		// match once everyone is ready.
+		if ( !leader )
 		{
 			if ( meReady )
-				PartyUp_HubAdd( labels, "unready", "Ready  (click if you're not)" )
+				PartyUp_HubAdd( labels, "unready", "READY  (click if you're not)" )
 			else
-				PartyUp_HubAdd( labels, "ready", ">> I'm Ready! <<" )
-			if ( leader )
-				PartyUp_HubAdd( labels, "readyend", "Cancel Ready Check" )
-		}
-		else if ( leader )
-		{
-			PartyUp_HubAdd( labels, "readycheck", "Start Ready Check" )
+				PartyUp_HubAdd( labels, "ready", ">> I'm Ready <<" )
 		}
 		if ( leader )
 		{
 			string hostMode = "hostMode" in st ? expect string( st.hostMode ) : ""
 			if ( hostMode == "" )
 			{
-				PartyUp_HubAdd( labels, "host", "Host Private Match (Steam relay)" )
+				PartyUp_HubAdd( labels, "host", notReady > 0 ? "Host Private Match  (" + notReady + " not ready)" : "Host Private Match (Steam relay)" )
 			}
 			else
 				PartyUp_HubAdd( labels, "hoststop", "Stop Hosting" )
@@ -258,20 +254,15 @@ void function PartyUp_HubRender()
 		string hostLine = PartyUp_HubHostLine( st, leader )
 		if ( hostLine != "" )
 			info.append( hostLine )
-		if ( readyCheck )
+		int others = expect array( st.members ).len() - 1
+		if ( others > 0 )
 		{
-			int readyCount = 0
-			foreach ( r in expect array( st.readyList ) )
-			{
-				if ( r )
-					readyCount++
-			}
-			int total = expect array( st.members ).len()
-			info.append( "READY CHECK: " + readyCount + "/" + total + " ready" + ( meReady ? "" : "  (not you yet)" ) )
-		}
-		else if ( !leader )
-		{
-			info.append( "The leader can start a ready check." )
+			if ( notReady == 0 )
+				info.append( "ALL READY" + ( leader ? ": you can start." : "." ) )
+			else if ( leader )
+				info.append( notReady + " not ready: you can start once they are." )
+			else
+				info.append( ( meReady ? "You're ready. " : "Ready up so the leader can start. " ) + notReady + " not ready." )
 		}
 	}
 	string update = PartyUp_UpdateNotice()
@@ -327,8 +318,8 @@ void function PartyUp_HubRender()
 				shown += "  [Lead]"
 			if ( name == me )
 				shown += "  (you)"
-			if ( readyCheck )
-				shown = ( isReady ? "[READY]  " : "[waiting]  " ) + shown
+			if ( name != leaderName )
+				shown = ( isReady ? "[READY]  " : "[not ready]  " ) + shown
 			memberLabels.append( shown )
 		}
 	}
@@ -413,17 +404,11 @@ void function PartyUp_HubActionClicked( var button )
 			PartyUp_HubNotice( "Rejoining the leader's match..." )
 			PartyUp_HubRender()
 			break
-		case "readycheck":
-			PartyUp_HubRun( "readycheck" )
-			break
 		case "ready":
 			PartyUp_HubRun( "ready" )
 			break
 		case "unready":
 			PartyUp_HubRun( "unready" )
-			break
-		case "readyend":
-			PartyUp_HubRun( "readycheck cancel" )
 			break
 		case "people":
 			file.peoplePage = 0

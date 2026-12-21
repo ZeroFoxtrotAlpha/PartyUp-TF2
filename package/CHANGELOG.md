@@ -6,6 +6,8 @@
   - If something still doesn't stick (another mod's items the host doesn't have), PartyUp tells you which items and why.
   - Loadout changes you make during a relay match are kept: the next map uses your edited loadouts, not the ones from before the match.
 - **Rejoin the leader's match.** When you're in a party and not on the leader's server (you left, or a join failed), the Party page shows **>> Rejoin <leader>'s Match <<** at the top. Same as `/p follow`.
+- **Ready up replaces the ready check.** Party members mark themselves **I'm Ready** (Party page, or `/p ready`); there's no ready check to start any more. As party leader, **Server Browser** and **Private Match** in the lobby (and **Host Private Match**) stay greyed out until every member is ready; clicking one says who isn't ready yet. The lobby's party bar shows **ALL READY** or how many aren't, with [ready] / [not ready] by each name. Everyone's ready resets when the leader takes the party to a server.
+- **Invite Friends** gets the same treatment as the Party page: dark panels, and the list starts under the search box so it no longer runs into the pilot on the right.
 - **Easier to read and use Party page.**
   - Dark panels behind each column, so the text stands out from the lobby background.
   - **People** is now a clickable list of everyone you've favorited, muted or blocked, plus recent players (10 per page). Click someone for **Add to / Remove from Favorites**, **Mute / Unmute** and **Block / Unblock**, with no typing. Works for anyone on the list, friend or not.

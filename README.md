@@ -100,7 +100,7 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready up (I'm Ready / not ready, cancel the check, [READY] next to each member), quick chat, party name, leave
+- **Party:** create, invite, ready up (I'm Ready / not ready, [READY] next to each member; the leader can only start once everyone is ready), quick chat, party name, leave
 - **People...:** a clickable list of your favorites, muted and blocked players and recent players; click someone to favorite, mute or block them (or undo it)
 - **More...:** diagnostics, check for updates, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, auto-rejoin, sounds, compact chat, streamer mode, colorblind colors, server password

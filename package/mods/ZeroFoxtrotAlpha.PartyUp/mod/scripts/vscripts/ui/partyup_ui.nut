@@ -9,6 +9,8 @@ global function PartyUp_OpenInvite
 global function PartyUp_ShowPartyDialog
 global function PartyUp_Notice
 global function PartyUp_CanRejoinLeader
+global function PartyUp_WaitingForReady
+global function PartyUp_ShowNotReady
 
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_RETRY_COOLDOWN = 30.0
@@ -44,6 +46,9 @@ struct
 	float holdUntil = 0.0
 	table failCount = {}
 	int lastReset = 0
+
+	// leader: members who haven't readied up (the lobby locks Server Browser and Private Match)
+	array<string> notReady = []
 } file
 
 void function PartyUp_UIInit()
@@ -77,6 +82,41 @@ string function PartyUp_CurrentServer()
 bool function PartyUp_InRemoteGame()
 {
 	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
+}
+
+// ---------------------------------------------------------------- ready up
+
+// Leader: who still needs to ready up. Cached here (every think) so the lobby can check it
+// every frame without asking the helper.
+void function PartyUp_ReadyThink( table st )
+{
+	file.notReady = []
+	if ( !st.steam || !( "inParty" in st ) || !st.inParty || !st.leader || !( "notReady" in st ) )
+		return
+	foreach ( n in expect array( st.notReady ) )
+		file.notReady.append( expect string( n ) )
+}
+
+// True when you lead a party and someone hasn't readied up: the lobby greys out Server
+// Browser and Private Match until everyone is ready.
+bool function PartyUp_WaitingForReady()
+{
+	return file.notReady.len() > 0
+}
+
+// The pop-up for clicking a greyed-out Server Browser or Private Match.
+void function PartyUp_ShowNotReady()
+{
+	bool streamer = GetConVarBool( "party_streamer" )
+	array<string> lines = []
+	foreach ( i, n in file.notReady )
+		lines.append( streamer ? "Party member " + ( i + 1 ) : n )
+	DialogData dialogData
+	dialogData.header = "NOT EVERYONE IS READY"
+	dialogData.message = ( lines.len() == 1 ? lines[ 0 ] + " is not ready." : PartyUp_JoinWith( lines, ", " ) + " are not ready." )
+		+ "\n\nEveryone in the party has to ready up (Party page, or /p ready) before you can open the server browser or start a private match."
+	AddDialogButton( dialogData, "#OK" )
+	OpenDialog( dialogData )
 }
 
 // A notice in the party chat and on the Party page (for other PartyUp scripts).
@@ -123,6 +163,7 @@ void function PartyUp_Think()
 		}
 
 		table st = PartyUp_GetStatus()
+		PartyUp_ReadyThink( st )
 		PartyUp_ExtrasThink( st, hadNotice )
 		PartyUp_LoadoutsThink( st )
 		PartyUp_UpdateChatLabel( st )
@@ -355,23 +396,28 @@ void function PartyUp_UpdateChatLabel( table st )
 	if ( st.steam && st.inParty )
 	{
 		array members = expect array( st.members )
+		array readyList = "readyList" in st ? expect array( st.readyList ) : []
 		string leaderName = "leaderName" in st ? expect string( st.leaderName ) : ""
 		string me = "me" in st ? expect string( st.me ) : ""
 		bool streamer = GetConVarBool( "party_streamer" )
 		if ( "partyName" in st && st.partyName != "" )
 			label = "PARTYUP `2| `1#" + st.partyName
 		label += " (" + members.len() + "/" + MAX_PARTY + ")"
+		int waiting = "notReady" in st ? expect array( st.notReady ).len() : 0
+		if ( members.len() > 1 )
+			label += waiting == 0 ? " `2ALL READY`1" : " `2" + waiting + " NOT READY`1"
 		array<string> names
 		int hidden = 0
-		foreach ( m in members )
+		foreach ( i, m in members )
 		{
 			string name = expect string( m )
+			bool isReady = i < readyList.len() && readyList[ i ] == true
 			if ( streamer && name != me )
 			{
 				hidden++
 				continue
 			}
-			names.append( name == leaderName ? name + " [Lead]" : name )
+			names.append( name == leaderName ? name + " [Lead]" : name + ( isReady ? " [ready]" : " [not ready]" ) )
 		}
 		if ( hidden > 0 )
 			names.append( "+" + hidden + ( hidden == 1 ? " friend" : " friends" ) )
@@ -589,8 +635,6 @@ void function PartyUp_ShowPartyDialog()
 		message += "\nLeader is on: " + ( st.server == "" ? "menus / lobby" : st.server )
 		if ( !st.leader )
 			message += "\nFollow leader: " + ( GetConVarBool( "party_follow" ) ? "ON" : "OFF" )
-		if ( "readyCheck" in st && st.readyCheck )
-			message += "\nReady check in progress."
 		message += "\nChat with /p <message>. Type /p help for every command."
 		string update = PartyUp_UpdateNotice()
 		if ( update != "" )
@@ -598,10 +642,8 @@ void function PartyUp_ShowPartyDialog()
 		dialogData.message = message
 
 		AddDialogButton( dialogData, "Invite Friends", PartyUp_DialogInvite )
-		if ( st.leader )
-			AddDialogButton( dialogData, "Start Ready Check", PartyUp_DialogReadyCheck )
-		else if ( "readyCheck" in st && st.readyCheck )
-			AddDialogButton( dialogData, "I'm Ready", PartyUp_DialogReady )
+		if ( !st.leader )
+			AddDialogButton( dialogData, "meReady" in st && st.meReady ? "Not Ready" : "I'm Ready", PartyUp_DialogReady )
 		if ( !st.leader )
 			AddDialogButton( dialogData, GetConVarBool( "party_follow" ) ? "Stop Following Leader" : "Follow Leader", PartyUp_DialogToggleFollow )
 		AddDialogButton( dialogData, "Leave Party", PartyUp_DialogLeave )
@@ -637,14 +679,10 @@ void function PartyUp_OpenInviteMenuAfterDialog()
 	PartyUp_OpenInviteMenu()
 }
 
-void function PartyUp_DialogReadyCheck()
-{
-	PU_Command( "READYCHECK", "" )
-}
-
 void function PartyUp_DialogReady()
 {
-	PU_Command( "READY", "" )
+	table st = PartyUp_GetStatus()
+	PU_Command( "meReady" in st && st.meReady ? "UNREADY" : "READY", "" )
 }
 
 void function PartyUp_DialogCreate()
