@@ -12,7 +12,10 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
 - [ ] **Keybinds screen:** keys for party chat, ready up, and opening the party screen, set in a menu. *(For now: bind `party` commands in the console; see `/p keys`.)*
 - [ ] **Relay ping** shown on the Party page.
-- [ ] **Party page polish:** drop the "(Steam relay)" annotation from **Host Private Match (Steam relay)**, or normalize the capitalization of menu labels; narrow the Members column so it doesn't run behind the pilot on narrower windows.
+- [x] **Invite recents:** Invite to Party and **Invite All Recent** from People and Recent on the Party page, and a Recent toggle in Invite Friends that includes recent players who aren't Steam friends *(1.6.1)*
+- [x] **Party page polish, part 1:** "(Steam relay)" dropped from **Host Private Match**; green Ready / red Not Ready tags on members *(1.6.1)*
+- [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
+- [ ] **Party page polish, part 2:** normalize the capitalization of menu labels.
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
 
 ## 1.8: Steam, Discord and Spotify
@@ -54,6 +57,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - **Translations:** menu text moves into a string file in 1.7; after that, each update adds its strings.
 
 ## Done
+- [x] **1.6.1** *(Dec 22, 2026, hotfix)*: fixes from the first full playtest of 1.6.0: following the leader to public servers ("Authentication Failed"), loadouts in the private lobby, staying connected when a private match starts, leave and rejoin edge cases, ready-up on Rejoin Last Match, only the leader starts, Invite Recents, and Party page polish. From here on, changes go to beta first.
 - [x] **1.6.0** *(Dec 21, 2026, from the 1.5 Labs builds)*: private matches over native Steam P2P (the Steam relay: no port forwarding, IPs hidden, party members only, no passwords), loadouts that come with you, Rejoin Match for members and the leader, ready up before the leader starts, relay diagnostics, and an easier Party page and Invite Friends.
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*

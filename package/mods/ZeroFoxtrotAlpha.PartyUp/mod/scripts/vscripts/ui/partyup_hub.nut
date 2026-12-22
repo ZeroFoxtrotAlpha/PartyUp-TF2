@@ -10,6 +10,7 @@ const int HUB_ACTIONS = 12
 const int HUB_SETTINGS = 10
 const int HUB_INFO = 5
 const int HUB_MEMBERS = 8
+const int PEOPLE_PER_PAGE = 9 // with Back, Invite All Recent and More people: 12 rows
 const float HUB_REFRESH = 0.5
 
 struct
@@ -23,6 +24,7 @@ struct
 	array<var> settingButtons
 	array<var> infoLines
 	array<var> memberButtons
+	array<var> readyTags // green Ready / red Not Ready, drawn over the right end of each member
 	array<string> actions  // action id for each visible action button
 	array<string> settings // setting id for each setting button
 	array<string> memberNames
@@ -73,6 +75,7 @@ void function PartyUp_InitHubMenu()
 		var button = Hud_GetChild( file.menu, "BtnMember" + i )
 		file.memberButtons.append( button )
 		AddButtonEventHandler( button, UIE_CLICK, PartyUp_HubMemberClicked )
+		file.readyTags.append( Hud_GetChild( file.menu, "ReadyTag" + i ) )
 	}
 
 	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, PartyUp_HubOpened )
@@ -185,7 +188,7 @@ void function PartyUp_HubRender()
 		if ( st.invite != "" )
 			PartyUp_HubAdd( labels, "accept", "Join " + ( streamer ? "the" : expect string( st.invite ) + "'s" ) + " Party" )
 		PartyUp_HubAdd( labels, "rejoin", "Rejoin Last Party" )
-		PartyUp_HubAdd( labels, "people", "People..." )
+		PartyUp_HubAdd( labels, "people", "People and Recent..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 	}
 	else
@@ -201,7 +204,7 @@ void function PartyUp_HubRender()
 		if ( !leader )
 		{
 			if ( meReady )
-				PartyUp_HubAdd( labels, "unready", "READY  (click if you're not)" )
+				PartyUp_HubAdd( labels, "unready", "Ready  (Click to Undo)" )
 			else
 				PartyUp_HubAdd( labels, "ready", ">> I'm Ready <<" )
 		}
@@ -210,7 +213,7 @@ void function PartyUp_HubRender()
 			string hostMode = "hostMode" in st ? expect string( st.hostMode ) : ""
 			if ( hostMode == "" )
 			{
-				PartyUp_HubAdd( labels, "host", notReady > 0 ? "Host Private Match  (" + notReady + " not ready)" : "Host Private Match (Steam relay)" )
+				PartyUp_HubAdd( labels, "host", notReady > 0 ? "Host Private Match  (" + notReady + " Not Ready)" : "Host Private Match" )
 			}
 			else
 				PartyUp_HubAdd( labels, "hoststop", "Stop Hosting" )
@@ -218,21 +221,20 @@ void function PartyUp_HubRender()
 		// Quick Chat is for matches: shown on the in-game Party menu, not in the lobby.
 		if ( IsConnected() && !IsLobby() )
 			PartyUp_HubAdd( labels, "quick", "Quick Chat..." )
-		PartyUp_HubAdd( labels, "people", "People..." )
+		PartyUp_HubAdd( labels, "people", "People and Recent..." )
 		PartyUp_HubAdd( labels, "more", "More..." )
 		PartyUp_HubAdd( labels, "leave", "Leave Party" )
 	}
 	PartyUp_HubFill( file.actionButtons, labels )
 
 	// ---- settings
-	file.settings = [ "follow", "delay", "dnd", "private", "rejoin", "sounds", "compact", "streamer", "colorblind" ]
+	file.settings = [ "follow", "delay", "dnd", "private", "sounds", "compact", "streamer", "colorblind" ]
 	int dnd = GetConVarInt( "party_dnd" )
 	array<string> settingLabels = [
 		"Follow Leader: " + PartyUp_OnOff( GetConVarBool( "party_follow" ) ),
 		"Follow Warning: " + GetConVarInt( "party_follow_delay" ) + "s",
 		"Do Not Disturb: " + ( dnd == 1 ? "ON" : ( dnd == 2 ? "FAVORITES ONLY" : "OFF" ) ),
 		"Private Party: " + PartyUp_OnOff( GetConVarBool( "party_private" ) ),
-		"Auto-Rejoin: " + PartyUp_OnOff( GetConVarBool( "party_autorejoin" ) ),
 		"Sounds: " + PartyUp_OnOff( GetConVarBool( "party_sounds" ) ),
 		"Compact Chat: " + PartyUp_OnOff( GetConVarBool( "party_compact" ) ),
 		"Streamer Mode: " + PartyUp_OnOff( streamer ),
@@ -263,14 +265,14 @@ void function PartyUp_HubRender()
 		if ( hostLine != "" )
 			info.append( hostLine )
 		int others = expect array( st.members ).len() - 1
-		if ( others > 0 )
+		if ( others > 0 && server == "" )
 		{
 			if ( notReady == 0 )
-				info.append( "ALL READY" + ( leader ? ": you can start." : "." ) )
+				info.append( "All Ready" + ( leader ? ": you can start." : "." ) )
 			else if ( leader )
-				info.append( notReady + " not ready: you can start once they are." )
+				info.append( notReady + " Not Ready: you can start once they are." )
 			else
-				info.append( ( meReady ? "You're ready. " : "Ready up so the leader can start. " ) + notReady + " not ready." )
+				info.append( ( meReady ? "You're Ready. " : "Ready up so the leader can start. " ) + notReady + " Not Ready." )
 		}
 	}
 	string update = PartyUp_UpdateNotice()
@@ -281,7 +283,8 @@ void function PartyUp_HubRender()
 		array people = "people" in st ? expect array( st.people ) : []
 		info = [
 			"Favorites " + PartyUp_HubCount( st, "favoriteNames" ) + "  |  Muted " + PartyUp_HubCount( st, "mutedNames" ) + "  |  Blocked " + PartyUp_HubCount( st, "blockedNames" ),
-			people.len() == 0 ? "No one yet: people you party with show up here." : "Click someone on the left to change them.",
+			people.len() == 0 ? "No one yet: people you party with show up here." : "Click someone to invite them, or to favorite, mute or block.",
+			"Invite All Recent brings back everyone from your last party.",
 			"[MUTED]: muted in party chat only.",
 			"Party members: click their name under Members."
 		]
@@ -309,6 +312,7 @@ void function PartyUp_HubRender()
 	// ---- members (click for options)
 	file.memberNames = []
 	array<string> memberLabels
+	array<int> readyStates // per member: 0 leader (no tag), 1 ready, 2 not ready
 	if ( inParty )
 	{
 		string me = expect string( st.me )
@@ -321,17 +325,32 @@ void function PartyUp_HubRender()
 			bool isReady = n < readyList.len() && readyList[ n ] == true
 			n++
 			file.memberNames.append( name )
-			string shown = ( streamer && name != me ) ? "Party member " + n : name
+			string shown = ( streamer && name != me ) ? "Party member " + n : PartyUp_ShownMember( st, n - 1, name )
 			if ( name == leaderName )
 				shown += "  [Lead]"
 			if ( name == me )
 				shown += "  (you)"
-			if ( name != leaderName )
-				shown = ( isReady ? "[READY]  " : "[not ready]  " ) + shown
 			memberLabels.append( shown )
+			// Tags only while the party is getting ready in the lobby, not during a match.
+			readyStates.append( name == leaderName || st.server != "" ? 0 : ( isReady ? 1 : 2 ) )
 		}
 	}
 	PartyUp_HubFill( file.memberButtons, memberLabels )
+	foreach ( i, tag in file.readyTags )
+	{
+		int state = i < readyStates.len() ? readyStates[ i ] : 0
+		if ( state == 0 )
+		{
+			Hud_Hide( tag )
+			continue
+		}
+		Hud_SetText( tag, state == 1 ? "Ready" : "Not Ready" )
+		if ( state == 1 )
+			Hud_SetColor( tag, 90, 220, 110, 255 )
+		else
+			Hud_SetColor( tag, 235, 75, 75, 255 )
+		Hud_Show( tag )
+	}
 	Hud_SetText( Hud_GetChild( file.menu, "HeaderC" ), inParty ? "MEMBERS (" + file.memberNames.len() + "/8)" : "MEMBERS" )
 }
 
@@ -499,9 +518,6 @@ void function PartyUp_HubSettingClicked( var button )
 		case "private":
 			SetConVarBool( "party_private", !GetConVarBool( "party_private" ) )
 			break
-		case "rejoin":
-			SetConVarBool( "party_autorejoin", !GetConVarBool( "party_autorejoin" ) )
-			break
 		case "sounds":
 			SetConVarBool( "party_sounds", !GetConVarBool( "party_sounds" ) )
 			break
@@ -592,10 +608,11 @@ void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool stream
 			// Everyone you've favorited, muted or blocked, then recent players: click to change.
 			table st = PartyUp_HubStatus()
 			array people = "people" in st ? expect array( st.people ) : []
-			int perPage = 10
+			int perPage = PEOPLE_PER_PAGE
 			int pages = people.len() == 0 ? 1 : ( people.len() + perPage - 1 ) / perPage
 			if ( file.peoplePage >= pages )
 				file.peoplePage = pages - 1
+			PartyUp_HubAdd( labels, "inviterecent", "Invite All Recent" )
 			int first = file.peoplePage * perPage
 			for ( int i = first; i < people.len() && i < first + perPage; i++ )
 			{
@@ -618,6 +635,10 @@ void function PartyUp_HubSubmenu( array<string> labels, bool leader, bool stream
 			if ( who != null )
 			{
 				expect table( who )
+				if ( "member" in who && who.member )
+					PartyUp_HubAdd( labels, "none", "In your party" )
+				else if ( !who.blocked )
+					PartyUp_HubAdd( labels, "invite", "Invite to Party" )
 				PartyUp_HubAdd( labels, who.fav ? "unfav" : "fav", who.fav ? "Remove from Favorites" : "Add to Favorites" )
 				PartyUp_HubAdd( labels, who.muted ? "unmute" : "mute", who.muted ? "Unmute in Party Chat" : "Mute in Party Chat" )
 				PartyUp_HubAdd( labels, who.blocked ? "unblock" : "block", who.blocked ? "Unblock" : "Block" )
@@ -657,12 +678,17 @@ void function PartyUp_HubSubmenuClicked( string action )
 			return
 
 		case "people":
+			if ( action == "inviterecent" )
+			{
+				PartyUp_HubRun( "inviterecent" )
+				return
+			}
 			if ( action == "page" )
 			{
 				file.peoplePage++
 				table st = PartyUp_HubStatus()
 				array people = "people" in st ? expect array( st.people ) : []
-				if ( file.peoplePage * 10 >= people.len() )
+				if ( file.peoplePage * PEOPLE_PER_PAGE >= people.len() )
 					file.peoplePage = 0
 				return
 			}
@@ -682,6 +708,14 @@ void function PartyUp_HubSubmenuClicked( string action )
 			return
 
 		case "person":
+			if ( action == "none" )
+				return
+			if ( action == "invite" )
+			{
+				PU_HubInviteUser( file.modeId )
+				file.mode = "people"
+				return
+			}
 			// By Steam ID ("#..."), so it works for anyone on the list, friend or not.
 			PartyUp_HubRun( action + " #" + file.modeId )
 			return
@@ -766,12 +800,12 @@ string function PartyUp_HubHostLine( table st, bool leader )
 	{
 		string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
 		if ( mode == "relay" )
-			return "Hosting: Steam relay (party members only)" + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
+			return "Hosting a private match (party members only)" + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 		return ""
 	}
 	string kind = "hostKind" in st ? expect string( st.hostKind ) : ""
 	if ( kind == "relay" )
-		return "Leader is hosting through the Steam relay" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" ) + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
+		return "Leader is hosting a private match" + ( "tunnelUp" in st && st.tunnelUp ? " (connected)" : "" ) + ( "relayStats" in st && st.relayStats != "" ? "  [" + expect string( st.relayStats ) + "]" : "" )
 	return ""
 }
 
@@ -806,6 +840,14 @@ void function PU_HubCreate()
 {
 	#if PARTYUP
 		PartyUp_Create()
+	#else
+	#endif
+}
+
+void function PU_HubInviteUser( string steamId )
+{
+	#if PARTYUP
+		PartyUp_InviteUser( steamId )
 	#else
 	#endif
 }

@@ -63,7 +63,7 @@ Your friend gets the invite in Steam and can accept from the Steam notification,
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p webhook <url>` / `off` | Post your party's server to a Discord channel when you lead |
 | `/p group save <name>` / `invite <name>` / `delete <name>` / `list` | Save your party as a group and invite them all later |
-| `/p rejoin` | Rejoin your last party (happens automatically after a crash or restart) |
+| `/p rejoin` | Rejoin your last party (PartyUp never rejoins by itself) |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports |
 | `/p update` | Check GitHub for a newer PartyUp |

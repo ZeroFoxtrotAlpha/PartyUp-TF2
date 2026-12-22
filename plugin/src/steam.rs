@@ -411,6 +411,10 @@ impl Steam {
                 .collect()
         }
     }
+    /// EPersonaState for anyone Steam knows (0 for people who aren't friends, as a rule).
+    pub fn state_of(&self, id: u64) -> i32 {
+        unsafe { (self.persona_state)(self.fr, id) }
+    }
     pub fn invite_user(&self, lobby: u64, user: u64) -> bool {
         unsafe { (self.invite_user)(self.mm, lobby, user) }
     }

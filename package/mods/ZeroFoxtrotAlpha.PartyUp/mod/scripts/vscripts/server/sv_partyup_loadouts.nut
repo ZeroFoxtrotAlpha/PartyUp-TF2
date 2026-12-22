@@ -17,6 +17,68 @@ global function PartyUp_ServerInit
 void function PartyUp_ServerInit()
 {
 	AddClientCommandCallback( "PartyUp_Loadout", PartyUp_CC_Loadout )
+	AddClientCommandCallback( "PartyUp_Loadouts", PartyUp_CC_Loadouts )
+}
+
+// PartyUp_Loadouts <kind> <index> <property> <value...> | <kind> <index> <property> <value...> | ...
+// Several values per command (1.6.1+), so a member's whole loadout fits in a few commands and
+// the server's limit on commands per second isn't hit.
+// Each value arrives as one piece with spaces and the like as %XX (see PartyUp_EscapeValue).
+bool function PartyUp_CC_Loadouts( entity player, array<string> args )
+{
+	if ( !PartyUp_RelayHosting() || !IsValid( player ) )
+		return true
+	array<string> one = []
+	foreach ( arg in args )
+	{
+		if ( arg == "|" )
+		{
+			PartyUp_LoadoutsOne( player, one )
+			one = []
+		}
+		else
+		{
+			one.append( arg )
+		}
+	}
+	if ( one.len() > 0 )
+		PartyUp_LoadoutsOne( player, one )
+	return true
+}
+
+void function PartyUp_LoadoutsOne( entity player, array<string> one )
+{
+	if ( one.len() < 4 )
+		return
+	array<string> decoded = [ one[ 0 ], one[ 1 ], one[ 2 ], PartyUp_UnescapeValue( one[ 3 ] ) ]
+	PartyUp_CC_Loadout( player, decoded )
+}
+
+string function PartyUp_UnescapeValue( string value )
+{
+	if ( value.find( "%" ) == null )
+		return value
+	string hex = "0123456789ABCDEF"
+	string out = ""
+	int i = 0
+	while ( i < value.len() )
+	{
+		string c = value.slice( i, i + 1 )
+		if ( c == "%" && i + 3 <= value.len() )
+		{
+			var hi = hex.find( value.slice( i + 1, i + 2 ).toupper() )
+			var lo = hex.find( value.slice( i + 2, i + 3 ).toupper() )
+			if ( hi != null && lo != null )
+			{
+				out += format( "%c", expect int( hi ) * 16 + expect int( lo ) )
+				i += 3
+				continue
+			}
+		}
+		out += c
+		i++
+	}
+	return out
 }
 
 bool function PartyUp_RelayHosting()
