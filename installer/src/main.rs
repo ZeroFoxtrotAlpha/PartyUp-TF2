@@ -110,7 +110,7 @@ fn main() {
     }
 
     // ---- the manager window
-    let auto_install = !has("/manager") && game.as_deref().and_then(installed_version).is_none();
+    let auto_install = !has("/manager") && game.as_deref().map(|g| installed_version(g).is_none() || northstar::northstar_version(g).is_none()).unwrap_or(false);
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("PartyUp Manager")

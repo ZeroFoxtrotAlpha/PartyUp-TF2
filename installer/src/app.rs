@@ -29,9 +29,8 @@ enum Action {
     InstallZip(PathBuf),
     /// Northstar itself, from GitHub (install or update, like FlightCore).
     InstallNorthstar(NorthstarRelease),
-    /// Home's one button: Steam and the EA app installers if missing, then Northstar, PartyUp,
-    /// and last the manager itself (which restarts it).
-    InstallEverything { steam: bool, ea: bool, northstar: Option<NorthstarRelease>, partyup: Option<Release>, manager: Option<Release> },
+    /// Home's one button: Northstar, PartyUp, and last the manager itself (which restarts it).
+    InstallEverything { northstar: Option<NorthstarRelease>, partyup: Option<Release>, manager: Option<Release> },
     /// A GitHub release into an r2modman / Thunderstore Mod Manager profile.
     InstallToProfile(ModProfile, Release),
     Restore,
@@ -106,6 +105,7 @@ pub struct App {
     steam_ok: bool,
     ea_ok: bool,
     steam_up: bool,
+    ea_up: bool,
     last_deps: Instant,
     ns_latest: Option<Result<NorthstarRelease, String>>,
     ns_rx: Option<Receiver<Result<NorthstarRelease, String>>>,
@@ -148,6 +148,7 @@ impl App {
             steam_ok: false,
             ea_ok: false,
             steam_up: false,
+            ea_up: false,
             last_deps: Instant::now() - Duration::from_secs(60),
             ns_latest: None,
             ns_rx: None,
@@ -156,7 +157,7 @@ impl App {
         app.check_online();
         app.check_northstar();
         if app.game.is_some() && app.northstar.is_none() {
-            app.log("Northstar isn't installed in that Titanfall 2 folder yet: use Install Northstar on Home or Tools.");
+            app.log("Northstar isn't installed in that Titanfall 2 folder yet: press Install Everything on Home.");
         }
         std::thread::spawn({
             let (tx, rx) = channel();
@@ -166,10 +167,10 @@ impl App {
             }
         });
         if auto_install && app.game.is_some() {
-            let msg = format!("PartyUp isn't installed yet: it'll install the newest {} build once GitHub answers.", app.channel);
+            let msg = format!("First run: Northstar and the newest PartyUp {} build install once GitHub answers.", app.channel);
             app.log(msg);
         } else if app.game.is_none() {
-            app.log("Titanfall 2 wasn't found. Choose its folder on the Home tab.");
+            app.log("Titanfall 2 wasn't found. Install it in Steam, or choose its folder on Home or under Tools > Folders.");
         }
         app
     }
@@ -236,6 +237,23 @@ impl App {
         self.releases_rx = Some(rx);
     }
 
+    /// First run, once both GitHub checks have answered: install Northstar and PartyUp.
+    fn first_run_install(&mut self) {
+        if !self.auto_install || self.releases.is_none() || self.ns_latest.is_none() || self.busy() || self.game.is_none() {
+            return;
+        }
+        self.auto_install = false;
+        let n = self.needs();
+        if n.northstar.is_none() && n.partyup.is_none() {
+            if self.installed.is_none() {
+                let msg = format!("No {} build is online right now. Pick another channel on Versions, or use Tools > Install from a Zip File.", self.channel);
+                self.log(msg);
+            }
+            return;
+        }
+        self.start(Action::InstallEverything { northstar: n.northstar, partyup: n.partyup, manager: None });
+    }
+
     fn check_northstar(&mut self) {
         let (tx, rx) = channel();
         std::thread::spawn(move || {
@@ -274,11 +292,15 @@ impl App {
             return;
         };
         let running = running_game_processes();
-        if running.iter().any(|n| n != "the PartyUp helper") {
+        // Updating only the manager doesn't touch the game's files.
+        let manager_only = matches!(&action, Action::InstallEverything { northstar: None, partyup: None, .. });
+        if !manager_only && running.iter().any(|n| n != "the PartyUp helper") {
             self.modal = Some(Modal::GameRunning(action));
             return;
         }
-        procs::kill(&["partyupsteam.exe"]);
+        if !manager_only {
+            procs::kill(&["partyupsteam.exe"]);
+        }
         let name = action.describe();
         self.spawn_job(&name, move |tx| {
             let log = |s: &str| {
@@ -299,29 +321,9 @@ impl App {
                         Err(e) => (Err(e), None),
                     }
                 }
-                Action::InstallEverything { steam, ea, northstar, partyup, manager } => {
+                Action::InstallEverything { northstar, partyup, manager } => {
                     let mut done: Vec<String> = Vec::new();
                     let mut failed: Option<String> = None;
-                    if steam {
-                        log("Downloading the Steam installer");
-                        match run_installer(STEAM_INSTALLER, "SteamSetup.exe") {
-                            Ok(()) => done.push("The Steam installer is open: finish it and sign in.".into()),
-                            Err(e) => {
-                                open_url(STEAM_PAGE);
-                                done.push(format!("Couldn't start the Steam installer ({e}), so Steam's download page is open."));
-                            }
-                        }
-                    }
-                    if ea {
-                        log("Downloading the EA app installer");
-                        match run_installer(EA_INSTALLER, "EAappInstaller.exe") {
-                            Ok(()) => done.push("The EA app installer is open: finish it and sign in (Titanfall 2 starts through it).".into()),
-                            Err(e) => {
-                                open_url(EA_PAGE);
-                                done.push(format!("Couldn't start the EA app installer ({e}), so its download page is open."));
-                            }
-                        }
-                    }
                     if let Some(n) = northstar {
                         log(&format!("Downloading Northstar {} from GitHub", n.version));
                         match download_northstar(&n.zip_url).and_then(|d| install_northstar(&game, &d)) {
@@ -421,6 +423,7 @@ impl App {
                 }
                 self.ns_latest = Some(r);
                 self.ns_rx = None;
+                self.first_run_install();
             }
         }
         if let Some(rx) = &self.releases_rx {
@@ -437,15 +440,7 @@ impl App {
                 }
                 self.releases = Some(r);
                 self.releases_rx = None;
-                if std::mem::take(&mut self.auto_install) && self.installed.is_none() && self.game.is_some() && !self.busy() {
-                    match self.channels().and_then(|c| c.newest_on(&self.channel)) {
-                        Some(rel) => self.start(Action::InstallRelease(rel)),
-                        None => {
-                            let msg = format!("No {} build is online right now. Pick another channel on Home.", self.channel);
-                            self.log(msg);
-                        }
-                    }
-                }
+                self.first_run_install();
             }
         }
         let mut finished = false;
@@ -563,7 +558,7 @@ impl App {
                 self.game = Some(game);
                 self.refresh();
                 if self.northstar.is_none() {
-                    self.log("Northstar isn't installed there yet: use Install Northstar on Home or Tools.");
+                    self.log("Northstar isn't installed there yet: press Install Everything on Home.");
                 }
             } else {
                 self.modal = Some(Modal::Message {
@@ -633,7 +628,7 @@ impl App {
             _ => None,
         };
         let manager = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.manager_track));
-        Needs { steam: !self.steam_ok, ea: !self.ea_ok, northstar, partyup, manager, partyup_target, ns_latest }
+        Needs { northstar, partyup, manager, partyup_target, ns_latest }
     }
 
     fn home(&mut self, ui: &mut egui::Ui) {
@@ -642,6 +637,7 @@ impl App {
             self.steam_ok = steam_installed();
             self.ea_ok = ea_installed();
             self.steam_up = steam_running();
+            self.ea_up = ea_running();
         }
         if let Some(b) = self.banner.clone() {
             egui::Frame::group(ui.style()).fill(Color32::from_rgb(30, 70, 40)).show(ui, |ui| {
@@ -660,7 +656,10 @@ impl App {
         let good = Color32::from_rgb(90, 220, 110);
         let bad = Color32::from_rgb(235, 90, 90);
         let warn = Color32::from_rgb(240, 200, 80);
-        let checking = self.releases.is_none() || self.ns_rx.is_some();
+        let checking = self.releases.is_none() || self.releases_rx.is_some() || self.ns_rx.is_some();
+        // GitHub didn't answer: we can't tell what's out of date, so don't claim it's all fine.
+        let offline_partyup = matches!(self.releases, Some(Err(_)));
+        let offline_northstar = matches!(self.ns_latest, Some(Err(_)));
 
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -676,12 +675,34 @@ impl App {
 
                 ui.label(RichText::new("Steam").strong());
                 mark(ui, Some(self.steam_ok));
-                ui.label(RichText::new(if !self.steam_ok { "Not installed" } else if self.steam_up { "Installed, running" } else { "Installed (starts when you press Play)" }).weak());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(if !self.steam_ok { "Not installed: install Steam and sign in" } else if self.steam_up { "Running" } else { "Not running: Play starts it" }).weak());
+                    if self.steam_ok && !self.steam_up && ui.add_enabled(!busy, egui::Button::new("Start").small()).clicked() {
+                        self.spawn_job("Starting Steam", |tx| {
+                            let log = |s: &str| {
+                                let _ = tx.send(Msg::Log(s.to_string()));
+                            };
+                            let result = ensure_steam(&log).map(|_| "Steam is running.".to_string());
+                            let _ = tx.send(Msg::Done { result, label: None });
+                        });
+                    }
+                });
                 ui.end_row();
 
                 ui.label(RichText::new("EA App").strong());
                 mark(ui, Some(self.ea_ok));
-                ui.label(RichText::new(if self.ea_ok { "Installed (Titanfall 2 starts through it)" } else { "Not installed: Titanfall 2 needs it, even from Steam" }).weak());
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(if !self.ea_ok { "Not installed: Titanfall 2 needs it, even from Steam" } else if self.ea_up { "Running" } else { "Not running: Play starts it" }).weak());
+                    if self.ea_ok && !self.ea_up && ui.add_enabled(!busy, egui::Button::new("Start").small()).clicked() {
+                        self.spawn_job("Starting the EA app", |tx| {
+                            let log = |s: &str| {
+                                let _ = tx.send(Msg::Log(s.to_string()));
+                            };
+                            let result = ensure_ea(&log).map(|_| "The EA app is running.".to_string());
+                            let _ = tx.send(Msg::Done { result, label: None });
+                        });
+                    }
+                });
                 ui.end_row();
 
                 ui.label(RichText::new("Titanfall 2").strong());
@@ -738,23 +759,18 @@ impl App {
         });
 
         ui.add_space(10.0);
-        let anything = n.steam || n.ea || n.northstar.is_some() || n.partyup.is_some() || n.manager.is_some();
+        let anything = n.northstar.is_some() || n.partyup.is_some() || n.manager.is_some();
         let fresh = self.northstar.is_none() || self.installed.is_none();
-        let ready = self.game.is_some() && self.northstar.is_some() && self.installed.is_some();
-        let game_up = !self.running.is_empty();
+        let ready = self.game.is_some() && self.northstar.is_some() && self.installed.is_some() && self.steam_ok && self.ea_ok;
+        // A leftover PartyUp helper on its own isn't the game.
+        let game_up = self.running.iter().any(|r| r != "the PartyUp helper");
         let big = |t: &str| RichText::new(t).strong().size(20.0);
         ui.horizontal(|ui| {
             if anything {
                 let text = if fresh { "Install Everything" } else { "Update Everything" };
-                let can = !busy && !checking && (self.game.is_some() || n.steam || n.ea);
+                let can = !busy && !checking && self.game.is_some();
                 let tip = {
                     let mut parts = Vec::new();
-                    if n.steam {
-                        parts.push("Steam (its installer opens)".to_string());
-                    }
-                    if n.ea {
-                        parts.push("the EA app (its installer opens)".to_string());
-                    }
                     if let Some(x) = &n.northstar {
                         parts.push(format!("Northstar {}", x.version));
                     }
@@ -767,43 +783,13 @@ impl App {
                     parts.join(", ")
                 };
                 if ui.add_enabled(can, egui::Button::new(big(text)).min_size(egui::vec2(260.0, 48.0)).fill(Color32::from_rgb(40, 90, 160))).on_hover_text(tip).clicked() {
-                    if self.game.is_some() {
-                        self.start(Action::InstallEverything { steam: n.steam, ea: n.ea, northstar: n.northstar.clone(), partyup: n.partyup.clone(), manager: n.manager.clone() });
-                    } else {
-                        // No game yet: Steam and the EA app first, then Titanfall 2 from Steam.
-                        let (steam, ea) = (n.steam, n.ea);
-                        self.spawn_job("Installing Steam and the EA app", move |tx| {
-                            let mut lines = Vec::new();
-                            if steam {
-                                let _ = tx.send(Msg::Log("Downloading the Steam installer".into()));
-                                lines.push(match run_installer(STEAM_INSTALLER, "SteamSetup.exe") {
-                                    Ok(()) => "The Steam installer is open: finish it and sign in.".to_string(),
-                                    Err(e) => {
-                                        open_url(STEAM_PAGE);
-                                        format!("Couldn't start the Steam installer ({e}), so Steam's download page is open.")
-                                    }
-                                });
-                            }
-                            if ea {
-                                let _ = tx.send(Msg::Log("Downloading the EA app installer".into()));
-                                lines.push(match run_installer(EA_INSTALLER, "EAappInstaller.exe") {
-                                    Ok(()) => "The EA app installer is open: finish it and sign in.".to_string(),
-                                    Err(e) => {
-                                        open_url(EA_PAGE);
-                                        format!("Couldn't start the EA app installer ({e}), so its download page is open.")
-                                    }
-                                });
-                            }
-                            lines.push("Then install Titanfall 2 in Steam (Install in Steam on Home) and press Install Everything again.".into());
-                            let _ = tx.send(Msg::Done { result: Ok(lines.join("\n")), label: None });
-                        });
-                    }
+                    self.start(Action::InstallEverything { northstar: n.northstar.clone(), partyup: n.partyup.clone(), manager: n.manager.clone() });
                 }
             }
             let play_text = if game_up { "Game Running" } else { "Play" };
             if ui
                 .add_enabled(ready && !busy && !game_up, egui::Button::new(big(play_text)).min_size(egui::vec2(200.0, 48.0)).fill(Color32::from_rgb(40, 130, 60)))
-                .on_hover_text("Starts Steam if it's closed, then Titanfall 2 with Northstar and PartyUp.")
+                .on_hover_text("Starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar and PartyUp.")
                 .clicked()
             {
                 if let Some(g) = self.game.clone() {
@@ -818,7 +804,13 @@ impl App {
             }
         });
         ui.add_space(4.0);
-        let hint = if self.game.is_none() {
+        let hint = if !self.steam_ok || !self.ea_ok {
+            "Titanfall 2 needs Steam and the EA app installed and signed in. Install them, then come back (or point to them under Tools > Folders)."
+        } else if (offline_partyup && self.installed.is_none()) || (offline_northstar && self.northstar.is_none()) {
+            "Couldn't reach GitHub, so nothing can be downloaded right now. Check your connection, or use Tools > Install from a Zip File."
+        } else if offline_partyup || offline_northstar {
+            "Couldn't reach GitHub to check for updates. You can still press Play."
+        } else if self.game.is_none() {
             "Install Titanfall 2 (or choose its folder), then press Install Everything."
         } else if checking {
             "Checking what's new..."
@@ -1093,6 +1085,74 @@ impl App {
     fn tools(&mut self, ui: &mut egui::Ui) {
         let has_game = self.game.is_some();
         let can = !self.busy() && has_game;
+        ui.label(RichText::new("Folders").strong());
+        egui::Grid::new("folders").num_columns(3).spacing([14.0, 6.0]).show(ui, |ui| {
+            ui.label("Titanfall 2");
+            ui.label(RichText::new(self.game.as_ref().map(|g| g.display().to_string()).unwrap_or_else(|| "Not found".into())).weak());
+            ui.horizontal(|ui| {
+                if ui.add_enabled(!self.busy(), egui::Button::new("Choose...")).clicked() {
+                    self.pick_folder();
+                }
+                if ui.add_enabled(has_game, egui::Button::new("Open")).clicked() {
+                    if let Some(g) = &self.game {
+                        open_folder(g);
+                    }
+                }
+            });
+            ui.end_row();
+
+            let custom_steam = saved_path("SteamExe");
+            ui.label("Steam");
+            ui.label(RichText::new(match steam_exe() {
+                Some(p) => format!("{}{}", p.display(), if custom_steam.is_some() { " (chosen)" } else { "" }),
+                None => "Not found".into(),
+            }).weak());
+            ui.horizontal(|ui| {
+                if ui.button("Choose...").on_hover_text("Pick steam.exe if Steam is installed somewhere the manager can't find.").clicked() {
+                    if let Some(p) = rfd::FileDialog::new().set_title("Pick steam.exe").add_filter("steam.exe", &["exe"]).pick_file() {
+                        if p.file_name().map(|n| n.eq_ignore_ascii_case("steam.exe")).unwrap_or(false) {
+                            save_path("SteamExe", Some(&p));
+                            self.log(format!("Steam: {}", p.display()));
+                            self.last_deps = Instant::now() - Duration::from_secs(60);
+                        } else {
+                            self.modal = Some(Modal::Message { title: "That Isn't Steam".into(), text: "Pick steam.exe, in the folder Steam is installed in.".into(), error: true });
+                        }
+                    }
+                }
+                if custom_steam.is_some() && ui.button("Reset").clicked() {
+                    save_path("SteamExe", None);
+                    self.last_deps = Instant::now() - Duration::from_secs(60);
+                }
+            });
+            ui.end_row();
+
+            let custom_ea = saved_path("EaExe");
+            ui.label("EA App");
+            ui.label(RichText::new(match ea_exe() {
+                Some(p) => format!("{}{}", p.display(), if custom_ea.is_some() { " (chosen)" } else { "" }),
+                None => "Not found".into(),
+            }).weak());
+            ui.horizontal(|ui| {
+                if ui.button("Choose...").on_hover_text("Pick EADesktop.exe (or Origin.exe) if the EA app is installed somewhere the manager can't find.").clicked() {
+                    if let Some(p) = rfd::FileDialog::new().set_title("Pick EADesktop.exe").add_filter("EA app", &["exe"]).pick_file() {
+                        let name = p.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
+                        if name == "eadesktop.exe" || name == "origin.exe" {
+                            save_path("EaExe", Some(&p));
+                            self.log(format!("EA app: {}", p.display()));
+                            self.last_deps = Instant::now() - Duration::from_secs(60);
+                        } else {
+                            self.modal = Some(Modal::Message { title: "That Isn't the EA App".into(), text: "Pick EADesktop.exe (usually in Program Files\\Electronic Arts\\EA Desktop\\EA Desktop), or Origin.exe.".into(), error: true });
+                        }
+                    }
+                }
+                if custom_ea.is_some() && ui.button("Reset").clicked() {
+                    save_path("EaExe", None);
+                    self.last_deps = Instant::now() - Duration::from_secs(60);
+                }
+            });
+            ui.end_row();
+        });
+        ui.separator();
         ui.label(RichText::new("Northstar").strong());
         ui.horizontal_wrapped(|ui| {
             ui.label(match &self.northstar {
@@ -1142,9 +1202,6 @@ impl App {
                 if let Some(g) = &self.game {
                     open_folder(&g.join("R2Northstar").join("logs"));
                 }
-            }
-            if ui.add_enabled(!self.busy(), egui::Button::new("Change Titanfall 2 Folder")).clicked() {
-                self.pick_folder();
             }
             if ui.add_enabled(can, egui::Button::new("Install from a Zip File...")).on_hover_text("For offline installs: a PartyUp-<version>.zip from GitHub or Thunderstore.").clicked() {
                 if let Some(path) = rfd::FileDialog::new().set_title("Pick a PartyUp package zip").add_filter("PartyUp package", &["zip"]).pick_file() {
@@ -1369,8 +1426,6 @@ fn mod_table(ui: &mut egui::Ui, id: impl std::hash::Hash, mods: &[InstalledMod],
 }
 
 struct Needs {
-    steam: bool,
-    ea: bool,
     northstar: Option<NorthstarRelease>,
     partyup: Option<Release>,
     manager: Option<Release>,

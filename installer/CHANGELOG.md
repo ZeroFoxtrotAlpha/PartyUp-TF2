@@ -4,10 +4,14 @@ The PartyUp Manager has its own versions and releases (tags `manager-<version>`)
 
 ## 0.2.0-testing.5
 
-- **New Home: one click to install, one click to play.** Home is now a checklist of everything PartyUp needs: Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager itself, each marked OK, Missing or Update.
-  - **Install Everything / Update Everything** does it all in one go: it opens the official Steam and EA app installers if they're missing, installs or updates Northstar and PartyUp, and updates the manager last (it restarts into the new version).
-  - **Play** starts Steam if it's closed (parties need it), then Titanfall 2 with Northstar. It's the only launch button: **Launch with Steam** is gone, here and on the Mods tab.
+- **New Home: one click to install, one click to play.** Home is now a checklist of everything PartyUp needs: Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager itself, each marked OK, Missing or Update. Steam and the EA app show whether they're running, with **Start** buttons.
+  - **Install Everything / Update Everything** installs or updates Northstar and PartyUp in one go, and updates the manager last (it restarts into the new version). It doesn't install Steam or the EA app.
+  - **Play** starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar. It's the only launch button: **Launch with Steam** is gone, here and on the Mods tab.
   - No Titanfall 2 yet: **Install in Steam** opens its install page in Steam.
+- **First run installs everything:** a new install (no Northstar or no PartyUp in the Titanfall 2 folder) installs Northstar and PartyUp once GitHub answers.
+- **Tools → Folders:** choose the Titanfall 2 folder, and point the manager to steam.exe or EADesktop.exe (or Origin.exe) if they're installed somewhere it can't find. **Reset** goes back to finding them on its own.
+- **When GitHub can't be reached,** Home says so instead of "up to date", and points to Tools → Install from a Zip File.
+- A leftover PartyUp helper no longer counts as the game running, and an update that's only for the manager doesn't ask you to close the game.
 - The PartyUp channel picker moved to the top of **Versions**.
 - **Mod managers** is now **Mods**, and its description wraps instead of being cut off.
 - Title Case for every tab, heading, button and window title.

@@ -507,6 +507,21 @@ pub fn is_titanfall_dir(p: &Path) -> bool {
     is_northstar_dir(p) || p.join("Titanfall2.exe").is_file()
 }
 
+/// A path saved in the manager's settings (e.g. "SteamExe", "EaExe"), or None.
+pub fn saved_path(name: &str) -> Option<PathBuf> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value(name).ok()?;
+    (!path.is_empty()).then(|| PathBuf::from(path))
+}
+
+/// Saves a path in the manager's settings; None clears it.
+pub fn save_path(name: &str, path: Option<&Path>) {
+    use winreg::enums::HKEY_CURRENT_USER;
+    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
+        let _ = key.set_value(name, &path.map(|p| p.display().to_string()).unwrap_or_default());
+    }
+}
+
 pub fn saved_game_dir() -> Option<PathBuf> {
     use winreg::enums::HKEY_CURRENT_USER;
     let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("GamePath").ok()?;
