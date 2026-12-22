@@ -177,6 +177,14 @@ impl RelayStats {
     }
 }
 
+/// Member -> host when a tunnel opens: HELLO + an 8-byte tunnel id, resent until the host
+/// answers with ACK. A new id gets that member a fresh socket on the host (the game ignores a
+/// reconnect from an address it just dropped), and the ACK tells the member the relay is up
+/// before its game tries to connect (a cold relay made the first connect time out).
+/// Game packets never start with these.
+const HELLO: &[u8] = b"\xffPARTYUP_HELLO\xff";
+const ACK: &[u8] = b"\xffPARTYUP_ACK\xff";
+
 /// The address the member's game connects to (see the note at the top).
 pub const MEMBER_ADDR: Ipv4Addr = Ipv4Addr::new(127, 0, 0, 2);
 
@@ -205,7 +213,12 @@ impl Tunnel {
             fine_timer();
             api.init_relay();
             let server = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), GAME_PORT);
+            // Each member gets its own local socket, so the listen server sees one address per
+            // member. When a member opens a fresh tunnel (to rejoin after a kick or crash) it
+            // says so with NEW_TUNNEL, and gets a fresh socket too: the game ignores a
+            // reconnect from an address it just dropped.
             let mut peers: HashMap<u64, UdpSocket> = HashMap::new();
+            let mut tunnel_ids: HashMap<u64, Vec<u8>> = HashMap::new();
             let mut buf = vec![0u8; 65536];
             while !s.load(Ordering::Relaxed) {
                 let allowed_now = a.lock().map(|g| g.clone()).unwrap_or_default();
@@ -215,6 +228,14 @@ impl Tunnel {
                         return;
                     }
                     st.received.fetch_add(1, Ordering::Relaxed);
+                    if let Some(id) = data.strip_prefix(HELLO) {
+                        if tunnel_ids.get(&from).map(|old| old.as_slice() != id).unwrap_or(true) {
+                            peers.remove(&from);
+                            tunnel_ids.insert(from, id.to_vec());
+                        }
+                        api.send_to(from, ACK);
+                        return;
+                    }
                     let sock = peers.entry(from).or_insert_with(|| {
                         // From 127.0.0.2, so the listen server sees an ordinary remote client.
                         let sock = UdpSocket::bind((MEMBER_ADDR, 0))
@@ -242,6 +263,7 @@ impl Tunnel {
                     }
                     keep
                 });
+                tunnel_ids.retain(|user, _| allowed_now.contains(user));
                 if !busy {
                     std::thread::sleep(Duration::from_millis(1));
                 }
@@ -267,10 +289,18 @@ impl Tunnel {
         let thread = std::thread::spawn(move || {
             fine_timer();
             api.init_relay();
+            let mut hello = HELLO.to_vec();
+            hello.extend_from_slice(&(now_ms() ^ ((std::process::id() as u64) << 40)).to_le_bytes());
+            let mut acked = false;
+            let mut last_hello: Option<Instant> = None;
             let mut game: Option<SocketAddr> = None;
             let mut buf = vec![0u8; 65536];
             while !s.load(Ordering::Relaxed) {
                 let mut busy = false;
+                if !acked && last_hello.map(|t| t.elapsed() >= Duration::from_millis(250)).unwrap_or(true) {
+                    api.send_to(host, &hello);
+                    last_hello = Some(Instant::now());
+                }
                 while let Ok((n, from)) = sock.recv_from(&mut buf) {
                     game = Some(from);
                     st.from_local.fetch_add(1, Ordering::Relaxed);
@@ -282,8 +312,12 @@ impl Tunnel {
                         st.refused.fetch_add(1, Ordering::Relaxed);
                         return;
                     }
-                    st.received.fetch_add(1, Ordering::Relaxed);
                     r.store(now_ms(), Ordering::Relaxed);
+                    if data == ACK {
+                        acked = true;
+                        return;
+                    }
+                    st.received.fetch_add(1, Ordering::Relaxed);
                     if let Some(g) = game {
                         let _ = sock.send_to(data, g);
                     }

@@ -19,6 +19,7 @@ struct
 	array<table> shown   // after the search filter
 	int page = 0
 	string status = ""
+	bool recentOnly = false // Recent: only people you've partied with lately, newest first
 } file
 
 void function PartyUp_AddInviteMenu()
@@ -43,6 +44,8 @@ void function PartyUp_InitInviteMenu()
 	}
 
 	AddButtonEventHandler( file.searchBox, UIE_CHANGE, PartyUp_OnSearchChanged )
+	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnRecent" ), UIE_CLICK, PartyUp_OnRecentToggle )
+	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnInviteRecent" ), UIE_CLICK, PartyUp_OnInviteRecent )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnPrevPage" ), UIE_CLICK, PartyUp_OnPrevPage )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnNextPage" ), UIE_CLICK, PartyUp_OnNextPage )
 
@@ -67,6 +70,8 @@ void function PartyUp_OnInviteMenuOpened()
 	Hud_SetText( Hud_GetChild( file.menu, "Title" ), "INVITE FRIENDS" )
 	Hud_SetText( file.searchBox, "" )
 	file.page = 0
+	file.recentOnly = false
+	Hud_SetText( Hud_GetChild( file.menu, "BtnRecent" ), "Recent: Off" )
 	PartyUp_LoadFriends()
 	Hud_SetFocused( file.searchBox )
 }
@@ -184,6 +189,8 @@ string function PartyUp_FriendStatusText( table f )
 	if ( f.inParty )
 		return "In your party"
 	string recent = ( "recent" in f && f.recent ) ? " (played together recently)" : ""
+	if ( "friend" in f && f.friend == false )
+		return "Not on your friends list (played together recently)"
 	if ( f.tf2 )
 		return "Playing Titanfall 2" + recent
 	var state = f.state
@@ -210,9 +217,16 @@ void function PartyUp_ApplySearch()
 	file.shown = []
 	foreach ( f in file.friends )
 	{
+		bool isFriend = !( "friend" in f ) || f.friend == true
+		bool isRecent = "recent" in f && f.recent == true
+		// Recent players who aren't Steam friends only show under Recent.
+		if ( file.recentOnly ? !isRecent : !isFriend )
+			continue
 		if ( search == "" || expect string( f.name ).tolower().find( search ) != null )
 			file.shown.append( f )
 	}
+	if ( file.recentOnly )
+		file.shown = PartyUp_SortByRecent( file.shown )
 	int pages = PartyUp_PageCount()
 	if ( file.page >= pages )
 		file.page = pages - 1
@@ -245,10 +259,70 @@ void function PartyUp_RenderFriends()
 	}
 
 	string pageText = "Page " + ( file.page + 1 ) + " of " + PartyUp_PageCount()
-	if ( file.friends.len() > 0 )
-		pageText += "   (" + file.shown.len() + " of " + file.friends.len() + " friends)"
+	if ( file.recentOnly )
+		pageText += "   (" + file.shown.len() + " recent)"
+	else if ( file.friends.len() > 0 )
+		pageText += "   (" + file.shown.len() + " of " + PartyUp_FriendCount() + " friends)"
 	Hud_SetText( file.pageLabel, pageText )
 	Hud_SetText( file.statusLabel, file.status )
+}
+
+int function PartyUp_FriendCount()
+{
+	int n = 0
+	foreach ( f in file.friends )
+	{
+		if ( !( "friend" in f ) || f.friend == true )
+			n++
+	}
+	return n
+}
+
+// Newest first: the order you last partied with them.
+array<table> function PartyUp_SortByRecent( array<table> list )
+{
+	array<table> sorted
+	foreach ( f in list )
+	{
+		var rf = "recentRank" in f ? f.recentRank : 999
+		int at = sorted.len()
+		for ( int i = 0; i < sorted.len(); i++ )
+		{
+			var rs = "recentRank" in sorted[ i ] ? sorted[ i ].recentRank : 999
+			if ( rf < rs )
+			{
+				at = i
+				break
+			}
+		}
+		sorted.insert( at, f )
+	}
+	return sorted
+}
+
+void function PartyUp_OnRecentToggle( var button )
+{
+	file.recentOnly = !file.recentOnly
+	Hud_SetText( button, file.recentOnly ? "Recent: On" : "Recent: Off" )
+	file.page = 0
+	PartyUp_ApplySearch()
+	if ( file.friends.len() > 0 )
+	{
+		if ( file.recentOnly )
+			PartyUp_SetInviteStatus( file.shown.len() == 0 ? "No recent players yet. Party up with someone first." : "People you've partied with lately, newest first. Click one to invite them." )
+		else
+			PartyUp_SetInviteStatus( "Click a friend to invite them to your party." )
+	}
+}
+
+void function PartyUp_OnInviteRecent( var button )
+{
+	if ( !PU_InviteCommand( "INVITERECENT", "" ) )
+	{
+		PartyUp_SetInviteStatus( "Steam isn't connected yet. Try again in a moment." )
+		return
+	}
+	PartyUp_SetInviteStatus( "Inviting your last party..." )
 }
 
 // Streamer mode: show only the first letter (search still matches full names).
@@ -334,6 +408,15 @@ bool function PU_InviteUser( string steamId )
 {
 	#if PARTYUP
 		return PartyUp_InviteUser( steamId )
+	#else
+		return false
+	#endif
+}
+
+bool function PU_InviteCommand( string name, string arg )
+{
+	#if PARTYUP
+		return PartyUp_Command( name, arg )
 	#else
 		return false
 	#endif

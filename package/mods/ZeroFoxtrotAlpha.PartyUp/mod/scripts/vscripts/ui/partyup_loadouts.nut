@@ -18,8 +18,14 @@ global function PartyUp_LoadoutsRelayJoined
 
 const float SNAPSHOT_INTERVAL = 10.0
 const float APPLY_SETTLE = 2.0       // after a map loads, give persistence a moment
-const int SEND_PER_BATCH = 8
-const float SEND_GAP = 0.1
+// Servers kick a client that sends too many console commands a second ("Sent too many stringcmd
+// commands"), and the game sends its own on join too. So values go several to a command, one
+// command at a time with a gap: about 6 commands a second.
+const float SEND_GAP = 0.15
+const int PACK_MAX_CHARS = 200       // one packed command stays well under the command length limit
+// The game splits a command into at most 64 pieces and drops the rest, so a packed command
+// holds at most this many values (5 pieces each: kind, index, property, value, "|").
+const int PACK_MAX_VALUES = 11
 
 // Pilot and titan loadout properties in the order the server expects: a parent (weapon, titan)
 // before its children (mods, skins), so a parent change doesn't reset what we sent before it.
@@ -206,31 +212,39 @@ void function PartyUp_LoadoutsApply( string level )
 	{
 		table<string, string> same = {}
 		PartyUp_LoadoutsDone( level, same )
+		if ( IsLobby() )
+			PU_LoadoutNotice( "Your loadouts are ready for this match." )
 		return
 	}
-	if ( !PartyUp_LoadoutsSend( "PartyUp_Loadout ", commands, level ) )
+	// 1.6.1+ hosts: several values per command (PartyUp_Loadouts).
+	// Progress in party chat while waiting in the private lobby (in a match it's quiet).
+	if ( IsLobby() )
+		PU_LoadoutNotice( "Sending your loadouts to the host (" + commands.len() + " settings)..." )
+	if ( !PartyUp_LoadoutsSendPacked( commands, level ) )
 		return
 
-	// 2. Anything still different (the host runs an older PartyUp, or a value it refused):
-	//    try the game's own loadout command, then report what didn't stick.
-	wait 2.0
-	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
+	// 2. Anything still different: a 1.6.0 host only knows the one-value command, and a host
+	//    without PartyUp only the game's own (which refuses gear above level 1 with progression on).
+	array<string> retry = PartyUp_LoadoutsStillDifferent( commands, level, 2.0 )
+	if ( retry.len() > 0 && !PartyUp_LoadoutsSend( "PartyUp_Loadout ", retry, level ) )
 		return
-	table<string, string> mid = {}
-	PartyUp_LoadoutsRead( GetUIPlayer(), mid )
-	array<string> retry = []
-	foreach ( key in commands )
-	{
-		if ( key in mid && mid[ key ] != file.snapshot[ key ] )
-			retry.append( key )
-	}
+	if ( retry.len() > 0 )
+		retry = PartyUp_LoadoutsStillDifferent( retry, level, 2.0 )
 	if ( retry.len() > 0 && !PartyUp_LoadoutsSend( "SetPersistentLoadoutValue ", retry, level ) )
+		return
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
 
 	if ( file.pilotSpawn >= 0 )
 		ClientCommand( "RequestPilotLoadout " + file.pilotSpawn )
 	if ( file.titanSpawn >= 0 )
 		ClientCommand( "RequestTitanLoadout " + file.titanSpawn )
+
+	// The game's menus keep a copy of your loadouts from when the map loaded and nothing
+	// refreshes it when the server changes them, so the private lobby would still show the
+	// defaults. Ask for a refresh (Northstar's own call after a loadout edit; client and UI
+	// both), in its own thread so a problem there can't stop the "ready" notice.
+	thread PartyUp_RefreshLoadoutMenus()
 
 	wait ( retry.len() > 0 ? 2.0 : 0.5 )
 	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
@@ -247,7 +261,7 @@ void function PartyUp_LoadoutsApply( string level )
 
 	if ( refused.len() == 0 )
 	{
-		PU_LoadoutNotice( "Your loadouts are back for this match (sent through the Steam relay)." )
+		PU_LoadoutNotice( "Your loadouts are ready for this match. Your loadout menus update in a moment." )
 		return
 	}
 	array<string> shown = []
@@ -264,20 +278,107 @@ void function PartyUp_LoadoutsApply( string level )
 	PU_LoadoutNotice( "Loadouts are back, but " + refused.len() + " item(s) couldn't be used here: " + PartyUp_JoinList( shown ) + more + ". " + why )
 }
 
-// Sends "<prefix><key> <value>" for each key, a few per frame. False if the match went away.
+// The keys whose value on the host still isn't ours, after waiting `delay` for the server.
+array<string> function PartyUp_LoadoutsStillDifferent( array<string> keys, string level, float delay )
+{
+	array<string> out = []
+	wait delay
+	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
+		return out
+	table<string, string> now = {}
+	PartyUp_LoadoutsRead( GetUIPlayer(), now )
+	foreach ( key in keys )
+	{
+		if ( key in now && now[ key ] != file.snapshot[ key ] )
+			out.append( key )
+	}
+	return out
+}
+
+// Sends "<prefix><key> <value>" for each key, one command per SEND_GAP. False if the match went away.
 bool function PartyUp_LoadoutsSend( string prefix, array<string> keys, string level )
 {
-	int sent = 0
 	foreach ( key in keys )
 	{
 		if ( !IsConnected() || uiGlobal.loadedLevel != level )
 			return false
 		ClientCommand( prefix + key + " " + file.snapshot[ key ] )
-		sent++
-		if ( sent % SEND_PER_BATCH == 0 )
-			wait SEND_GAP
+		wait SEND_GAP
 	}
 	return true
+}
+
+// Sends "PartyUp_Loadouts <key> <value> | <key> <value> | ..." with as many values per command as
+// fit in PACK_MAX_CHARS, one command per SEND_GAP. False if the match went away.
+bool function PartyUp_LoadoutsSendPacked( array<string> keys, string level )
+{
+	string pack = ""
+	int count = 0
+	int shownPercent = 0 // progress in party chat at 25%, 50% and 75%
+	for ( int i = 0; i <= keys.len(); i++ )
+	{
+		string entry = ""
+		if ( i < keys.len() )
+			entry = keys[ i ] + " " + PartyUp_EscapeValue( file.snapshot[ keys[ i ] ] )
+		if ( pack != "" && ( i == keys.len() || count >= PACK_MAX_VALUES || pack.len() + entry.len() + 3 > PACK_MAX_CHARS ) )
+		{
+			if ( !IsConnected() || uiGlobal.loadedLevel != level )
+				return false
+			ClientCommand( "PartyUp_Loadouts " + pack )
+			pack = ""
+			count = 0
+			int percent = keys.len() > 0 ? ( i * 100 ) / keys.len() : 100
+			if ( IsLobby() && keys.len() >= 30 && i < keys.len() && percent / 25 > shownPercent / 25 && percent < 100 )
+			{
+				shownPercent = ( percent / 25 ) * 25
+				PU_LoadoutNotice( "Loadouts: " + shownPercent + "% sent..." )
+			}
+			wait SEND_GAP
+		}
+		if ( entry != "" )
+		{
+			pack = pack == "" ? entry : pack + " | " + entry
+			count++
+		}
+	}
+	return true
+}
+
+// One value as one piece of a command: the game splits commands at spaces and at ( ) ' : { },
+// so those (and % and |) become %XX, which the host's PartyUp decodes.
+string function PartyUp_EscapeValue( string value )
+{
+	string out = ""
+	for ( int i = 0; i < value.len(); i++ )
+	{
+		string c = value.slice( i, i + 1 )
+		switch ( c )
+		{
+			case "%": out += "%25"; break
+			case " ": out += "%20"; break
+			case "(": out += "%28"; break
+			case ")": out += "%29"; break
+			case "'": out += "%27"; break
+			case ":": out += "%3A"; break
+			case "{": out += "%7B"; break
+			case "}": out += "%7D"; break
+			case "|": out += "%7C"; break
+			default: out += c
+		}
+	}
+	return out
+}
+
+void function PartyUp_RefreshLoadoutMenus()
+{
+	try
+	{
+		UpdateCachedLoadouts_Delayed()
+	}
+	catch ( err )
+	{
+		printt( "[PartyUp] Couldn't refresh the loadout menus: " + err )
+	}
 }
 
 // Loadouts are in for this map: remember what the host has, to spot in-match edits.
