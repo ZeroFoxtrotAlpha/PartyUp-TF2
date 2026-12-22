@@ -54,13 +54,14 @@ For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLo
 
 ## PartyUp Manager
 The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
-- [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule; **Launch Game** on Home *(manager 0.2.0, testing)*
-- [x] **Mod managers tab** *(manager 0.2.0, testing)*:
-  - **Thunderstore:** shows the newest approved PartyUp there and installs or updates from it, as well as from GitHub.
-  - **r2modman / Thunderstore Mod Manager:** lists your Northstar profiles, installs, updates and repairs PartyUp in a profile, and launches a profile.
-  - **FlightCore:** finds FlightCore and the game folder it uses, and opens it.
-- [x] **Northstar setup:** install and update Northstar itself from **Tools**, so FlightCore isn't needed *(manager 0.2.0, testing)*
-- [x] **Installed mods** on the Mod managers tab, for your game folder and each profile; **All versions** on Versions for going back to an older PartyUp *(manager 0.2.0, testing)*
+- [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule *(manager 0.2.0, testing)*
+- [x] **Checklist Home:** Steam, EA App, Titanfall 2, Northstar, PartyUp and the manager, each OK, Missing or Update; **Install Everything / Update Everything** in one click; **Play** starts Steam and the EA app, then the game. Steam and the EA app are started, never installed *(manager 0.2.0, testing)*
+- [x] **Northstar setup:** install and update Northstar itself, so FlightCore isn't needed *(manager 0.2.0, testing)*
+- [x] **Mods tab:** the installed mods in your game folder and in each r2modman or Thunderstore Mod Manager profile, with version and on/off; profiles can install PartyUp and launch. Replaces the Thunderstore and FlightCore sections *(manager 0.2.0, testing)*
+- [x] **All Versions** on Versions, to install any PartyUp release, older ones included; going back to the stable manager from testing *(manager 0.2.0, testing)*
+- [x] **Tools → Folders:** choose the Titanfall 2 folder, and point to `steam.exe` or `EADesktop.exe` if they aren't found *(manager 0.2.0, testing)*
+- [x] **Self-update cleanup:** removes older copies of the manager from its folder on every start *(manager 0.2.0, testing)*
+- [x] Title Case across the manager's menus *(manager 0.2.0, testing)*
 - [ ] **Player counts:** the current number of Northstar players online (and servers up) on Home, and how many of your Steam friends are playing.
 - [ ] **Servers tab:** a list of populated Northstar servers (players, map, mode, ping), with a way to start the game and join one. Each server shows the mods it needs, and once the Mods tab can install mods (from Thunderstore), joining installs or updates any you're missing first, so you're in sync with the server.
 - [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.
