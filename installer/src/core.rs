@@ -672,6 +672,42 @@ pub fn self_update(manager_url: &str, version: &str) -> Result<PathBuf, String> 
     Ok(exe)
 }
 
+/// Other PartyUp Manager exes next to this one: "PartyUp-Manager-<version>.exe" (also a browser's
+/// "PartyUp-Manager-<version> (1).exe"), and leftovers from an update ("<name>.old.exe",
+/// "PartyUp-Manager-<version>.download"), for this version or older. Newer copies and copies named
+/// for a channel ("...-labs.exe", which choose their channel by name) are kept, and so is anything
+/// that doesn't follow the naming.
+pub fn old_manager_copies(me: &Path) -> Vec<PathBuf> {
+    let Some(dir) = me.parent() else { return Vec::new() };
+    let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+    let mine = me.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .filter(|p| {
+            let name = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if name == mine || !name.starts_with("partyup-manager") {
+                return false;
+            }
+            if name.ends_with(".old.exe") || name.ends_with(".new.exe") || name.ends_with(".download") {
+                return true;
+            }
+            let Some(stem) = name.strip_suffix(".exe") else { return false };
+            // Drop a browser's " (1)" suffix.
+            let stem = match stem.rfind(" (") {
+                Some(i) if stem.ends_with(')') && stem[i + 2..stem.len() - 1].chars().all(|c| c.is_ascii_digit()) => &stem[..i],
+                _ => stem,
+            };
+            let Some(version) = stem.strip_prefix("partyup-manager-") else { return false };
+            let versioned = version.starts_with(|c: char| c.is_ascii_digit());
+            let channel_named = ["labs", "alpha", "beta"].iter().any(|c| version.ends_with(&format!("-{c}")));
+            // Only this version or older: never remove a newer manager someone kept on purpose.
+            versioned && !channel_named && !version_cmp(version, MANAGER_VERSION).is_gt()
+        })
+        .collect()
+}
+
 /// Run at startup: removes what a self-update left behind. `replaced` is the old manager exe
 /// (passed as `/replace <path>`); it may still be closing, so this keeps trying for a while in
 /// the background.
@@ -705,8 +741,17 @@ pub fn cleanup_self_update(replaced: Option<PathBuf>) {
             }
         }
     }
+    // Older copies of the manager in the same folder (from earlier updates or downloads) are
+    // never used again: remove them too, every start, so one that was still closing last time
+    // goes now.
+    if let Ok(exe) = std::env::current_exe() {
+        leftovers.extend(old_manager_copies(&exe));
+    }
+    leftovers.sort();
+    leftovers.dedup();
     std::thread::spawn(move || {
-        for _ in 0..40 {
+        // The old manager may take a while to close: keep trying for a minute.
+        for _ in 0..120 {
             leftovers.retain(|p| p.exists() && fs::remove_file(p).is_err());
             if leftovers.is_empty() {
                 return;
