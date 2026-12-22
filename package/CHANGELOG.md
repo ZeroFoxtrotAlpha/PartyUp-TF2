@@ -6,7 +6,7 @@
 
 ## 1.6.1
 
-A hotfix: everything from the first full playtest of 1.6.0, so this is what 1.6.0 should have been. From here on, changes go to beta first. Install it on every PC in the party.
+Fixes for following the leader, joining private matches and loadouts, plus Invite Recents and clearer ready status. Install it on every PC in the party.
 
 **Joining and following**
 - **Fixed: "Authentication Failed" when following the leader to a public server.** PartyUp started a new join during the loading screen, then another, and each new sign-in cancelled the one the game was using. It now waits until you're on the server, or the game shows an error.
