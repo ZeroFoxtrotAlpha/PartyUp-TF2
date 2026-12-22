@@ -39,10 +39,15 @@ pub struct Party {
     ready_known: bool,
     /// The leader's last shared server: when it changes to a server, everyone's ready resets.
     ready_server: String,
+    /// When the leader last took the party to a server (everyone's ready clears then, quietly).
+    ready_reset_at: Option<std::time::Instant>,
     version_warned: HashSet<u64>,
     rejoining: bool,
     last_failed_join: u64,
     recent: Vec<u64>,
+    /// Everyone (but you) who was in your last party with others, for Invite All Recent.
+    last_members: Vec<u64>,
+    last_members_lobby: u64,
     loaded: bool,
     /// Hosting a private match: "" off or "relay" (the Steam relay is the only way to host).
     host_mode: String,
@@ -247,6 +252,7 @@ pub fn load_saved(p: &mut Party) {
     }
     p.loaded = true;
     p.recent = read_file("recent.txt").lines().filter_map(|l| l.trim().parse().ok()).collect();
+    p.last_members = read_file("last_members.txt").lines().filter_map(|l| l.trim().parse().ok()).collect();
 }
 
 fn save_recent(p: &Party) {
@@ -271,6 +277,62 @@ fn note_recent(s: &Steam, p: &mut Party) {
     if changed {
         p.recent.truncate(RECENT_MAX);
         save_recent(p);
+    }
+
+    // Your last party: everyone who was in this one at some point. A new party starts a new
+    // list once someone else is in it.
+    let others: Vec<u64> = p.members.iter().copied().filter(|m| *m != me).collect();
+    if others.is_empty() {
+        return;
+    }
+    let before = p.last_members.clone();
+    if p.lobby != p.last_members_lobby {
+        p.last_members_lobby = p.lobby;
+        p.last_members = others;
+    } else {
+        for m in others {
+            if !p.last_members.contains(&m) {
+                p.last_members.push(m);
+            }
+        }
+    }
+    if p.last_members != before {
+        write_file("last_members.txt", &p.last_members.iter().map(|id| id.to_string()).collect::<Vec<_>>().join("\n"));
+    }
+}
+
+/// Invite All Recent: invites everyone from your last party who isn't in this one. With no
+/// last party, the people you've partied with most recently who are online.
+pub fn invite_recent(s: &Steam, p: &mut Party) {
+    load_saved(p);
+    let me = s.me();
+    let current: Vec<u64> = if p.lobby != 0 { s.members(p.lobby) } else { vec![me] };
+    let room = 8usize.saturating_sub(current.len().max(1));
+    let usable = |id: &u64, p: &Party| *id != me && !current.contains(id) && !p.blocked.contains(id);
+    let mut targets: Vec<u64> = p.last_members.iter().copied().filter(|id| usable(id, p)).collect();
+    let from_last = !targets.is_empty();
+    if !from_last {
+        targets = p.recent.iter().copied().filter(|id| usable(id, p) && s.state_of(*id) != 0).collect();
+    }
+    targets.truncate(room);
+    if targets.is_empty() {
+        return p.notice(if room == 0 {
+            "Your party is full."
+        } else if p.last_members.is_empty() && p.recent.is_empty() {
+            "No recent players yet. Party up with someone first."
+        } else {
+            "Everyone from your last party is already here, and no other recent players are online."
+        });
+    }
+    let names: Vec<String> = targets.iter().map(|id| who(s, p, *id, false)).collect();
+    p.notice(&format!(
+        "Inviting {} from your {}: {}.",
+        if targets.len() == 1 { "1 person".to_string() } else { format!("{} people", targets.len()) },
+        if from_last { "last party" } else { "recent players" },
+        names.join(", ")
+    ));
+    for id in targets {
+        invite_user(s, p, id);
     }
 }
 
@@ -319,6 +381,13 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 } else {
                     p.notice("Couldn't join that party. It may be full or closed.");
                 }
+                return;
+            }
+            // Joined the party we're already in again (an invite accepted twice, say): nothing
+            // changes, so don't reset our ready or announce it.
+            if p.lobby == e.lobby && p.lobby != 0 {
+                p.rejoining = false;
+                refresh_members(s, p);
                 return;
             }
             p.rejoining = false;
@@ -527,22 +596,43 @@ pub fn friends_json(s: &Steam, p: &mut Party) -> String {
     load_saved(p);
     let members = if p.lobby != 0 { s.members(p.lobby) } else { Vec::new() };
     let recent = p.recent.clone();
-    let list: Vec<String> = s
-        .friends()
-        .into_iter()
+    let rank = |id: u64| recent.iter().position(|r| *r == id).map(|i| i as i64).unwrap_or(-1);
+    let friends = s.friends();
+    let mut list: Vec<String> = friends
+        .iter()
         .map(|f| {
             format!(
-                "{{\"id\":\"{}\",\"name\":{},\"state\":{},\"tf2\":{},\"game\":{},\"inParty\":{},\"recent\":{}}}",
+                "{{\"id\":\"{}\",\"name\":{},\"state\":{},\"tf2\":{},\"game\":{},\"inParty\":{},\"recent\":{},\"recentRank\":{},\"friend\":true}}",
                 f.id,
                 json_str(&f.name),
                 f.state,
                 f.game == 1237970,
                 f.game != 0,
                 members.contains(&f.id),
-                recent.contains(&f.id)
+                recent.contains(&f.id),
+                rank(f.id)
             )
         })
         .collect();
+    // Recent players who aren't on your friends list (shown under Recent only).
+    let me = s.me();
+    for id in &recent {
+        if *id == me || friends.iter().any(|f| f.id == *id) || p.blocked.contains(id) {
+            continue;
+        }
+        let name = s.name_of(*id);
+        if name.is_empty() || name == "[unknown]" {
+            continue;
+        }
+        list.push(format!(
+            "{{\"id\":\"{}\",\"name\":{},\"state\":{},\"tf2\":false,\"game\":false,\"inParty\":{},\"recent\":true,\"recentRank\":{},\"friend\":false}}",
+            id,
+            json_str(&name),
+            s.state_of(*id),
+            members.contains(id),
+            rank(*id)
+        ));
+    }
     format!("{{\"friends\":[{}]}}", list.join(","))
 }
 
@@ -556,6 +646,9 @@ pub fn leave_cmd(s: &Steam, p: &mut Party) {
 
 pub fn accept(s: &Steam, p: &mut Party) {
     if let Some((lobby, _)) = p.invite.take() {
+        if lobby == p.lobby {
+            return p.notice("You're already in that party.");
+        }
         s.join_lobby(lobby);
     }
 }
@@ -586,6 +679,15 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             }
             start_relay(s, p);
         }
+        "RELAYRESET" => {
+            // Member, before (re)joining the leader's relay match: a fresh local port, so the
+            // game doesn't reuse a connection the host's server dropped (a kick, say).
+            // tick() opens the new tunnel on its next pass.
+            if p.tunnel.as_ref().map(|t| t.peer != 0).unwrap_or(false) {
+                p.tunnel = None;
+            }
+        }
+        "INVITERECENT" => invite_recent(s, p),
         "NETCHECK" => {
             if p.net_wait.is_some() {
                 return p.notice("The network check is already running.");
@@ -595,7 +697,15 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         }
         "HOSTSTOP" => {
             if p.host_mode.is_empty() {
-                return p.notice("You're not hosting a private match.");
+                if arg != "auto" {
+                    p.notice("You're not hosting a private match.");
+                }
+                return;
+            }
+            if arg == "auto" {
+                // The game saw our private match close (we left it, or went elsewhere).
+                stop_hosting(s, p, false);
+                return p.notice("Your private match closed, so hosting is off. The party follows you to your next server as usual.");
             }
             stop_hosting(s, p, true);
         }
@@ -624,7 +734,7 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             }
             let on = name == "READY";
             if on == p.ready.contains(&s.me()) {
-                return p.notice(if on { "You're already ready." } else { "You're already not ready." });
+                return p.notice(if on { "You're already Ready." } else { "You're already Not Ready." });
             }
             s.set_member_data(p.lobby, "ready", if on { "1" } else { "" });
         }
@@ -755,11 +865,16 @@ fn update_ready(s: &Steam, p: &mut Party) {
     let me = s.me();
     let server = s.data(p.lobby, "server");
     if server != p.ready_server {
-        if !server.is_empty() && !s.member_data(p.lobby, me, "ready").is_empty() {
-            s.set_member_data(p.lobby, "ready", "");
+        if !server.is_empty() {
+            if !s.member_data(p.lobby, me, "ready").is_empty() {
+                s.set_member_data(p.lobby, "ready", "");
+            }
+            // Everyone's ready clears now: that's expected, so don't announce it.
+            p.ready_reset_at = Some(std::time::Instant::now());
         }
         p.ready_server = server;
     }
+    let quiet = p.ready_reset_at.map(|t| t.elapsed() < std::time::Duration::from_secs(15)).unwrap_or(false);
 
     let others: Vec<u64> = p.members.iter().copied().filter(|m| *m != p.owner).collect();
     let now: HashSet<u64> = others.iter().copied().filter(|m| s.member_data(p.lobby, *m, "ready") == "1").collect();
@@ -774,21 +889,24 @@ fn update_ready(s: &Steam, p: &mut Party) {
     let need = others.len();
     let have = now.len();
     if need > 0 && have == need {
-        p.notice(&format!("Everyone is ready ({have}/{need}). The leader can start."));
+        p.notice(&format!("Everyone is Ready ({have}/{need}). The leader can start."));
     } else {
         let became: Vec<u64> = now.difference(&p.ready).copied().filter(|id| *id != me).collect();
         let stopped: Vec<u64> = p.ready.difference(&now).copied().filter(|id| *id != me && p.members.contains(id)).collect();
         for id in became {
             let n = who(s, p, id, true);
-            p.notice(&format!("{n} is ready ({have}/{need})."));
+            p.notice(&format!("{n} is Ready ({have}/{need})."));
         }
         for id in stopped {
+            if quiet {
+                continue;
+            }
             let n = who(s, p, id, true);
-            p.notice(&format!("{n} is no longer ready ({have}/{need})."));
+            p.notice(&format!("{n} is No Longer Ready ({have}/{need})."));
         }
     }
-    if now.contains(&me) != p.ready.contains(&me) {
-        p.notice(if now.contains(&me) { "You're ready." } else { "You're not ready." });
+    if now.contains(&me) != p.ready.contains(&me) && !( quiet && !now.contains(&me) ) {
+        p.notice(if now.contains(&me) { "You're Ready." } else { "You're Not Ready." });
     }
     p.ready = now;
 }
@@ -908,8 +1026,24 @@ fn people_json(s: &Steam, p: &Party) -> String {
 }
 
 /// JSON snapshot for Squirrel's DecodeJSON.
+/// A Steam name as the game's menu font can draw it: symbol and emoji characters (✪, ★, 🎮...)
+/// show as empty boxes, so they're dropped. For display only; commands still use the real name.
+pub fn shown_name(name: &str) -> String {
+    let kept: String = name
+        .chars()
+        .filter(|c| {
+            let u = *c as u32;
+            !((0x2000..=0x2BFF).contains(&u) || (0xE000..=0xF8FF).contains(&u) || (0xFE00..=0xFE0F).contains(&u) || u >= 0x1F000)
+        })
+        .collect();
+    let kept = kept.trim().to_string();
+    if kept.is_empty() { name.to_string() } else { kept }
+}
+
 pub fn status_json(s: &Steam, p: &Party) -> String {
     let members = p.members.iter().map(|m| json_str(&s.name_of(*m))).collect::<Vec<_>>().join(",");
+    // The same names as the menus can draw them, in the same order as "members".
+    let shown = p.members.iter().map(|m| json_str(&shown_name(&s.name_of(*m)))).collect::<Vec<_>>().join(",");
     let (server, pass, leader_name) = if p.lobby != 0 {
         (s.data(p.lobby, "server"), s.data(p.lobby, "pass"), s.name_of(p.owner))
     } else {
@@ -931,7 +1065,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}],\"shown\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -965,6 +1099,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&p.tunnel.as_ref().map(|t| t.stats.summary()).unwrap_or_default()),
         p.net_wait.is_some(),
         p.net_runs,
-        p.net_lines.iter().map(|l| json_str(l)).collect::<Vec<_>>().join(",")
+        p.net_lines.iter().map(|l| json_str(l)).collect::<Vec<_>>().join(","),
+        shown
     )
 }

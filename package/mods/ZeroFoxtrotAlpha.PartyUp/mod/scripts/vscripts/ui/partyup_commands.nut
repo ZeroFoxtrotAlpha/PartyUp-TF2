@@ -16,7 +16,7 @@ global function PartyUp_LeadsPartyNotHosting
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
-const string PARTYUP_VERSION = "1.6.0"
+const string PARTYUP_VERSION = "1.6.1"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 
@@ -31,6 +31,10 @@ struct
 	bool hostPending = false
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
+	// Hosting, and we've been in our own private match since it started.
+	bool hostedSeen = false
+	// When we first looked like we'd left our private match (0: we haven't).
+	float hostLeftSince = 0.0
 	string savedServerPassword = ""
 	bool hostChecked = false
 } file
@@ -43,7 +47,7 @@ array<string> function PartyUp_QuickChat()
 array<string> function PartyUp_HelpLines()
 {
 	return [
-		"/p <message> chat | /p invite | /p accept | /p leave | /p stay | /p follow",
+		"/p <message> chat | /p invite | /p inviterecent (your last party) | /p accept | /p leave | /p stay | /p follow",
 		"/p ready | /p unready (the leader can only start once everyone is ready) | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
 		"/p rejoin (last party) | /p back (rejoin the match) | /p keys (key binding tips)",
@@ -221,14 +225,33 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Send( "HOSTSTOP", "" )
 				return true
 			}
-			if ( PartyUp_WaitingForReady() )
+			// "host rejoin" (Rejoin Last Match): who was in that match needn't ready up again.
+			if ( onOff == "rejoin" )
 			{
-				PartyUp_ShowNotReady()
-				return true
+				array<string> waiting = PartyUp_RejoinNotReady()
+				if ( waiting.len() > 0 )
+				{
+					PartyUp_ShowNotReadyList( waiting, true )
+					return true
+				}
+			}
+			else
+			{
+				if ( PartyUp_WaitingForReady() )
+				{
+					PartyUp_ShowNotReady()
+					return true
+				}
+				PartyUp_ClearMatchMembers()
 			}
 			file.hostPending = true
 			file.hostPendingSince = Time()
 			PartyUp_Send( "HOST", "" )
+			return true
+
+		case "inviterecent":
+		case "invitelast":
+			PartyUp_Send( "INVITERECENT", "" )
 			return true
 
 		case "netcheck":
@@ -433,6 +456,45 @@ void function PartyUp_HostThink( table st )
 		file.lastHostMode = mode
 	}
 
+	// Hosting ends with our private match. Left it for the main lobby (the match closed), or
+	// went to someone else's game without ever starting it: stop, or members would keep being
+	// sent through the relay to a match that isn't there.
+	// Only once that's held steady for a few seconds, fully loaded in: during a map change
+	// (private lobby to match) the game briefly looks like the main lobby.
+	if ( mode == "" )
+	{
+		file.hostedSeen = false
+		file.hostLeftSince = 0.0
+	}
+	else if ( IsConnected() )
+	{
+		bool privateLobby = IsLobby() && GetMenuVarBool( "isPrivateMatch" )
+		bool mainLobby = IsLobby() && !GetMenuVarBool( "isPrivateMatch" )
+		if ( privateLobby )
+			file.hostedSeen = true
+		bool leftNow = IsFullyConnected() && !privateLobby && ( ( mainLobby && file.hostedSeen ) || ( !IsLobby() && !file.hostedSeen ) )
+		if ( !leftNow )
+		{
+			file.hostLeftSince = 0.0
+		}
+		else if ( file.hostLeftSince == 0.0 )
+		{
+			file.hostLeftSince = Time()
+		}
+		else if ( Time() - file.hostLeftSince > 5.0 )
+		{
+			file.hostedSeen = false
+			file.hostLeftSince = 0.0
+			file.hostPending = false
+			PUC_Command( "HOSTSTOP", "auto" )
+			return
+		}
+	}
+	else
+	{
+		file.hostLeftSince = 0.0
+	}
+
 	// Starting a private match re-runs autoexec_ns_server.cfg, which can overwrite these, so keep
 	// them in place for as long as we host.
 	if ( mode == "relay" )
@@ -490,8 +552,7 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 		PUC_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
 		PUC_Command( "MUTELIST", GetConVarString( "party_muted" ) )
 		PUC_Command( "FAVLIST", GetConVarString( "party_favorites" ) )
-		if ( GetConVarBool( "party_autorejoin" ) && !st.inParty )
-			PUC_Command( "REJOIN", "" )
+		// No automatic rejoin after a restart or crash: Rejoin Last Party does it when asked.
 		file.blockSyncAt = Time()
 	}
 	else if ( Time() - file.blockSyncAt > 3.0 )

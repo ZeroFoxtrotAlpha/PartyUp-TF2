@@ -94,7 +94,7 @@ resource/ui/menus/partyup_invite.menu
 			zpos 100
 			xpos 10
 			ypos -5
-			wide 820
+			wide 430
 			tall 30
 			textHidden 0
 			editable 1
@@ -107,6 +107,40 @@ resource/ui/menus/partyup_invite.menu
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner TOP_RIGHT
 			navDown BtnFriend0
+		}
+
+		// Invite recents: show only people you've partied with lately, and invite your last party.
+		BtnRecent
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText "Recent: Off"
+			wide 190
+			xpos 10
+			ypos 5
+			zpos 0
+
+			pin_to_sibling SearchBox
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+			navDown BtnFriend0
+			navRight BtnInviteRecent
+		}
+
+		BtnInviteRecent
+		{
+			ControlName RuiButton
+			InheritProperties RuiSmallButton
+			labelText "Invite All Recent"
+			wide 210
+			xpos 10
+			zpos 0
+
+			pin_to_sibling BtnRecent
+			pin_corner_to_sibling TOP_LEFT
+			pin_to_sibling_corner TOP_RIGHT
+			navDown BtnFriend0
+			navLeft BtnRecent
 		}
 
 		BtnFriend0
