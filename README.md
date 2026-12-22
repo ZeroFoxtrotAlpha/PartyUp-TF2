@@ -214,7 +214,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 
 Coming next (each is its own release):
 - **1.7: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
-- **1.8: Steam and Discord:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, and Discord presence and invites.
+- **1.8: Steam, Discord and Spotify:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, Discord presence and invites, and Spotify integration.
 - **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
 - **2.0: Party voice chat** through Steam, across servers.
 - **Planned, not scheduled: VR support** for when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.

@@ -15,12 +15,13 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [ ] **Party page polish:** drop the "(Steam relay)" annotation from **Host Private Match (Steam relay)**, or normalize the capitalization of menu labels; narrow the Members column so it doesn't run behind the pilot on narrower windows.
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
 
-## 1.8: Steam and Discord
+## 1.8: Steam, Discord and Spotify
 Mostly helper work with Steam's own APIs. The overlay comes first, since Steam's invite window needs it.
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
 - [ ] **Steam's own invite window:** Steam's *"Choose Friend to Invite"* window as well as PartyUp's in-game list.
 - [ ] **Steam rich presence:** friends see "In a PartyUp party (3/8) on <server>" in Steam, with a join button.
 - [ ] **Discord Rich Presence and invites:** shows party size and server in Discord, with "Ask to join", and invite friends to the party from Discord.
+- [ ] **Spotify integration:** show what party members are listening to on the Party page, and share a Spotify Jam link with the party. *(Scope to be decided.)*
 
 ## 1.9: In-game
 Everything that happens inside a match, shipped together.
