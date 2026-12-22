@@ -34,8 +34,8 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 ## Requirements
 
-- Titanfall 2 **owned on Steam**, with Steam running. Launching from FlightCore is fine.
-- Northstar installed.
+- Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in.
+- Northstar installed (the PartyUp Manager can install it). Start the game with the manager's **Play**, FlightCore, or a mod manager.
 - Everyone in the party has PartyUp installed.
 
 ## Release channels
@@ -45,36 +45,40 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | Branch | What it is | Current release |
 |---|---|---|
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.1) |
-| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | Same as stable (1.6.1) until the next beta |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.6.1) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.1) until the next playtest (1.7) |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.3) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 6](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.6) |
 
-Pick your mod channel in the PartyUp Manager (Home → Channel). The manager updates itself from manager releases only; **Tools → Manager updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
+Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager (**Versions → PartyUp Channel** in Manager 0.2.0, **Home → Channel** in 0.1.0). The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
-> **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways, then keep launching from FlightCore as usual.
+> **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways. You can keep launching from FlightCore if you like.
 
 ### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-<version>.exe` from the [newest manager release](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0).
-2. Double-click it. If PartyUp isn't installed, it installs the newest build on your channel right away (Stable unless you change it, offering to close Titanfall 2 first).
-3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) branch.
+1. Download `PartyUp-Manager-<version>.exe`: the stable [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0), or the testing [Manager 0.2.0 Testing 6](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.6) described here.
+2. Run it. On first run it installs what's missing: Northstar and PartyUp (the newest build on your channel, Stable unless you change it). It offers to close Titanfall 2 first if it's open.
+3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) and [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing/installer) branches.
 
-The manager is one window with tabs, and it isn't tied to a PartyUp version:
-- **Home**: your Titanfall 2 folder, the installed version, your **channel** (Stable, Beta, Alpha, Labs), **Install / Update / Repair**, **Launch Northstar**
-- **Versions**: the newest build on every channel, with what's new and one click to install any of them
+Manager 0.2.0 (testing) is one window with tabs:
+- **Home**: a checklist of what PartyUp needs (**Steam**, **EA App**, **Titanfall 2**, **Northstar**, **PartyUp**, **PartyUp Manager**), each OK, Missing or Update.
+  - **Install Everything / Update Everything** installs or updates Northstar and PartyUp in one click, and updates the manager last.
+  - **Play** starts Steam and the EA app if they're closed, then the game with Northstar.
+  - It doesn't install Steam, the EA app or the game; **Install in Steam** opens Titanfall 2's Steam page.
+- **Versions**: your **PartyUp Channel** (Stable, Beta, Alpha, Labs), the newest build on each, and **All Versions** to install any release, older ones included
+- **Mods**: the mods in your Titanfall 2 folder and in each r2modman or Thunderstore Mod Manager profile, with version and on/off
 - **Network**: **Check My Network**: can this PC host and join private matches
-- **Tools**: PartyUp and log folders, install from a zip file, restore the previous version, change the folder, manager update track, uninstall
-- **Labs & bug reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
+- **Tools**: **Folders** (Titanfall 2, and `steam.exe` / `EADesktop.exe` if the manager can't find them), Northstar on its own, PartyUp and log folders, **Install from a Zip File**, restore the previous version, **Manager Updates** (Stable or Testing), uninstall
+- **Labs & Bug Reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-Installs keep a backup of the version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and keeps itself up to date. Closing the window closes the manager.
+Manager 0.1.0 (stable) has the older Home (folder, version, channel, **Install / Update / Repair**, **Launch Northstar**) and doesn't install Northstar. Either way, installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
-Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins.
+Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins. Thunderstore only has stable releases, and each update waits for a moderator's approval.
 
 ### Option 3: By hand
 
@@ -100,8 +104,8 @@ Open it from any of these:
 - `party menu` in the console
 
 It has everything you'd otherwise type in chat:
-- **Party:** create, invite, ready up (I'm Ready / Not Ready, a green Ready or red Not Ready tag next to each member; the leader can only start once everyone is ready), host a private match, rejoin, leave. Quick chat shows on the in-match Party menu
-- **People...:** a clickable list of your favorites, muted and blocked players and recent players; click someone to favorite, mute or block them (or undo it)
+- **Party:** create, invite (including **Invite All Recent** for your last party), ready up (I'm Ready / Not Ready, a green Ready or red Not Ready tag next to each member; the leader can only start once everyone is ready), host a private match, rejoin, leave. Quick chat shows on the in-match Party menu
+- **People and Recent...:** a clickable list of your favorites, muted and blocked players and recent players; click someone to favorite, mute or block them (or undo it)
 - **More...:** diagnostics, check for updates, key bind tips and every chat command
 - **Settings:** follow leader, follow warning, Do Not Disturb, private party, sounds, compact chat, streamer mode, colorblind colors
 - **Members:** click someone to make them leader, remove them, mute, favorite or block
@@ -117,9 +121,13 @@ The party leader types a name in the box at the top and clicks **Set Party Name*
 
 Your friend accepts from the Steam notification, from your name in their Steam friends list, or with `/p accept` in game.
 
+**Recent: On** shows only people you've partied with recently, including recent players who aren't Steam friends, and **Invite All Recent** (or `/p inviterecent`) invites your whole last party.
+
 ### Following the leader
 
 The party leader is whoever created the party. Whenever the leader joins a server, members join it too. Members in the middle of a match get an 8-second warning first. Type `/p stay` to stop following and `/p follow` to start again.
+
+If you drop (connection lost, a crash to the menu), PartyUp puts you back on the leader's server. If you're kicked, banned, the server is full, or you left on purpose, it doesn't: press **Rejoin** when you're ready. When a match closes, you follow the leader to their next server. After a restart, PartyUp never joins a party or server on its own.
 
 ### Party chat
 
@@ -150,6 +158,7 @@ The party leader is whoever created the party. Whenever the leader joins a serve
 | `/p streamer on/off` | Hide friends' names on screen, including in party notices |
 | `/p colorblind on/off` | Colorblind-friendly party chat colors |
 | `/p rejoin` | Rejoin your last party (PartyUp never rejoins by itself) |
+| `/p inviterecent` | Invite everyone from your last party (also `/p invitelast`) |
 | `/p back` | Rejoin the match: members go to the leader's server; the leader goes back to the last match (within 15 minutes) and the party follows |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
@@ -178,9 +187,9 @@ The party leader presses **Private Match** in the lobby, or **Host Private Match
 
 - **Party members only.** Only people in your Steam party get through the relay, so there's no password, and the match isn't listed in the server browser.
 - **Your loadouts come with you.** PartyUp remembers your loadouts from your own lobby and sends them to the host's server when you join (and after every map change). Open your own lobby once before joining so it has seen them.
-- **Everyone readies up first.** Members press **I'm Ready** on the Party page (or `/p ready`). Until everyone has, the leader's **Server Browser** and **Private Match** are greyed out, and clicking them says who isn't ready.
+- **Everyone readies up first.** Members press **I'm Ready** on the Party page (or `/p ready`). Until everyone has, the leader's **Server Browser** and **Private Match** are greyed out, and clicking them says who isn't ready. Only the leader can start.
 - **Left the match?** Members get **>> Rejoin <leader>'s Match <<** on the Party page. The leader gets **>> Rejoin <server> <<** for 15 minutes after leaving a match, and the party follows; if it was the leader's own private match, it hosts a new one. `/p back` does the same.
-- **Stop Hosting** (or `/p host stop`) turns the relay off and puts your server settings back.
+- **Stop Hosting** (or `/p host stop`) turns the relay off and puts your server settings back. Hosting also turns off when your private match closes or you go to a public server.
 - In the private match lobby the chat box is the match's chat; party chat is `/p <message>`.
 
 Check that the relay works for you with **PartyUp → Party → More → Check My Network** (`/p netcheck`). If a join times out, **Party → More → Diagnostics** shows the relay packet counts: send them with your bug report.
@@ -196,8 +205,10 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 
 | Problem | Fix |
 |---|---|
-| FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the installer, r2modman, or install by hand (see [Install](#install)). |
-| Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2. You must own Titanfall 2 on Steam. |
+| FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager, r2modman, or install by hand (see [Install](#install)). |
+| Following the leader to a public server fails with *"the Steam relay didn't open"* | The leader's hosting was still on. Fixed in [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1); on 1.6.1 the leader types `/p host stop`, then members press **Rejoin**. |
+| Opening the Scoreboard tab after a match drops you to the main menu | A Northstar scoreboard bug after free-for-all modes (Gun Game, Sticks and Stones) in a private match; as host it ends the match for everyone. Skip that tab after those modes. |
+| Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
 | Members don't follow the leader | If PartyUp says you're missing mods, install them (or join the server once from the browser), then type `/p follow`. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The leader's server must not need mods the member lacks, and its name must be unique. |
 | Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
@@ -217,6 +228,7 @@ Coming next (each is its own release):
 - **1.8: Steam, Discord and Spotify:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, Discord presence and invites, and Spotify integration.
 - **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
 - **2.0: Party voice chat** through Steam, across servers.
+- **PartyUp Manager:** live Northstar player counts, and a mod manager for Thunderstore mods.
 - **Planned, not scheduled: VR support** for when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
