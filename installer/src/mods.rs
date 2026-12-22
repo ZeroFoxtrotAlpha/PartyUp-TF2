@@ -84,6 +84,10 @@ pub fn find_profiles() -> Vec<ModProfile> {
 
 /// Starts Northstar from the game folder with a mod manager's profile, the way r2modman does
 /// (`-profile=<the profile's R2Northstar>`).
+pub fn launch_profile_steam(game: &Path, profile: &ModProfile) -> Result<(), String> {
+    launch_with_steam(game, &[format!("-profile={}", profile.northstar.display())])
+}
+
 pub fn launch_profile(game: &Path, profile: &ModProfile) -> Result<(), String> {
     let exe = game.join("NorthstarLauncher.exe");
     std::process::Command::new(&exe)

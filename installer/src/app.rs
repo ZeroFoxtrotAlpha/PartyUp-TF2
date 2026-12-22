@@ -643,7 +643,27 @@ impl App {
                 }
             }
             let can_launch = self.installed.is_some() && self.game.as_ref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false);
-            if ui.add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new("Launch Game").size(16.0))).clicked() {
+            let steam_copy = self.game.as_ref().and_then(|g| steam_launcher(g)).is_some();
+            if steam_copy {
+                if ui
+                    .add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new("Launch with Steam").size(16.0)))
+                    .on_hover_text("Steam starts Titanfall 2 with -northstar. The Steam overlay (Shift+Tab) works this way. Steam may ask once to allow the launch option.")
+                    .clicked()
+                {
+                    if let Some(g) = &self.game {
+                        match launch_with_steam(g, &[]) {
+                            Ok(()) => self.log("Asked Steam to start Titanfall 2 with Northstar. In the lobby, open PartyUp > Party."),
+                            Err(e) => self.log(e),
+                        }
+                    }
+                }
+            }
+            let ea_label = if steam_copy { "Launch with EA app" } else { "Launch Game" };
+            if ui
+                .add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new(ea_label).size(16.0)))
+                .on_hover_text("Starts NorthstarLauncher.exe directly, which goes through the EA app, like FlightCore does.")
+                .clicked()
+            {
                 if let Some(g) = &self.game {
                     match launch_northstar(g) {
                         Ok(()) => self.log("Starting Titanfall 2 with Northstar. In the lobby, open PartyUp > Party."),
@@ -790,8 +810,10 @@ impl App {
                     None => "Install needs a build from GitHub: check Home or Versions.".to_string(),
                 });
                 let can_launch = self.game.as_ref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false);
+                let steam_copy = self.game.as_ref().and_then(|g| steam_launcher(g)).is_some();
                 let mut action = None;
                 let mut launch = None;
+                let mut launch_steam = None;
                 egui::Grid::new("profiles").num_columns(4).spacing([16.0, 6.0]).show(ui, |ui| {
                     for (p, v) in &self.profiles {
                         ui.label(&p.manager);
@@ -811,7 +833,10 @@ impl App {
                                     action = Some(Action::InstallToProfile(p.clone(), r.clone()));
                                 }
                             }
-                            if ui.add_enabled(!busy && can_launch, egui::Button::new("Launch")).clicked() {
+                            if steam_copy && ui.add_enabled(!busy && can_launch, egui::Button::new("Launch (Steam)")).clicked() {
+                                launch_steam = Some(p.clone());
+                            }
+                            if ui.add_enabled(!busy && can_launch, egui::Button::new(if steam_copy { "Launch (EA)" } else { "Launch" })).clicked() {
                                 launch = Some(p.clone());
                             }
                             if ui.button("Folder").clicked() {
@@ -823,6 +848,12 @@ impl App {
                 });
                 if let Some(a) = action {
                     self.start(a);
+                }
+                if let (Some(p), Some(g)) = (launch_steam, self.game.clone()) {
+                    match launch_profile_steam(&g, &p) {
+                        Ok(()) => self.log(format!("Asked Steam to start Northstar with the {} profile \"{}\".", p.manager, p.name)),
+                        Err(e) => self.log(e),
+                    }
                 }
                 if let (Some(p), Some(g)) = (launch, self.game.clone()) {
                     match launch_profile(&g, &p) {

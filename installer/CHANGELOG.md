@@ -2,6 +2,11 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0-testing.3
+
+- **Launch with Steam** next to **Launch with EA app** on Home, for Steam copies of Titanfall 2. Steam starts the game with `-northstar` itself, so the Steam overlay (Shift+Tab) works and the EA app isn't what starts it. Steam may ask once to allow the launch option. Non-Steam copies keep a single **Launch Game** button.
+- The Mod managers tab's profiles get **Launch (Steam)** and **Launch (EA)** the same way.
+
 ## 0.2.0-testing.2
 
 - **Updating the manager leaves one copy.** The new version is saved as `PartyUp-Manager-<version>.exe` next to the old one, started, and it deletes the old exe once that has closed (it keeps trying for 20 seconds). A manager that an older version updated in place renames itself to match its version.

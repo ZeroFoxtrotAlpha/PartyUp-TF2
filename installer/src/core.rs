@@ -97,7 +97,7 @@ pub fn local_ipv4() -> Option<std::net::Ipv4Addr> {
 }
 
 /// Titanfall 2's Steam app id (the Steam relay config is per game).
-const TF2_APPID: u32 = 1237970;
+pub const TF2_APPID: u32 = 1237970;
 
 /// Can this PC host (and join) PartyUp private matches? Since PartyUp 1.6 they run through the
 /// Steam relay: no ports, UPnP or firewall rules, only Steam online and the relay network reachable.
@@ -922,6 +922,31 @@ pub fn running_game_processes() -> Vec<String> {
 pub fn launch_northstar(game: &Path) -> Result<(), String> {
     let exe = game.join("NorthstarLauncher.exe");
     std::process::Command::new(&exe).current_dir(game).spawn().map(|_| ()).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
+}
+
+/// Steam's exe, when this game folder is a Steam copy (it sits in a Steam library's steamapps).
+pub fn steam_launcher(game: &Path) -> Option<PathBuf> {
+    let in_steam_library = game.components().any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("steamapps"));
+    if !in_steam_library {
+        return None;
+    }
+    let exe = steam_dir()?.join("steam.exe");
+    exe.is_file().then_some(exe)
+}
+
+/// Starts Titanfall 2 through Steam with Northstar's launch option (`steam -applaunch 1237970
+/// -northstar`), so Steam starts the game itself: the Steam overlay works, and the EA app isn't
+/// what starts it. `extra` adds launch options, such as a mod manager's -profile.
+pub fn launch_with_steam(game: &Path, extra: &[String]) -> Result<(), String> {
+    let steam = steam_launcher(game).ok_or("This Titanfall 2 isn't a Steam copy (or Steam isn't installed).")?;
+    std::process::Command::new(&steam)
+        .arg("-applaunch")
+        .arg(TF2_APPID.to_string())
+        .arg("-northstar")
+        .args(extra)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Couldn't start Steam: {e}"))
 }
 
 pub fn open_folder(dir: &Path) {
