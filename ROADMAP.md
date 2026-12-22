@@ -4,6 +4,13 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Each numbered section is its own release. Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
 
+## Next update (1.6.2): private match fixes
+On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1) and later betas, then stable.
+- [x] **Following the leader to a public server** when their private match hosting was left on ("the Steam relay didn't open") *(1.6.2-beta.1)*
+- [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
+- [ ] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options.
+- [ ] **Team selection in the private match lobby:** picking a team doesn't work.
+
 ## 1.7: Servers and comfort
 Menus only (no helper or server changes), reusing the follow and server-list code.
 - [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
@@ -15,8 +22,10 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [x] **Invite recents:** Invite to Party and **Invite All Recent** from People and Recent on the Party page, and a Recent toggle in Invite Friends that includes recent players who aren't Steam friends *(1.6.1)*
 - [x] **Party page polish, part 1:** "(Steam relay)" dropped from **Host Private Match**; green Ready / red Not Ready tags on members *(1.6.1)*
 - [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
-- [ ] **Party page polish, part 2:** normalize the capitalization of menu labels.
+- [x] **Party page polish, part 2:** Title Case for menu labels and ready notices *(1.6.1)*
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
+- [ ] **Scoreboard crash after free-for-all modes:** opening the Scoreboard tab on the post-game screen after Gun Game or Sticks and Stones in a private match crashes the menus back to the main menu. It's a bug in Northstar's scoreboard, which expects two teams; PartyUp will ship a safer copy of that screen. *(Known issue; until then, skip the Scoreboard tab after those modes.)*
+- [ ] **Capture the Flag in private matches:** reported broken, possibly from custom modes or map mods. Needs a log from a CTF match. *(Known issue.)*
 
 ## 1.8: Steam, Discord and Spotify
 Mostly helper work with Steam's own APIs. The overlay comes first, since Steam's invite window needs it.
@@ -50,7 +59,10 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
   - **Thunderstore:** shows the newest approved PartyUp there and installs or updates from it, as well as from GitHub.
   - **r2modman / Thunderstore Mod Manager:** lists your Northstar profiles, installs, updates and repairs PartyUp in a profile, and launches a profile.
   - **FlightCore:** finds FlightCore and the game folder it uses, and opens it.
-- [ ] **Northstar setup:** install and update Northstar itself from the manager, so FlightCore isn't needed at all. PartyUp users would get Northstar and PartyUp from one app.
+- [x] **Northstar setup:** install and update Northstar itself from **Tools**, so FlightCore isn't needed *(manager 0.2.0, testing)*
+- [x] **Installed mods** on the Mod managers tab, for your game folder and each profile; **All versions** on Versions for going back to an older PartyUp *(manager 0.2.0, testing)*
+- [ ] **Player counts:** live Northstar numbers on Home (players online and servers up), and how many of your Steam friends are playing.
+- [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
@@ -61,7 +73,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **1.6.0** *(Dec 21, 2026, from the 1.5 Labs builds)*: private matches over native Steam P2P (the Steam relay: no port forwarding, IPs hidden, party members only, no passwords), loadouts that come with you, Rejoin Match for members and the leader, ready up before the leader starts, relay diagnostics, and an easier Party page and Invite Friends.
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
 - [x] **Better server identification:** follow the leader to the exact server they're on, not by server name, so servers with the same name can't send the party to the wrong place. *(1.3.0 beta; falls back to the name when it can't tell servers apart)*
-- [x] **Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart. *(1.3.0 beta; within 15 minutes)*
+- [x] ~~**Auto-rejoin:** if you disconnect or crash, PartyUp puts you back on the leader's server when you restart.~~ *(1.3.0 beta; removed in 1.6.1, so a restart never joins a server on its own. Use Rejoin or `/p back` instead.)*
 - [x] **Mod check before following:** warns which mods a member is missing for the leader's server, with a link to get them. *(1.3.0 beta; lists the missing mods, doesn't install them)*
 - [x] **Recent players:** a list of people you played with recently, with a quick invite. *(1.3.0 beta; Steam friends you've partied with, marked in Invite Friends)*
 - [x] ~~**Saved groups:** save a friend group and invite them all at once.~~ *(1.3.0 beta; removed in 1.5.0-labs.3)*
