@@ -1,5 +1,9 @@
 # Changelog
 
+## Next (on beta, not released yet)
+
+- **Fixed: "the Steam relay didn't open" when following the leader to a public server.** If the leader's private match hosting was still on when they joined a public server straight from the server browser, members tried to reach that server through the Steam relay and failed three times. The leader now turns hosting off as soon as they're in a match that didn't start from their own private lobby, and members join any server that's in the server list the normal way, even if the leader's hosting was left on.
+
 ## 1.6.1
 
 A hotfix: everything from the first full playtest of 1.6.0, so this is what 1.6.0 should have been. From here on, changes go to beta first. Install it on every PC in the party.

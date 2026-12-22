@@ -293,7 +293,13 @@ bool function PartyUp_CanRejoinLeader( table st )
 
 bool function PartyUp_LeaderUsesRelay( table st )
 {
-	return "hostKind" in st && st.hostKind == "relay"
+	if ( !( "hostKind" in st && st.hostKind == "relay" ) )
+		return false
+	// The leader shared a server-list id: that's a public server, which the relay can't reach,
+	// even if the leader's hosting was left on. Join it the normal way.
+	if ( "serverId" in st && st.serverId != "" )
+		return false
+	return true
 }
 
 // Leader, back in our own lobby, recently in a match: the Party page's rejoin label, or "".
@@ -477,7 +483,10 @@ void function PartyUp_Think()
 				file.hostedName = ""
 			else if ( server != "" && IsLobby() && GetMenuVarBool( "isPrivateMatch" ) )
 				file.hostedName = server
-			else if ( server != "" && file.hostedName != "" && server != file.hostedName )
+			// Hosting was left on, and we're in a match we never had a private lobby for (straight
+			// into a public server from the server browser), or on a different server than the
+			// one we hosted: that isn't our private match.
+			else if ( server != "" && ( file.hostedName == "" ? !IsLobby() : server != file.hostedName ) )
 			{
 				file.hostedName = ""
 				PU_Command( "HOSTSTOP", "auto" )
