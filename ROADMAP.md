@@ -53,6 +53,8 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
   - **r2modman / Thunderstore Mod Manager:** lists your Northstar profiles, installs, updates and repairs PartyUp in a profile, and launches a profile.
   - **FlightCore:** finds FlightCore and the game folder it uses, and opens it.
 - [ ] **Northstar setup:** install and update Northstar itself from the manager, so FlightCore isn't needed at all. PartyUp users would get Northstar and PartyUp from one app.
+- [ ] **Player counts:** live Northstar numbers on Home (players online and servers up), and how many of your Steam friends are playing.
+- [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).
