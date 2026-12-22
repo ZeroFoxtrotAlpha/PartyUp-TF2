@@ -4,6 +4,12 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Each numbered section is its own release. Items marked *server add-on* need code running on the server as well. PartyUp itself stays client-side.
 
+## Next update (1.6.2): private match fixes
+On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1) and later betas, then stable.
+- [x] **Following the leader to a public server** when their private match hosting was left on ("the Steam relay didn't open") *(1.6.2-beta.1)*
+- [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
+- [ ] **Team selection in the private match lobby:** picking a team doesn't work.
+
 ## 1.7: Servers and comfort
 Menus only (no helper or server changes), reusing the follow and server-list code.
 - [ ] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
