@@ -73,6 +73,7 @@ struct
 
 	int inboxHeaderIndex
 	var inboxButton
+	string partyLabelShown = ""
 
 	int customizeHeaderIndex
 	var pilotButton
@@ -146,7 +147,8 @@ void function Lobby_UpdateInboxButtons()
 
 	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
 	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTYUP" )
-	ComboButton_SetText( file.inboxButton, "Party" )
+	file.partyLabelShown = PartyUp_LobbyPartyLabel()
+	ComboButton_SetText( file.inboxButton, file.partyLabelShown )
 	ComboButton_SetNewMail( file.inboxButton, false )
 }
 
@@ -401,6 +403,12 @@ bool function MatchResultsExist()
 
 void function StartPrivateMatch( var button )
 {
+	// PartyUp: in a party, only the leader starts a private match.
+	if ( PartyUp_IsFollower() )
+	{
+		PartyUp_ShowLeaderOnly()
+		return
+	}
 	// PartyUp: everyone in the party has to be ready first.
 	if ( PartyUp_WaitingForReady() )
 	{
@@ -726,9 +734,17 @@ void function LobbyMenuUpdate( var menu )
 		bool inPendingOpenInvite = InPendingOpenInvite()
 		// PartyUp: as party leader, Server Browser and Private Match stay greyed out until
 		// every party member has readied up (clicking them says who isn't ready).
-		bool partyNotReady = PartyUp_WaitingForReady()
+		// Members of a party can't start either: the leader does, and they follow.
+		bool partyNotReady = PartyUp_WaitingForReady() || PartyUp_IsFollower()
 		Hud_SetLocked( file.findGameButton, !IsPartyLeader() || inPendingOpenInvite || partyNotReady )
 		Hud_SetLocked( file.inviteRoomButton, IsOpenInviteVisible() || GetPartySize() > 1 || inPendingOpenInvite || partyNotReady )
+		// PartyUp: the Party button shows the ready count while the party gets ready.
+		string partyLabel = PartyUp_LobbyPartyLabel()
+		if ( partyLabel != file.partyLabelShown )
+		{
+			ComboButton_SetText( file.inboxButton, partyLabel )
+			file.partyLabelShown = partyLabel
+		}
 		Hud_SetLocked( file.inviteFriendsButton, inPendingOpenInvite )
 
 		bool canGenUp = false
@@ -1259,6 +1275,12 @@ void function SetUIPlayerCreditsInfo( var infoElement, int credits, int xp, int 
 
 void function OpenServerBrowser( var button )
 {
+	// PartyUp: in a party, only the leader picks the server.
+	if ( PartyUp_IsFollower() )
+	{
+		PartyUp_ShowLeaderOnly()
+		return
+	}
 	// PartyUp: everyone in the party has to be ready first.
 	if ( PartyUp_WaitingForReady() )
 	{

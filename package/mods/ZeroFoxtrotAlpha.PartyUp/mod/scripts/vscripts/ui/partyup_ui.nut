@@ -13,10 +13,22 @@ global function PartyUp_LeaderRejoinLabel
 global function PartyUp_RejoinMatch
 global function PartyUp_WaitingForReady
 global function PartyUp_ShowNotReady
+global function PartyUp_ShowNotReadyList
+global function PartyUp_RejoinNotReady
+global function PartyUp_ClearMatchMembers
+global function PartyUp_IsFollower
+global function PartyUp_ShownMember
+global function PartyUp_ShowLeaderOnly
+global function PartyUp_LobbyPartyLabel
 
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_RETRY_COOLDOWN = 30.0
+const float RELAY_RETRY_COOLDOWN = 5.0
+const float JOIN_SETTLE = 4.0 // public servers: let the leader finish signing in before we try   // relay joins: the usual failure is a slow first connect
 const int FOLLOW_MAX_TRIES = 3
+// Out of the leader's server: wait this long for the game's error box. None means the player left.
+const float DROP_DECIDE_TIME = 6.0
+const float PUBLISH_SETTLE_PUBLIC = 5.0 // leader on a public server: share it after this long
 const float PUBLISH_SETTLE = 2.0      // leader: a server must stay the same this long before it's shared
 const float LEADER_CHANGE_HOLD = 3.0  // member: wait this long after a new leader takes over
 const int MAX_PARTY = 8
@@ -35,6 +47,8 @@ struct
 	// leader: debounce loading screens
 	string pendingServer = "\x01"
 	float pendingSince = 0.0
+	// leader: the name of our own private match while we host it
+	string hostedName = ""
 	// leader: the exact server (ID from the server list) for the current server name
 	string idServer = ""
 	string resolvedId = ""
@@ -42,8 +56,17 @@ struct
 
 	// member: don't pull people back to a server they left, or chase a stale one
 	string onServer = ""
+	// member: when the leader's shared server last changed, to give them a moment to get in
+	string lastTarget = ""
+	float targetSince = 0.0
+	// member: out of the leader's server, deciding whether we left or were dropped
+	string dropTarget = ""
+	float dropAt = 0.0
 	bool hasPause = false
 	string pausedFor = ""
+	// The pause is because the player left the leader's match on purpose: it outlasts the
+	// leader re-hosting it, until the player readies up or uses Rejoin.
+	bool pauseVoluntary = false
 	string lastLeader = ""
 	bool holding = false
 	float holdUntil = 0.0
@@ -52,6 +75,13 @@ struct
 
 	// leader: members who haven't readied up (the lobby locks Server Browser and Private Match)
 	array<string> notReady = []
+	// In a party but not its leader: the lobby locks Server Browser and Private Match.
+	bool follower = false
+	// The lobby's Party button: "Party", or "Party  (2/3 Ready)" while getting ready.
+	string lobbyLabel = "Party"
+	// leader: who was in the party during our last hosted match. Rejoining it doesn't make them
+	// ready up again; only people who joined the party since have to.
+	array<string> matchMembers = []
 
 	// leader: the last match we were in, so we can get back to it (and take the party along)
 	string lastMatch = ""
@@ -100,10 +130,96 @@ bool function PartyUp_InRemoteGame()
 void function PartyUp_ReadyThink( table st )
 {
 	file.notReady = []
+	bool inParty = st.steam == true && "inParty" in st && st.inParty == true
+	file.follower = inParty && st.leader != true
+	file.lobbyLabel = "Party"
+	if ( inParty && st.server == "" && "readyList" in st )
+	{
+		array members = expect array( st.members )
+		array readyList = expect array( st.readyList )
+		string leaderName = expect string( st.leaderName )
+		int need = 0
+		int have = 0
+		foreach ( i, m in members )
+		{
+			if ( expect string( m ) == leaderName )
+				continue
+			need++
+			if ( i < readyList.len() && readyList[ i ] == true )
+				have++
+		}
+		if ( need > 0 )
+			file.lobbyLabel = have == need ? "Party  (All Ready)" : "Party  (" + have + "/" + need + " Ready)"
+	}
 	if ( !st.steam || !( "inParty" in st ) || !st.inParty || !st.leader || !( "notReady" in st ) )
 		return
 	foreach ( n in expect array( st.notReady ) )
 		file.notReady.append( expect string( n ) )
+}
+
+// Titanfall text color codes: "^" and eight hex digits ("^338bff00", "^00000000" to reset).
+// Server names often carry them; they're dropped from PartyUp's own messages.
+string function PartyUp_StripColors( string text )
+{
+	if ( text.find( "^" ) == null )
+		return text
+	string hex = "0123456789abcdefABCDEF"
+	string out = ""
+	int i = 0
+	while ( i < text.len() )
+	{
+		if ( text.slice( i, i + 1 ) == "^" && i + 9 <= text.len() )
+		{
+			bool code = true
+			for ( int j = i + 1; j < i + 9; j++ )
+			{
+				if ( hex.find( text.slice( j, j + 1 ) ) == null )
+				{
+					code = false
+					break
+				}
+			}
+			if ( code )
+			{
+				i += 9
+				continue
+			}
+		}
+		out += text.slice( i, i + 1 )
+		i++
+	}
+	return out
+}
+
+// A member's name as the menu font can draw it (symbols like ✪ dropped), for display only.
+string function PartyUp_ShownMember( table st, int index, string name )
+{
+	if ( !( "shown" in st ) )
+		return name
+	array shown = expect array( st.shown )
+	return index < shown.len() ? expect string( shown[ index ] ) : name
+}
+
+// In a party you don't lead: only the leader starts private matches and picks servers.
+bool function PartyUp_IsFollower()
+{
+	return file.follower
+}
+
+string function PartyUp_LobbyPartyLabel()
+{
+	return file.lobbyLabel
+}
+
+// The pop-up for a member clicking Server Browser or Private Match.
+void function PartyUp_ShowLeaderOnly()
+{
+	DialogData dialogData
+	dialogData.header = "THE PARTY LEADER STARTS"
+	dialogData.message = "Only the party leader can open the server browser or start a private match. You'll follow them in automatically."
+		+ "\n\nReady up on the Party page so they can start. To play on your own, leave the party first."
+	AddDialogButton( dialogData, "#OK" )
+	OpenDialog( dialogData )
 }
 
 // True when you lead a party and someone hasn't readied up: the lobby greys out Server
@@ -116,16 +232,44 @@ bool function PartyUp_WaitingForReady()
 // The pop-up for clicking a greyed-out Server Browser or Private Match.
 void function PartyUp_ShowNotReady()
 {
+	PartyUp_ShowNotReadyList( file.notReady, false )
+}
+
+void function PartyUp_ShowNotReadyList( array<string> names, bool rejoining )
+{
 	bool streamer = GetConVarBool( "party_streamer" )
 	array<string> lines = []
-	foreach ( i, n in file.notReady )
+	foreach ( i, n in names )
 		lines.append( streamer ? "Party member " + ( i + 1 ) : n )
 	DialogData dialogData
 	dialogData.header = "NOT EVERYONE IS READY"
-	dialogData.message = ( lines.len() == 1 ? lines[ 0 ] + " is not ready." : PartyUp_JoinWith( lines, ", " ) + " are not ready." )
-		+ "\n\nEveryone in the party has to ready up (Party page, or /p ready) before you can open the server browser or start a private match."
+	dialogData.message = ( lines.len() == 1 ? lines[ 0 ] + " is Not Ready." : PartyUp_JoinWith( lines, ", " ) + " are Not Ready." )
+		+ ( rejoining
+			? "\n\nEveryone who was in your last match can come straight back. People who joined the party since then have to ready up first (Party page, or /p ready)."
+			: "\n\nEveryone in the party has to ready up (Party page, or /p ready) before you can open the server browser or start a private match." )
 	AddDialogButton( dialogData, "#OK" )
 	OpenDialog( dialogData )
+}
+
+// Leader, rejoining our own hosted match: who still has to ready up. Members who were in that
+// match come straight back; anyone who joined the party since has to ready up. Outside the
+// rejoin window it's everyone who isn't ready.
+array<string> function PartyUp_RejoinNotReady()
+{
+	array<string> out = []
+	bool rejoin = file.lastMatchHosted && file.lastMatch != "" && Time() - file.lastMatchSeen <= LEADER_REJOIN_WINDOW
+	foreach ( n in file.notReady )
+	{
+		if ( !rejoin || !file.matchMembers.contains( n ) )
+			out.append( n )
+	}
+	return out
+}
+
+// A new match that isn't a rejoin: everyone readies up again.
+void function PartyUp_ClearMatchMembers()
+{
+	file.matchMembers = []
 }
 
 // A notice in the party chat and on the Party page (for other PartyUp scripts).
@@ -197,13 +341,14 @@ void function PartyUp_RejoinMatch()
 	if ( file.lastMatchHosted )
 	{
 		// Your own private match closed when you left it, so host a new one and the party
-		// follows. Hosting is a new custom match: everyone has to be ready first.
-		if ( PartyUp_WaitingForReady() )
+		// follows. Who was in it comes straight back; newcomers have to ready up first.
+		array<string> waiting = PartyUp_RejoinNotReady()
+		if ( waiting.len() > 0 )
 		{
-			PartyUp_ShowNotReady()
+			PartyUp_ShowNotReadyList( waiting, true )
 			return
 		}
-		array<string> hostArgs = [ "host" ]
+		array<string> hostArgs = [ "host", "rejoin" ]
 		PartyUp_ConCommand( hostArgs )
 		return
 	}
@@ -266,6 +411,7 @@ void function PartyUp_LeaderRejoinServer( string serverName, string serverId )
 		return
 	}
 	NSConnectToAuthedServer()
+	PartyUp_WaitUntilIn( serverName )
 }
 
 // ---------------------------------------------------------------- think loop
@@ -323,13 +469,31 @@ void function PartyUp_Think()
 			// Share where the leader is so members can follow. Only share a server once it has
 			// stayed the same for a moment, so loading screens don't send members back and forth.
 			string server = PartyUp_CurrentServer()
+
+			// Hosting, but now on a server that isn't our own private match (straight to a public
+			// server): stop hosting before sharing it, or members would be sent through the relay.
+			bool hostingNow = "hostMode" in st && st.hostMode != ""
+			if ( !hostingNow )
+				file.hostedName = ""
+			else if ( server != "" && IsLobby() && GetMenuVarBool( "isPrivateMatch" ) )
+				file.hostedName = server
+			else if ( server != "" && file.hostedName != "" && server != file.hostedName )
+			{
+				file.hostedName = ""
+				PU_Command( "HOSTSTOP", "auto" )
+				continue
+			}
+
 			if ( server != file.pendingServer )
 			{
 				file.pendingServer = server
 				file.pendingSince = Time()
 				continue
 			}
-			if ( Time() - file.pendingSince < PUBLISH_SETTLE )
+			// A public server: give our own sign-in and load a few seconds before sending members,
+			// or theirs can be refused ("Authentication failed") while the server lets us in.
+			bool hosting = "hostMode" in st && st.hostMode != ""
+			if ( Time() - file.pendingSince < ( server != "" && !hosting ? PUBLISH_SETTLE_PUBLIC : PUBLISH_SETTLE ) )
 				continue
 
 			// Remember where we are, for "Rejoin Last Match" after leaving or a crash to the lobby.
@@ -339,6 +503,15 @@ void function PartyUp_Think()
 					file.lastMatchId = ""
 				file.lastMatch = server
 				file.lastMatchHosted = "hostMode" in st && st.hostMode != ""
+				if ( file.lastMatchHosted )
+				{
+					foreach ( m in expect array( st.members ) )
+					{
+						string name = expect string( m )
+						if ( name != expect string( st.leaderName ) && !file.matchMembers.contains( name ) )
+							file.matchMembers.append( name )
+					}
+				}
 				file.lastMatchSeen = Time()
 				if ( file.idServer == server && file.resolvedId != "" )
 					file.lastMatchId = file.resolvedId
@@ -372,6 +545,14 @@ void function PartyUp_MemberThink( table st )
 {
 	string current = PartyUp_CurrentServer()
 	string target = expect string( st.server )
+	if ( target != file.lastTarget )
+	{
+		file.lastTarget = target
+		file.targetSince = Time()
+	}
+	// Made it in: forget earlier failed tries for this server.
+	if ( target != "" && current == target && target in file.failCount )
+		delete file.failCount[ target ]
 	// Through the Steam relay the only game we can be in is the leader's.
 	if ( PartyUp_LeaderUsesRelay( st ) && target != "" && PartyUp_InRemoteGame() )
 		current = target
@@ -385,6 +566,7 @@ void function PartyUp_MemberThink( table st )
 		PartyUp_ClearPause()
 		file.failCount = {}
 		file.retryAfter = 0.0
+		file.dropTarget = ""
 	}
 
 	// A new leader took over (the old one left). Don't chase whatever was posted before;
@@ -408,16 +590,53 @@ void function PartyUp_MemberThink( table st )
 			PartyUp_Pause( target )
 	}
 
-	// Left the leader's server yourself: don't get pulled straight back.
+	// Out of the leader's server. The game's error box says why: a timeout or the like gets
+	// retried, a kick or AFK removal doesn't. No error box means the player left: don't pull
+	// them straight back.
 	if ( file.onServer != "" && current != file.onServer && file.joining == "" && file.onServer == target )
 	{
-		PartyUp_Pause( target )
-		PU_LocalNotice( "You left " + target + ", so you won't be pulled back. You'll follow again when the leader moves, or type /p follow." )
+		file.dropTarget = target
+		file.dropAt = Time()
 	}
 	file.onServer = current
+	if ( file.dropTarget != "" )
+	{
+		if ( current == file.dropTarget || target != file.dropTarget )
+		{
+			file.dropTarget = "" // back in, or the leader moved on
+		}
+		else
+		{
+			string err = PartyUp_ErrorDialogText()
+			if ( err != "" )
+			{
+				PartyUp_HandleDrop( file.dropTarget, err, PartyUp_LeaderUsesRelay( st ) )
+				file.dropTarget = ""
+			}
+			else if ( Time() - file.dropAt > DROP_DECIDE_TIME )
+			{
+				PartyUp_Pause( file.dropTarget )
+				file.pauseVoluntary = true
+				// Readying up is how you ask back in, so leaving clears it.
+				if ( "meReady" in st && st.meReady == true )
+					PU_Command( "UNREADY", "" )
+				PU_LocalNotice( "You left " + file.dropTarget + ", so you won't be pulled back. Ready up or use Rejoin (/p follow) to go back." )
+				file.dropTarget = ""
+			}
+			else
+			{
+				return // still deciding: don't follow yet
+			}
+		}
+	}
 
-	// The leader moved somewhere new: following resumes.
-	if ( file.hasPause && target != file.pausedFor )
+	// Readying up means "I want in": a pause from leaving on purpose ends.
+	if ( file.hasPause && file.pauseVoluntary && "meReady" in st && st.meReady == true )
+		PartyUp_ClearPause()
+
+	// The leader moved somewhere new: following resumes. Leaving on purpose lasts through the
+	// leader going back to the lobby and re-hosting, but not a move to a different server.
+	if ( file.hasPause && target != file.pausedFor && !( file.pauseVoluntary && target == "" ) )
 		PartyUp_ClearPause()
 
 	if ( target == "" || !GetConVarBool( "party_follow" ) || file.joining != "" )
@@ -497,12 +716,14 @@ void function PartyUp_Pause( string server )
 {
 	file.hasPause = true
 	file.pausedFor = server
+	file.pauseVoluntary = false
 }
 
 void function PartyUp_ClearPause()
 {
 	file.hasPause = false
 	file.pausedFor = ""
+	file.pauseVoluntary = false
 }
 
 // The lobby's NETWORK chat box carries party chat; label it so.
@@ -513,7 +734,6 @@ void function PartyUp_UpdateChatLabel( table st )
 		file.chatLabel = ""
 		return
 	}
-
 	// Replaces the "NETWORK | #name" header of the lobby chat box,
 	// e.g. "PARTYUP | #Party (2/8) UberEepy [Lead], Friend". The old member list beside the chat
 	// is filled by the game itself, so the party members are listed here instead.
@@ -542,7 +762,7 @@ void function PartyUp_UpdateChatLabel( table st )
 		label += " (" + members.len() + "/" + MAX_PARTY + ")"
 		int waiting = "notReady" in st ? expect array( st.notReady ).len() : 0
 		if ( members.len() > 1 )
-			label += waiting == 0 ? " `2ALL READY`1" : " `2" + waiting + " NOT READY`1"
+			label += waiting == 0 ? " `2All Ready`1" : " `2" + waiting + " Not Ready`1"
 		array<string> names
 		int hidden = 0
 		foreach ( i, m in members )
@@ -554,7 +774,10 @@ void function PartyUp_UpdateChatLabel( table st )
 				hidden++
 				continue
 			}
-			names.append( name == leaderName ? name + " [Lead]" : name + ( isReady ? " [ready]" : " [not ready]" ) )
+			// Ready only matters while the party is getting ready in the lobby, not in a match.
+			string readyMark = st.server != "" ? "" : ( isReady ? " [Ready]" : " [Not Ready]" )
+			string shownName = PartyUp_ShownMember( st, i, name )
+			names.append( name == leaderName ? shownName + " [Lead]" : shownName + readyMark )
 		}
 		if ( hidden > 0 )
 			names.append( "+" + hidden + ( hidden == 1 ? " friend" : " friends" ) )
@@ -604,16 +827,39 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 	table relaySt = PartyUp_GetStatus()
 	if ( PartyUp_LeaderUsesRelay( relaySt ) )
 	{
-		if ( !( "tunnelPort" in relaySt ) || relaySt.tunnelPort == 0 )
+		// A fresh tunnel each time, so a rejoin after a kick or crash isn't ignored by the game
+		// as the old, dropped connection. Then wait for the host to answer over the relay before
+		// connecting: the game gives up after about 10 seconds, and a cold relay can take a few.
+		var oldPort = "tunnelPort" in relaySt ? relaySt.tunnelPort : 0
+		PU_Command( "RELAYRESET", "" )
+		// A host on 1.6.0 or older never answers the check: after a few seconds, connect anyway.
+		float relayStart = Time()
+		bool relayUp = false
+		while ( Time() < relayStart + 12.0 )
 		{
-			PartyUp_FollowFailed( serverName, "the Steam relay isn't ready yet" )
+			wait 0.25
+			relaySt = PartyUp_GetStatus()
+			var port = "tunnelPort" in relaySt ? relaySt.tunnelPort : 0
+			if ( port == 0 || port == oldPort )
+				continue
+			if ( ( "tunnelUp" in relaySt && relaySt.tunnelUp == true ) || Time() > relayStart + 4.0 )
+			{
+				relayUp = true
+				break
+			}
+		}
+		if ( !relayUp )
+		{
+			string why = "relayStats" in relaySt ? expect string( relaySt.relayStats ) : ""
+			PartyUp_FollowFailed( serverName, "the Steam relay didn't open" + ( why != "" ? " [" + why + "]" : "" ), RELAY_RETRY_COOLDOWN )
 			return
 		}
 		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadouts come with you." )
 		PartyUp_LoadoutsRelayJoined()
 		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
 		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
-		float until = Time() + 30.0
+		// The game itself gives up after about 10 seconds ("Connection to server timed out").
+		float until = Time() + 15.0
 		while ( Time() < until )
 		{
 			wait 1.0
@@ -622,18 +868,31 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		}
 		table after = PartyUp_GetStatus()
 		string stats = "relayStats" in after ? expect string( after.relayStats ) : ""
-		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" + ( stats != "" ? " [" + stats + "]" : "" ) )
+		PartyUp_FollowFailed( serverName, "the host didn't answer through the Steam relay" + ( stats != "" ? " [" + stats + "]" : "" ), RELAY_RETRY_COOLDOWN )
 		return
+	}
+
+	// The leader only just got there: give their own sign-in a moment to finish, or ours can be
+	// refused ("Authentication failed") while the server is still letting them in.
+	float settle = JOIN_SETTLE - ( Time() - file.targetSince )
+	if ( settle > 0.5 )
+	{
+		PU_LocalNotice( "Waiting a moment for the leader to finish joining " + serverName + "..." )
+		wait settle
+		if ( !PartyUp_StillFollowing( serverName ) )
+			return
 	}
 
 	NSRequestServerList()
 	float timeout = Time() + 15.0
 	while ( NSIsRequestingServerList() && Time() < timeout )
 		WaitFrame()
+	if ( !PartyUp_StillFollowing( serverName ) )
+		return
 
 	if ( !NSMasterServerConnectionSuccessful() )
 	{
-		PartyUp_FollowFailed( serverName, "couldn't reach the Northstar server list" )
+		PartyUp_FollowFailed( serverName, "couldn't reach the Northstar server list", 10.0 )
 		return
 	}
 
@@ -696,14 +955,124 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 
 	if ( !NSWasAuthSuccessful() )
 	{
-		PartyUp_FollowFailed( serverName, NSGetAuthFailReason() )
+		PartyUp_AuthFailed( serverName, NSGetAuthFailReason() )
 		return
 	}
+	if ( !PartyUp_StillFollowing( serverName ) )
+		return
 
 	NSConnectToAuthedServer()
+	string err = PartyUp_WaitUntilIn( serverName )
+	if ( err == "timeout" )
+		PartyUp_FollowFailed( serverName, "the connection timed out", 10.0 )
+	else if ( err != "" )
+		PartyUp_HandleDrop( serverName, err, false ) // refused: wait (or stop) before trying again
 }
 
-void function PartyUp_FollowFailed( string serverName, string reason )
+// After handing the connection to the game: stay "joining" through the loading screen until
+// we're on the server (or it fails). Ending sooner let the next think start another join, and
+// each new sign-in cancels the one the game is still using ("Authentication Failed").
+// Returns "" once in, the game's error text if it refused, or "timeout".
+string function PartyUp_WaitUntilIn( string serverName )
+{
+	float until = Time() + 45.0
+	while ( Time() < until )
+	{
+		wait 0.5
+		if ( IsConnected() && PartyUp_CurrentServer() == serverName )
+			return ""
+		string err = PartyUp_ErrorDialogText()
+		if ( err != "" )
+			return err
+	}
+	return "timeout"
+}
+
+// Still worth joining: in a party, following on, and the leader is still on that server.
+bool function PartyUp_StillFollowing( string serverName )
+{
+	table st = PartyUp_GetStatus()
+	if ( !st.steam || !( "inParty" in st ) || st.inParty != true || st.leader == true )
+		return false
+	if ( !GetConVarBool( "party_follow" ) )
+		return false
+	string now = expect string( st.server )
+	if ( now != serverName )
+	{
+		PU_LocalNotice( now == ""
+			? "The leader left " + serverName + " before you got in, so you'll stay here."
+			: "The leader moved on from " + serverName + " before you got in. Following them to " + now + " instead." )
+		return false
+	}
+	if ( file.hasPause && file.pausedFor == serverName )
+		return false
+	return true
+}
+
+// Northstar refused our sign-in to the leader's server. Banned or a password: retrying won't
+// help. Full: wait longer. Anything else (usually timing): try again after 5, then 10, then 20 s.
+void function PartyUp_AuthFailed( string serverName, string reason )
+{
+	string low = reason.tolower()
+	if ( low.find( "ban" ) != null )
+	{
+		PartyUp_Pause( serverName )
+		PU_LocalNotice( "Can't follow the leader to " + serverName + ": you're banned there (" + reason + "). You'll follow when they move." )
+		return
+	}
+	if ( low.find( "password" ) != null )
+	{
+		PartyUp_Pause( serverName )
+		PU_LocalNotice( "Can't follow the leader to " + serverName + ": it needs a password (PartyUp doesn't share server passwords). Join it from the server browser, or follow when they move." )
+		return
+	}
+	if ( low.find( "full" ) != null )
+	{
+		PartyUp_FollowFailed( serverName, "it's full", 30.0 )
+		return
+	}
+	int tries = serverName in file.failCount ? expect int( file.failCount[ serverName ] ) : 0
+	float wait_ = tries == 0 ? 5.0 : ( tries == 1 ? 10.0 : 20.0 )
+	PartyUp_FollowFailed( serverName, "Northstar couldn't sign you in (" + reason + ")", wait_ )
+}
+
+// The error box the game shows after a disconnect ("Connection to server timed out", a kick
+// reason...), or "" if none is open.
+string function PartyUp_ErrorDialogText()
+{
+	var menu = uiGlobal.activeMenu
+	if ( menu == null || !IsDialog( menu ) || !( menu in uiGlobal.menuData ) )
+		return ""
+	if ( uiGlobal.menuData[ menu ].dialogData.header != "#ERROR" )
+		return ""
+	return uiGlobal.menuData[ menu ].dialogData.message
+}
+
+// Dropped from the leader's server with an error. Removed on purpose (kick, ban, AFK, server
+// closing): stay out. Anything else (timeout, too many commands, out of sync): try again.
+void function PartyUp_HandleDrop( string serverName, string err, bool relay )
+{
+	string low = err.tolower()
+	if ( low.find( "shutting down" ) != null )
+	{
+		PartyUp_Pause( serverName )
+		PU_LocalNotice( "The match on " + serverName + " closed. You'll follow the leader to their next server." )
+		return
+	}
+	array<string> removed = [ "kick", "ban", "activity", "full" ]
+	foreach ( word in removed )
+	{
+		if ( low.find( word ) != null )
+		{
+			PartyUp_Pause( serverName )
+			PU_LocalNotice( "You were removed from " + serverName + " (" + strip( err ) + "), so you won't be pulled back. Use Rejoin (/p follow) to try again." )
+			return
+		}
+	}
+	PartyUp_FollowFailed( serverName, "you were disconnected (" + strip( err ) + ")", relay ? RELAY_RETRY_COOLDOWN : 10.0 )
+}
+
+void function PartyUp_FollowFailed( string serverName, string reason, float cooldown = 30.0 )
 {
 	int tries = 1
 	if ( serverName in file.failCount )
@@ -711,16 +1080,16 @@ void function PartyUp_FollowFailed( string serverName, string reason )
 	file.failCount[ serverName ] <- tries
 
 	file.failedServer = serverName
-	file.retryAfter = Time() + FOLLOW_RETRY_COOLDOWN
+	file.retryAfter = Time() + cooldown
 
 	if ( tries >= FOLLOW_MAX_TRIES )
 	{
 		PartyUp_Pause( serverName )
-		PU_LocalNotice( "Stopped trying to follow the leader to " + serverName + " (" + reason + "). You'll follow when they move, or type /p follow to try again." )
+		PU_LocalNotice( "Stopped trying to follow the leader to " + serverName + " (" + reason + "). You'll follow when they move, or use Rejoin (/p follow) to try again." )
 	}
 	else
 	{
-		PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason + ". Trying again in " + int( FOLLOW_RETRY_COOLDOWN ) + "s (" + tries + "/" + FOLLOW_MAX_TRIES + ")." )
+		PU_LocalNotice( "Couldn't follow the leader to " + serverName + ": " + reason + ". Trying again in " + int( cooldown ) + "s (" + tries + "/" + FOLLOW_MAX_TRIES + ")." )
 	}
 }
 
@@ -1014,8 +1383,9 @@ string function PU_PollNotice()
 	#endif
 }
 
-void function PU_LocalNotice( string text )
+void function PU_LocalNotice( string rawText )
 {
+	string text = PartyUp_StripColors( rawText )
 	#if PARTYUP
 		PartyUp_LocalNotice( text )
 	#else

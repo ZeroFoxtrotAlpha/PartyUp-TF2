@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.6.1
+
+A hotfix: everything from the first full playtest of 1.6.0, so this is what 1.6.0 should have been. From here on, changes go to beta first. Install it on every PC in the party.
+
+**Joining and following**
+- **Fixed: "Authentication Failed" when following the leader to a public server.** PartyUp started a new join during the loading screen, then another, and each new sign-in cancelled the one the game was using. It now waits until you're on the server, or the game shows an error.
+- If the leader only just got to a server, members wait a few seconds ("Waiting a moment for the leader to finish joining..."). A refused sign-in is retried after 5, then 10 seconds, with the reason shown. Banned and password-protected servers aren't retried; a full one is retried after 30 seconds. If the leader moves on or leaves while you wait, PartyUp says so.
+- **Fixed: members sent through the relay to a public server.** Hosting stayed on after the leader left their private match. It now turns off as soon as the leader is on a server that isn't their own private match, and a few seconds after they go back to the lobby. The map change from the private lobby to the match doesn't count.
+- **Fixed: the first join through the Steam relay often timed out.** PartyUp checks the host answers over the relay before your game connects, and retries a failed relay join after 5 seconds. Each relay join uses a fresh connection, so rejoining after a kick works.
+- **Only the leader starts:** in a party, Server Browser and Private Match are locked for members, with a pop-up that explains why.
+
+**Loadouts in private matches**
+- **Fixed: kicked with "Sent too many stringcmd commands" on joining.** Loadouts went to the host about 80 commands a second; they now go about 6 a second, several values per command.
+- **Fixed: only part of a member's loadouts came through,** and the private lobby menu showed defaults until the match started. Values are encoded so the game can't split them, and the loadout menus refresh once your loadouts are on the host.
+- Party chat shows progress in the private lobby: "Sending your loadouts to the host...", 25/50/75%, then "Your loadouts are ready for this match."
+
+**Leaving and rejoining**
+- Dropped from the leader's match (timeout, too many commands, out of sync): PartyUp brings you back, up to 3 tries. It reads the game's error box to tell why.
+- Kicked, banned or AFK: you stay out until you use Rejoin. The leader's private match closing says "The match on ... closed."
+- Left on purpose: you stay out, even if the leader re-hosts. Ready up or use Rejoin to go back. Leaving clears your ready.
+- **Rejoin Last Match:** when the leader rejoins their own private match, everyone who was in it comes straight back; only newcomers have to ready up.
+- **No automatic party rejoin** after a restart or crash. Use Rejoin Last Party (or `/p rejoin`). The Auto-Rejoin setting is gone.
+- **Fixed: joining the party you were already in reset your ready.**
+
+**Ready up**
+- Ready marks only show while the party gets ready in the lobby, and the automatic reset when the leader moves no longer prints "no longer ready" notices.
+- Ready status is in Title Case, like the game's menus: "Ready", "Not Ready", "All Ready".
+- The lobby's Party button shows the count: "Party (2/3 Ready)" or "Party (All Ready)".
+
+**Party page**
+- Members show a green Ready or red Not Ready tag. The Members column is narrower, so it no longer runs behind your pilot.
+- "(Steam relay)" is gone from Host Private Match.
+- Names with symbols the game's font can't draw (like ✪ or emoji) show without them instead of as boxes. Commands still use the full Steam name.
+
+**Invite Recents**
+- **Party page > People and Recent:** click anyone to Invite to Party, or press **Invite All Recent** to bring back your last party.
+- **Invite Friends:** a Recent toggle lists recent players newest first, including ones who aren't Steam friends, with Invite All Recent too (also `/p inviterecent`).
+- Server names with color codes show as plain text in PartyUp's messages.
+
 ## 1.6.0
 **Private matches over native Steam P2P.** The party leader presses **Private Match** in the lobby (or **Host Private Match** on the Party page, or `/p host`) and the whole party is pulled in over Steam's network: no port forwarding, no router settings, no passwords, and nobody sees anyone's IP. Only party members get through.
 

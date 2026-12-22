@@ -492,7 +492,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 0
-			wide 430
+			wide 290
 			ypos 16
 			pin_to_sibling BtnInfo4
 			pin_corner_to_sibling TOP_LEFT
@@ -504,7 +504,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 1
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember0
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -515,7 +515,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 2
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember1
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -526,7 +526,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 3
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember2
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -537,7 +537,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 4
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember3
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -548,7 +548,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 5
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember4
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -559,7 +559,7 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 6
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember5
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
@@ -570,10 +570,138 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties RuiSmallButton
 			classname PartyUpHubMember
 			scriptID 7
-			wide 430
+			wide 290
 			pin_to_sibling BtnMember6
 			pin_corner_to_sibling TOP_LEFT
 			pin_to_sibling_corner BOTTOM_LEFT
+		}
+		ReadyTag0
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember0
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag1
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember1
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag2
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember2
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag3
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember3
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag4
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember4
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag5
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember5
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag6
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember6
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
+		}
+		ReadyTag7
+		{
+			ControlName Label
+			xpos 10
+			zpos 10
+			wide 130
+			tall 36
+			labelText ""
+			font Default_21
+			textAlignment west
+			fgcolor_override "235 75 75 255"
+			visible 0
+			pin_to_sibling BtnMember7
+			pin_corner_to_sibling LEFT
+			pin_to_sibling_corner RIGHT
 		}
 		BtnStatus
 		{
