@@ -2,6 +2,17 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0-testing.5
+
+- **New Home: one click to install, one click to play.** Home is now a checklist of everything PartyUp needs: Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager itself, each marked OK, Missing or Update.
+  - **Install Everything / Update Everything** does it all in one go: it opens the official Steam and EA app installers if they're missing, installs or updates Northstar and PartyUp, and updates the manager last (it restarts into the new version).
+  - **Play** starts Steam if it's closed (parties need it), then Titanfall 2 with Northstar. It's the only launch button: **Launch with Steam** is gone, here and on the Mods tab.
+  - No Titanfall 2 yet: **Install in Steam** opens its install page in Steam.
+- The PartyUp channel picker moved to the top of **Versions**.
+- **Mod managers** is now **Mods**, and its description wraps instead of being cut off.
+- Title Case for every tab, heading, button and window title.
+- The window opens a bit larger.
+
 ## 0.2.0-testing.4
 
 - **Install and update Northstar** from the manager, like FlightCore: **Tools** shows the installed and newest Northstar with **Install / Update / Repair Northstar**, and Home shows the Northstar version with an install or update button when one is needed. It downloads the newest Northstar release from GitHub, replaces Northstar's own mods, and keeps your other mods, PartyUp and `ns_startup_args.txt`. A Titanfall 2 folder without Northstar can now be picked.

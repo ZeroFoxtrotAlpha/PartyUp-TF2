@@ -20,6 +20,7 @@ mod app;
 mod core;
 mod mods;
 mod northstar;
+mod deps;
 
 use crate::core::*;
 use std::path::PathBuf;
@@ -113,7 +114,7 @@ fn main() {
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("PartyUp Manager")
-        .with_inner_size([780.0, 600.0])
+        .with_inner_size([860.0, 660.0])
         .with_min_inner_size([620.0, 480.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../package/icon.png"))) {
         viewport = viewport.with_icon(icon);

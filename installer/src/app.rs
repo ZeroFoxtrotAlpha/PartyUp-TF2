@@ -5,6 +5,7 @@
 use crate::core::*;
 use crate::mods::*;
 use crate::northstar::*;
+use crate::deps::*;
 use eframe::egui::{self, Color32, RichText};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, Sender};
@@ -28,6 +29,9 @@ enum Action {
     InstallZip(PathBuf),
     /// Northstar itself, from GitHub (install or update, like FlightCore).
     InstallNorthstar(NorthstarRelease),
+    /// Home's one button: Steam and the EA app installers if missing, then Northstar, PartyUp,
+    /// and last the manager itself (which restarts it).
+    InstallEverything { steam: bool, ea: bool, northstar: Option<NorthstarRelease>, partyup: Option<Release>, manager: Option<Release> },
     /// A GitHub release into an r2modman / Thunderstore Mod Manager profile.
     InstallToProfile(ModProfile, Release),
     Restore,
@@ -41,6 +45,7 @@ impl Action {
             Action::InstallZip(p) => format!("Installing PartyUp from {}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
             Action::InstallRelease(r) => format!("Installing PartyUp {}", r.label),
             Action::InstallNorthstar(n) => format!("Installing Northstar {}", n.version),
+            Action::InstallEverything { .. } => "Installing everything".into(),
             Action::InstallToProfile(p, r) => format!("Installing PartyUp {} into the {} profile \"{}\"", r.label, p.manager, p.name),
             Action::Restore => "Restoring the previous version".into(),
             Action::Uninstall { .. } => "Uninstalling PartyUp".into(),
@@ -97,6 +102,11 @@ pub struct App {
     last_mods: Instant,
     /// Northstar: the installed version and the newest on GitHub.
     northstar: Option<String>,
+    /// Home's checklist: Steam and the EA app (re-checked every few seconds on Home).
+    steam_ok: bool,
+    ea_ok: bool,
+    steam_up: bool,
+    last_deps: Instant,
     ns_latest: Option<Result<NorthstarRelease, String>>,
     ns_rx: Option<Receiver<Result<NorthstarRelease, String>>>,
 }
@@ -135,6 +145,10 @@ impl App {
             show_core: false,
             last_mods: Instant::now() - Duration::from_secs(60),
             northstar: None,
+            steam_ok: false,
+            ea_ok: false,
+            steam_up: false,
+            last_deps: Instant::now() - Duration::from_secs(60),
             ns_latest: None,
             ns_rx: None,
         };
@@ -187,6 +201,7 @@ impl App {
         self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|r| Channels::from(r.as_slice()))
     }
 
+    #[allow(dead_code)]
     fn newest_for_me(&self) -> Option<Release> {
         self.channels().and_then(|c| c.best_for(self.installed.as_deref(), self.label().as_deref()))
     }
@@ -255,7 +270,7 @@ impl App {
     /// Starts a file-changing action, first asking to close Titanfall 2 if it's running.
     fn start(&mut self, action: Action) {
         let Some(game) = self.game.clone() else {
-            self.modal = Some(Modal::Message { title: "Titanfall 2 not found".into(), text: "Choose your Titanfall 2 folder on the Home tab first.".into(), error: true });
+            self.modal = Some(Modal::Message { title: "Titanfall 2 Not Found".into(), text: "Choose your Titanfall 2 folder on the Home tab first.".into(), error: true });
             return;
         };
         let running = running_game_processes();
@@ -283,6 +298,66 @@ impl App {
                         }
                         Err(e) => (Err(e), None),
                     }
+                }
+                Action::InstallEverything { steam, ea, northstar, partyup, manager } => {
+                    let mut done: Vec<String> = Vec::new();
+                    let mut failed: Option<String> = None;
+                    if steam {
+                        log("Downloading the Steam installer");
+                        match run_installer(STEAM_INSTALLER, "SteamSetup.exe") {
+                            Ok(()) => done.push("The Steam installer is open: finish it and sign in.".into()),
+                            Err(e) => {
+                                open_url(STEAM_PAGE);
+                                done.push(format!("Couldn't start the Steam installer ({e}), so Steam's download page is open."));
+                            }
+                        }
+                    }
+                    if ea {
+                        log("Downloading the EA app installer");
+                        match run_installer(EA_INSTALLER, "EAappInstaller.exe") {
+                            Ok(()) => done.push("The EA app installer is open: finish it and sign in (Titanfall 2 starts through it).".into()),
+                            Err(e) => {
+                                open_url(EA_PAGE);
+                                done.push(format!("Couldn't start the EA app installer ({e}), so its download page is open."));
+                            }
+                        }
+                    }
+                    if let Some(n) = northstar {
+                        log(&format!("Downloading Northstar {} from GitHub", n.version));
+                        match download_northstar(&n.zip_url).and_then(|d| install_northstar(&game, &d)) {
+                            Ok(_) => done.push(format!("Northstar {} installed.", n.version)),
+                            Err(e) => failed = Some(format!("Northstar: {e}")),
+                        }
+                    }
+                    let mut label = None;
+                    if failed.is_none() {
+                        if let Some(r) = partyup {
+                            log(&format!("Downloading PartyUp {} from GitHub", r.label));
+                            match download(&r.zip_url).and_then(|d| install_zip(&game, &d)) {
+                                Ok(_) => {
+                                    done.push(format!("PartyUp {} installed.", r.label));
+                                    label = Some(r.label.clone());
+                                }
+                                Err(e) => failed = Some(format!("PartyUp: {e}")),
+                            }
+                        }
+                    }
+                    if let (None, Some(m)) = (&failed, manager) {
+                        // The manager goes last: it restarts into the new version.
+                        if let Some(l) = &label {
+                            save_label(l);
+                        }
+                        save_game_dir(&game);
+                        log(&format!("Updating the PartyUp Manager to {}", m.manager_version));
+                        let _ = tx.send(Msg::Restart(self_update(&m.manager_url, &m.manager_version)));
+                        return;
+                    }
+                    let result = match failed {
+                        Some(e) => Err(format!("{e}\n\n{}", done.join("\n"))),
+                        None if done.is_empty() => Ok("Everything is already installed and up to date.".to_string()),
+                        None => Ok(format!("{}\n\nPress Play when you're ready.", done.join("\n"))),
+                    };
+                    (result, label)
                 }
                 Action::InstallNorthstar(n) => {
                     log(&format!("Downloading Northstar {} from GitHub", n.version));
@@ -406,7 +481,7 @@ impl App {
                         }
                         Err(e) => {
                             self.log(format!("Failed: {e}"));
-                            self.modal = Some(Modal::Message { title: "That didn't work".into(), text: e, error: true });
+                            self.modal = Some(Modal::Message { title: "That Didn't Work".into(), text: e, error: true });
                         }
                     }
                 }
@@ -432,7 +507,7 @@ impl App {
                         }
                         Err(e) => {
                             self.log(format!("Couldn't update the manager: {e}"));
-                            self.modal = Some(Modal::Message { title: "Couldn't update the manager".into(), text: e, error: true });
+                            self.modal = Some(Modal::Message { title: "Couldn't Update the Manager".into(), text: e, error: true });
                         }
                     }
                 }
@@ -443,14 +518,14 @@ impl App {
                             self.log(format!("Bug report saved: {}", path.display()));
                             let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", path.display())).spawn();
                             self.modal = Some(Modal::Message {
-                                title: "Bug report ready".into(),
+                                title: "Bug Report Ready".into(),
                                 text: format!("Saved to:\n{}\n\nSend it with a short note on what you were doing when it went wrong.", path.display()),
                                 error: false,
                             });
                         }
                         Err(e) => {
                             self.log(format!("Bug report failed: {e}"));
-                            self.modal = Some(Modal::Message { title: "Couldn't make the bug report".into(), text: e, error: true });
+                            self.modal = Some(Modal::Message { title: "Couldn't Make the Bug Report".into(), text: e, error: true });
                         }
                     }
                 }
@@ -492,7 +567,7 @@ impl App {
                 }
             } else {
                 self.modal = Some(Modal::Message {
-                    title: "Titanfall 2 isn't in that folder".into(),
+                    title: "Titanfall 2 Isn't in That Folder".into(),
                     text: format!("{}\n\nPick the Titanfall 2 folder: the one that contains Titanfall2.exe.", game.display()),
                     error: true,
                 });
@@ -517,7 +592,7 @@ impl App {
 
     fn tabs(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (tab, name) in [(Tab::Home, "Home"), (Tab::Versions, "Versions"), (Tab::Mods, "Mod managers"), (Tab::Network, "Network"), (Tab::Tools, "Tools"), (Tab::Labs, "Labs & bug reports")] {
+            for (tab, name) in [(Tab::Home, "Home"), (Tab::Versions, "Versions"), (Tab::Mods, "Mods"), (Tab::Network, "Network"), (Tab::Tools, "Tools"), (Tab::Labs, "Labs & Bug Reports")] {
                 ui.selectable_value(&mut self.tab, tab, RichText::new(name).size(15.0));
             }
         });
@@ -542,7 +617,32 @@ impl App {
         });
     }
 
+    /// What Home's checklist and big button work from.
+    fn needs(&self) -> Needs {
+        let partyup_target = self.channels().and_then(|c| c.newest_on(&self.channel));
+        let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
+        let partyup = match (&partyup_target, &have) {
+            (Some(r), None) => Some(r.clone()),
+            (Some(r), Some(h)) if version_cmp(&r.label, h).is_gt() => Some(r.clone()),
+            _ => None,
+        };
+        let ns_latest = self.ns_latest.as_ref().and_then(|r| r.as_ref().ok()).cloned();
+        let northstar = match (&ns_latest, &self.northstar) {
+            (Some(n), None) => Some(n.clone()),
+            (Some(n), Some(h)) if version_cmp(&n.version, h).is_gt() => Some(n.clone()),
+            _ => None,
+        };
+        let manager = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.manager_track));
+        Needs { steam: !self.steam_ok, ea: !self.ea_ok, northstar, partyup, manager, partyup_target, ns_latest }
+    }
+
     fn home(&mut self, ui: &mut egui::Ui) {
+        if self.last_deps.elapsed() > Duration::from_secs(3) {
+            self.last_deps = Instant::now();
+            self.steam_ok = steam_installed();
+            self.ea_ok = ea_installed();
+            self.steam_up = steam_running();
+        }
         if let Some(b) = self.banner.clone() {
             egui::Frame::group(ui.style()).fill(Color32::from_rgb(30, 70, 40)).show(ui, |ui| {
                 ui.horizontal(|ui| {
@@ -555,100 +655,181 @@ impl App {
             ui.add_space(4.0);
         }
 
-        let manager_update = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|list| Channels::manager_update(list, &self.manager_track));
-        if let Some(m) = manager_update {
-            egui::Frame::group(ui.style()).fill(Color32::from_rgb(35, 55, 90)).show(ui, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    let older = version_cmp(&m.manager_version, MANAGER_VERSION).is_lt();
-                    let (text, button) = if older {
-                        (format!("Manager updates are set to Stable: go back to the stable PartyUp Manager {} (you have testing build {MANAGER_VERSION}).", m.manager_version), "Switch to the stable manager")
-                    } else {
-                        (format!("A newer PartyUp Manager is out: {} (you have {MANAGER_VERSION}).", m.manager_version), "Update the manager")
+        let n = self.needs();
+        let busy = self.busy();
+        let good = Color32::from_rgb(90, 220, 110);
+        let bad = Color32::from_rgb(235, 90, 90);
+        let warn = Color32::from_rgb(240, 200, 80);
+        let checking = self.releases.is_none() || self.ns_rx.is_some();
+
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            egui::Grid::new("deps").num_columns(3).spacing([18.0, 10.0]).show(ui, |ui| {
+                let mark = |ui: &mut egui::Ui, ok: Option<bool>| {
+                    let (t, c) = match ok {
+                        Some(true) => ("OK", good),
+                        Some(false) => ("Missing", bad),
+                        None => ("Update", warn),
                     };
-                    ui.label(RichText::new(text).color(Color32::WHITE));
-                    if ui.add_enabled(!self.busy(), egui::Button::new(button)).clicked() {
-                        let url = m.manager_url.clone();
-                        let version = m.manager_version.clone();
-                        self.spawn_job("Updating the PartyUp Manager", move |tx| {
-                            let _ = tx.send(Msg::Restart(self_update(&url, &version)));
+                    ui.label(RichText::new(t).color(c).strong());
+                };
+
+                ui.label(RichText::new("Steam").strong());
+                mark(ui, Some(self.steam_ok));
+                ui.label(RichText::new(if !self.steam_ok { "Not installed" } else if self.steam_up { "Installed, running" } else { "Installed (starts when you press Play)" }).weak());
+                ui.end_row();
+
+                ui.label(RichText::new("EA App").strong());
+                mark(ui, Some(self.ea_ok));
+                ui.label(RichText::new(if self.ea_ok { "Installed (Titanfall 2 starts through it)" } else { "Not installed: Titanfall 2 needs it, even from Steam" }).weak());
+                ui.end_row();
+
+                ui.label(RichText::new("Titanfall 2").strong());
+                mark(ui, Some(self.game.is_some()));
+                ui.horizontal(|ui| {
+                    match &self.game {
+                        Some(g) => {
+                            ui.label(RichText::new(g.display().to_string()).weak());
+                        }
+                        None => {
+                            ui.label(RichText::new("Not found").weak());
+                            if self.steam_ok && ui.small_button("Install in Steam").clicked() {
+                                open_url(TF2_STEAM_INSTALL);
+                            }
+                            if !self.steam_ok && ui.small_button("Store Page").clicked() {
+                                open_url(TF2_STORE_PAGE);
+                            }
+                        }
+                    }
+                    if ui.add_enabled(!busy, egui::Button::new("Change...").small()).clicked() {
+                        self.pick_folder();
+                    }
+                });
+                ui.end_row();
+
+                ui.label(RichText::new("Northstar").strong());
+                mark(ui, if self.northstar.is_none() { Some(false) } else if n.northstar.is_some() { None } else { Some(true) });
+                ui.label(RichText::new(match (&self.northstar, &n.northstar) {
+                    (None, _) => "Not installed".to_string(),
+                    (Some(v), Some(up)) => format!("{v}, {} is out", up.version),
+                    (Some(v), None) => v.clone(),
+                }).weak());
+                ui.end_row();
+
+                ui.label(RichText::new("PartyUp").strong());
+                mark(ui, if self.installed.is_none() { Some(false) } else if n.partyup.is_some() { None } else { Some(true) });
+                let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
+                ui.label(RichText::new(match (&have, &n.partyup) {
+                    (None, _) => "Not installed".to_string(),
+                    (Some(v), Some(up)) => format!("{v}, {} is out", up.label),
+                    (Some(v), None) => format!("{v} ({} channel)", self.channel),
+                }).weak());
+                ui.end_row();
+
+                ui.label(RichText::new("PartyUp Manager").strong());
+                mark(ui, if n.manager.is_some() { None } else { Some(true) });
+                ui.label(RichText::new(match &n.manager {
+                    Some(m) if version_cmp(&m.manager_version, MANAGER_VERSION).is_lt() => format!("{MANAGER_VERSION}, switching back to stable {}", m.manager_version),
+                    Some(m) => format!("{MANAGER_VERSION}, {} is out", m.manager_version),
+                    None => MANAGER_VERSION.to_string(),
+                }).weak());
+                ui.end_row();
+            });
+        });
+
+        ui.add_space(10.0);
+        let anything = n.steam || n.ea || n.northstar.is_some() || n.partyup.is_some() || n.manager.is_some();
+        let fresh = self.northstar.is_none() || self.installed.is_none();
+        let ready = self.game.is_some() && self.northstar.is_some() && self.installed.is_some();
+        let game_up = !self.running.is_empty();
+        let big = |t: &str| RichText::new(t).strong().size(20.0);
+        ui.horizontal(|ui| {
+            if anything {
+                let text = if fresh { "Install Everything" } else { "Update Everything" };
+                let can = !busy && !checking && (self.game.is_some() || n.steam || n.ea);
+                let tip = {
+                    let mut parts = Vec::new();
+                    if n.steam {
+                        parts.push("Steam (its installer opens)".to_string());
+                    }
+                    if n.ea {
+                        parts.push("the EA app (its installer opens)".to_string());
+                    }
+                    if let Some(x) = &n.northstar {
+                        parts.push(format!("Northstar {}", x.version));
+                    }
+                    if let Some(x) = &n.partyup {
+                        parts.push(format!("PartyUp {}", x.label));
+                    }
+                    if let Some(x) = &n.manager {
+                        parts.push(format!("PartyUp Manager {} (restarts the manager)", x.manager_version));
+                    }
+                    parts.join(", ")
+                };
+                if ui.add_enabled(can, egui::Button::new(big(text)).min_size(egui::vec2(260.0, 48.0)).fill(Color32::from_rgb(40, 90, 160))).on_hover_text(tip).clicked() {
+                    if self.game.is_some() {
+                        self.start(Action::InstallEverything { steam: n.steam, ea: n.ea, northstar: n.northstar.clone(), partyup: n.partyup.clone(), manager: n.manager.clone() });
+                    } else {
+                        // No game yet: Steam and the EA app first, then Titanfall 2 from Steam.
+                        let (steam, ea) = (n.steam, n.ea);
+                        self.spawn_job("Installing Steam and the EA app", move |tx| {
+                            let mut lines = Vec::new();
+                            if steam {
+                                let _ = tx.send(Msg::Log("Downloading the Steam installer".into()));
+                                lines.push(match run_installer(STEAM_INSTALLER, "SteamSetup.exe") {
+                                    Ok(()) => "The Steam installer is open: finish it and sign in.".to_string(),
+                                    Err(e) => {
+                                        open_url(STEAM_PAGE);
+                                        format!("Couldn't start the Steam installer ({e}), so Steam's download page is open.")
+                                    }
+                                });
+                            }
+                            if ea {
+                                let _ = tx.send(Msg::Log("Downloading the EA app installer".into()));
+                                lines.push(match run_installer(EA_INSTALLER, "EAappInstaller.exe") {
+                                    Ok(()) => "The EA app installer is open: finish it and sign in.".to_string(),
+                                    Err(e) => {
+                                        open_url(EA_PAGE);
+                                        format!("Couldn't start the EA app installer ({e}), so its download page is open.")
+                                    }
+                                });
+                            }
+                            lines.push("Then install Titanfall 2 in Steam (Install in Steam on Home) and press Install Everything again.".into());
+                            let _ = tx.send(Msg::Done { result: Ok(lines.join("\n")), label: None });
                         });
                     }
-                });
-            });
-            ui.add_space(4.0);
-        }
-
-        let newest = self.newest_for_me();
-        egui::Grid::new("status").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
-            ui.label("Titanfall 2 folder");
-            ui.horizontal(|ui| {
-                match &self.game {
-                    Some(g) => ui.label(g.display().to_string()),
-                    None => ui.label(RichText::new("Not found").color(Color32::LIGHT_RED)),
-                };
-                if ui.add_enabled(!self.busy(), egui::Button::new("Change...")).clicked() {
-                    self.pick_folder();
                 }
-            });
-            ui.end_row();
-
-            ui.label("Northstar");
-            ui.horizontal(|ui| {
-                match &self.northstar {
-                    Some(v) => ui.label(format!("Northstar {v}")),
-                    None if self.game.is_some() => ui.label(RichText::new("Not installed").color(Color32::LIGHT_RED)),
-                    None => ui.label(RichText::new("-").weak()),
-                };
-                if let Some((text, n)) = self.northstar_button() {
-                    let needed = self.northstar.as_ref().map(|h| version_cmp(&n.version, h).is_gt()).unwrap_or(true);
-                    if needed && ui.add_enabled(!self.busy() && self.game.is_some(), egui::Button::new(text)).clicked() {
-                        self.start(Action::InstallNorthstar(n));
-                    }
-                }
-            });
-            ui.end_row();
-
-            ui.label("Installed");
-            match (&self.installed, self.label()) {
-                (Some(v), Some(l)) if !l.is_empty() => ui.label(RichText::new(format!("PartyUp {l}")).strong()),
-                (Some(v), _) => ui.label(RichText::new(format!("PartyUp {v}")).strong()),
-                (None, _) => ui.label(RichText::new("Not installed").color(Color32::LIGHT_RED)),
-            };
-            ui.end_row();
-
-            ui.label("Channel");
-            ui.horizontal(|ui| {
-                let names = self.channels().map(|c| c.names()).unwrap_or_else(|| vec!["stable".into(), "beta".into(), "alpha".into(), "labs".into()]);
-                let before = self.channel.clone();
-                egui::ComboBox::from_id_salt("channel").selected_text(channel_title(&self.channel)).show_ui(ui, |ui| {
-                    for n in &names {
-                        ui.selectable_value(&mut self.channel, n.clone(), channel_title(n));
-                    }
-                });
-                if self.channel != before {
-                    save_channel_choice(&self.channel);
-                }
-                ui.label(RichText::new(channel_blurb(&self.channel)).weak());
-            });
-            ui.end_row();
-
-            ui.label("Online");
-            match (&self.releases, &newest) {
-                (_, Some(r)) => ui.label(RichText::new(format!("Update available: {} ({})", r.label, r.channel())).color(Color32::LIGHT_GREEN)),
-                (Some(Ok(_)), None) => ui.label("Up to date for your channel"),
-                (Some(Err(_)), None) => ui.label(RichText::new("Couldn't reach GitHub").weak()),
-                (None, None) => ui.label(RichText::new("Checking...").weak()),
-            };
-            ui.end_row();
-
-            ui.label("Titanfall 2");
-            if self.running.is_empty() {
-                ui.label("Not running");
-            } else {
-                ui.label(RichText::new(format!("Running: {}", self.running.join(", "))).color(Color32::YELLOW));
             }
-            ui.end_row();
+            let play_text = if game_up { "Game Running" } else { "Play" };
+            if ui
+                .add_enabled(ready && !busy && !game_up, egui::Button::new(big(play_text)).min_size(egui::vec2(200.0, 48.0)).fill(Color32::from_rgb(40, 130, 60)))
+                .on_hover_text("Starts Steam if it's closed, then Titanfall 2 with Northstar and PartyUp.")
+                .clicked()
+            {
+                if let Some(g) = self.game.clone() {
+                    self.spawn_job("Starting the game", move |tx| {
+                        let log = |s: &str| {
+                            let _ = tx.send(Msg::Log(s.to_string()));
+                        };
+                        let result = play(&g, &log);
+                        let _ = tx.send(Msg::Done { result, label: None });
+                    });
+                }
+            }
         });
+        ui.add_space(4.0);
+        let hint = if self.game.is_none() {
+            "Install Titanfall 2 (or choose its folder), then press Install Everything."
+        } else if checking {
+            "Checking what's new..."
+        } else if anything {
+            "One click installs or updates everything that's missing or out of date. Then press Play."
+        } else if ready {
+            "Everything is installed and up to date."
+        } else {
+            ""
+        };
+        ui.label(RichText::new(hint).weak());
 
         if self.disabled {
             ui.horizontal(|ui| {
@@ -667,75 +848,35 @@ impl App {
         if self.strays > 0 {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{} old PartyUp cop{} in R2Northstar\\mods can load twice.", self.strays, if self.strays == 1 { "y" } else { "ies" })).color(Color32::YELLOW));
-                if ui.add_enabled(!self.busy(), egui::Button::new("Remove")).clicked() {
+                if ui.add_enabled(!busy, egui::Button::new("Remove")).clicked() {
                     self.start(Action::RemoveStrays);
                 }
             });
         }
+    }
 
-        ui.add_space(10.0);
-        let target = self.channels().and_then(|c| c.newest_on(&self.channel));
-        let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
-        let can = !self.busy() && self.game.is_some();
-        ui.horizontal_wrapped(|ui| {
-            match &target {
-                Some(r) => {
-                    let text = match &have {
-                        None => format!("Install PartyUp {}", r.label),
-                        Some(h) if version_cmp(&r.label, h).is_gt() => format!("Update to PartyUp {}", r.label),
-                        Some(h) if version_cmp(&r.label, h).is_lt() => format!("Switch to PartyUp {}", r.label),
-                        Some(_) => format!("Repair PartyUp {}", r.label),
-                    };
-                    if ui.add_enabled(can, egui::Button::new(RichText::new(text).strong().size(16.0))).clicked() {
-                        self.start(Action::InstallRelease(r.clone()));
-                    }
+    fn channel_picker(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("PartyUp Channel").strong());
+            let names = self.channels().map(|c| c.names()).unwrap_or_else(|| vec!["stable".into(), "beta".into(), "alpha".into(), "labs".into()]);
+            let before = self.channel.clone();
+            egui::ComboBox::from_id_salt("channel").selected_text(channel_title(&self.channel)).show_ui(ui, |ui| {
+                for n in &names {
+                    ui.selectable_value(&mut self.channel, n.clone(), channel_title(n));
                 }
-                None => {
-                    let text = match &self.releases {
-                        None => "Checking GitHub...".to_string(),
-                        Some(Err(_)) => "GitHub unreachable: Tools has Install from a zip file".to_string(),
-                        Some(Ok(_)) => format!("No {} build online right now", self.channel),
-                    };
-                    ui.add_enabled(false, egui::Button::new(RichText::new(text).size(16.0)));
-                }
+            });
+            if self.channel != before {
+                save_channel_choice(&self.channel);
             }
-            let can_launch = self.installed.is_some() && self.northstar.is_some();
-            let steam_copy = self.game.as_ref().and_then(|g| steam_launcher(g)).is_some();
-            if steam_copy {
-                if ui
-                    .add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new("Launch with Steam").size(16.0)))
-                    .on_hover_text("Steam starts Titanfall 2 with -northstar. The Steam overlay (Shift+Tab) works this way. Steam may ask once to allow the launch option.")
-                    .clicked()
-                {
-                    if let Some(g) = &self.game {
-                        match launch_with_steam(g, &[]) {
-                            Ok(()) => self.log("Asked Steam to start Titanfall 2 with Northstar. In the lobby, open PartyUp > Party."),
-                            Err(e) => self.log(e),
-                        }
-                    }
-                }
-            }
-            let ea_label = if steam_copy { "Launch with EA app" } else { "Launch Game" };
-            if ui
-                .add_enabled(can_launch && !self.busy(), egui::Button::new(RichText::new(ea_label).size(16.0)))
-                .on_hover_text("Starts NorthstarLauncher.exe directly, which goes through the EA app, like FlightCore does.")
-                .clicked()
-            {
-                if let Some(g) = &self.game {
-                    match launch_northstar(g) {
-                        Ok(()) => self.log("Starting Titanfall 2 with Northstar. In the lobby, open PartyUp > Party."),
-                        Err(e) => self.log(e),
-                    }
-                }
-            }
+            ui.label(RichText::new(format!("{} Home's Update Everything follows this channel.", channel_blurb(&self.channel))).weak());
         });
-        ui.add_space(6.0);
-        ui.label(RichText::new("Installing keeps a backup of the version you had, and puts it back if something goes wrong. Your settings are kept.").weak());
     }
 
     fn versions(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            ui.label("Pick any version from GitHub. Labs builds are invited playtests of one experimental feature.");
+        self.channel_picker(ui);
+        ui.separator();
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new("Pick any version from GitHub. Labs builds are invited playtests of one experimental feature.").weak());
             if ui.add_enabled(self.releases_rx.is_none(), egui::Button::new("Refresh")).clicked() {
                 self.check_online();
             }
@@ -788,7 +929,7 @@ impl App {
                     });
                     ui.label(RichText::new(what).weak());
                     if let Some(r) = &rel {
-                        egui::CollapsingHeader::new("What's new").id_salt(title).show(ui, |ui| {
+                        egui::CollapsingHeader::new("What's New").id_salt(title).show(ui, |ui| {
                             ui.label(plain_notes(&r.notes, 4000));
                         });
                     }
@@ -798,7 +939,7 @@ impl App {
             // ---- Every version, for going back to an older one
             ui.add_space(6.0);
             let all: Vec<Release> = self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|l| l.iter().filter(|r| !r.is_manager).cloned().collect()).unwrap_or_default();
-            egui::CollapsingHeader::new(RichText::new(format!("All versions ({})", all.len())).strong().size(16.0)).id_salt("all_versions").show(ui, |ui| {
+            egui::CollapsingHeader::new(RichText::new(format!("All Versions ({})", all.len())).strong().size(16.0)).id_salt("all_versions").show(ui, |ui| {
                 ui.label(RichText::new("Install any version, older ones included. Everyone in a party should be on the same version. Your settings are kept, and Home will offer the newest build on your channel again.").weak());
                 let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
                 egui::Grid::new("all_versions_grid").num_columns(3).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
@@ -817,7 +958,7 @@ impl App {
                         ui.end_row();
                     }
                 });
-                if ui.link("Older releases on GitHub").clicked() {
+                if ui.link("Older Releases on GitHub").clicked() {
                     let _ = std::process::Command::new("explorer.exe").arg(RELEASES_PAGE).spawn();
                 }
             });
@@ -842,13 +983,11 @@ impl App {
         let newest = self.channels().and_then(|c| c.newest_on(&self.channel));
         let show_core = self.show_core;
 
-        ui.horizontal(|ui| {
-            ui.label("The Northstar mods installed in your Titanfall 2 folder and in each r2modman or Thunderstore Mod Manager profile.");
-            ui.checkbox(&mut self.show_core, "Show Northstar's own mods");
-        });
+        ui.label(RichText::new("The Northstar mods installed in your Titanfall 2 folder and in each r2modman or Thunderstore Mod Manager profile.").weak());
+        ui.checkbox(&mut self.show_core, "Show Northstar's Own Mods");
         egui::ScrollArea::vertical().show(ui, |ui| {
             // ---- the game folder
-            ui.heading("Titanfall 2 folder");
+            ui.heading("Titanfall 2 Folder");
             match &self.game {
                 None => {
                     ui.label(RichText::new("Titanfall 2 wasn't found. Choose its folder on Home.").weak());
@@ -867,12 +1006,10 @@ impl App {
             // ---- mod manager profiles
             if !self.profiles.is_empty() {
                 ui.separator();
-                ui.heading("r2modman and Thunderstore Mod Manager profiles");
+                ui.heading("r2modman and Thunderstore Mod Manager Profiles");
                 let can_launch = self.game.as_ref().map(|g| g.join("NorthstarLauncher.exe").is_file()).unwrap_or(false);
-                let steam_copy = self.game.as_ref().and_then(|g| steam_launcher(g)).is_some();
                 let mut action = None;
                 let mut launch = None;
-                let mut launch_steam = None;
                 for (i, (p, v, mods)) in self.profiles.iter().enumerate() {
                     let shown = mods.iter().filter(|m| show_core || !m.core).count();
                     let title = format!("{}: {}  ({} mod{}{})", p.manager, p.name, shown, if shown == 1 { "" } else { "s" }, match v {
@@ -891,10 +1028,7 @@ impl App {
                                     action = Some(Action::InstallToProfile(p.clone(), r.clone()));
                                 }
                             }
-                            if steam_copy && ui.add_enabled(!busy && can_launch, egui::Button::new("Launch (Steam)")).clicked() {
-                                launch_steam = Some(p.clone());
-                            }
-                            if ui.add_enabled(!busy && can_launch, egui::Button::new(if steam_copy { "Launch (EA)" } else { "Launch" })).clicked() {
+                            if ui.add_enabled(!busy && can_launch, egui::Button::new("Launch")).clicked() {
                                 launch = Some(p.clone());
                             }
                             if ui.button("Folder").clicked() {
@@ -906,12 +1040,6 @@ impl App {
                 }
                 if let Some(a) = action {
                     self.start(a);
-                }
-                if let (Some(p), Some(g)) = (launch_steam, self.game.clone()) {
-                    match launch_profile_steam(&g, &p) {
-                        Ok(()) => self.log(format!("Asked Steam to start Northstar with the {} profile \"{}\".", p.manager, p.name)),
-                        Err(e) => self.log(e),
-                    }
                 }
                 if let (Some(p), Some(g)) = (launch, self.game.clone()) {
                     match launch_profile(&g, &p) {
@@ -990,35 +1118,35 @@ impl App {
                     self.start(Action::InstallNorthstar(n));
                 }
             }
-            if ui.add_enabled(self.ns_rx.is_none(), egui::Button::new("Check again")).clicked() {
+            if ui.add_enabled(self.ns_rx.is_none(), egui::Button::new("Check Again")).clicked() {
                 self.ns_latest = None;
                 self.check_northstar();
             }
-            if ui.button("Release notes").clicked() {
+            if ui.button("Release Notes").clicked() {
                 let _ = std::process::Command::new("explorer.exe").arg(NORTHSTAR_RELEASES_PAGE).spawn();
             }
         });
         if let Some(Ok(n)) = &self.ns_latest {
-            egui::CollapsingHeader::new(format!("What's new in Northstar {}", n.version)).id_salt("ns_notes").show(ui, |ui| {
+            egui::CollapsingHeader::new(format!("What's New in Northstar {}", n.version)).id_salt("ns_notes").show(ui, |ui| {
                 ui.label(plain_notes(&n.notes, 3000));
             });
         }
         ui.separator();
         ui.horizontal_wrapped(|ui| {
-            if ui.add_enabled(has_game && self.installed.is_some(), egui::Button::new("Open the PartyUp folder")).clicked() {
+            if ui.add_enabled(has_game && self.installed.is_some(), egui::Button::new("Open the PartyUp Folder")).clicked() {
                 if let Some(p) = self.game.as_ref().and_then(|g| installed_packages(&g.join("R2Northstar").join("packages")).into_iter().next()) {
                     open_folder(&p);
                 }
             }
-            if ui.add_enabled(has_game, egui::Button::new("Open Northstar's logs")).clicked() {
+            if ui.add_enabled(has_game, egui::Button::new("Open Northstar's Logs")).clicked() {
                 if let Some(g) = &self.game {
                     open_folder(&g.join("R2Northstar").join("logs"));
                 }
             }
-            if ui.add_enabled(!self.busy(), egui::Button::new("Change Titanfall 2 folder")).clicked() {
+            if ui.add_enabled(!self.busy(), egui::Button::new("Change Titanfall 2 Folder")).clicked() {
                 self.pick_folder();
             }
-            if ui.add_enabled(can, egui::Button::new("Install from a zip file...")).on_hover_text("For offline installs: a PartyUp-<version>.zip from GitHub or Thunderstore.").clicked() {
+            if ui.add_enabled(can, egui::Button::new("Install from a Zip File...")).on_hover_text("For offline installs: a PartyUp-<version>.zip from GitHub or Thunderstore.").clicked() {
                 if let Some(path) = rfd::FileDialog::new().set_title("Pick a PartyUp package zip").add_filter("PartyUp package", &["zip"]).pick_file() {
                     self.start(Action::InstallZip(path));
                 }
@@ -1029,7 +1157,7 @@ impl App {
             Some(v) => {
                 ui.horizontal(|ui| {
                     ui.label(format!("Previous version kept as a backup: {v}"));
-                    if ui.add_enabled(can, egui::Button::new("Restore it")).clicked() {
+                    if ui.add_enabled(can, egui::Button::new("Restore It")).clicked() {
                         self.start(Action::Restore);
                     }
                 });
@@ -1038,15 +1166,15 @@ impl App {
                 ui.label(RichText::new("No previous version backed up yet (one is kept each time you install).").weak());
             }
         }
-        if self.strays > 0 && ui.add_enabled(can, egui::Button::new(format!("Remove {} old copies from R2Northstar\\mods", self.strays))).clicked() {
+        if self.strays > 0 && ui.add_enabled(can, egui::Button::new(format!("Remove {} Old Copies from R2Northstar\\mods", self.strays))).clicked() {
             self.start(Action::RemoveStrays);
         }
         ui.separator();
         ui.horizontal(|ui| {
-            ui.label(RichText::new("Manager updates").strong());
+            ui.label(RichText::new("Manager Updates").strong());
             let before = self.manager_track.clone();
             ui.radio_value(&mut self.manager_track, "stable".to_string(), "Stable");
-            ui.radio_value(&mut self.manager_track, "testing".to_string(), "Testing (experimental manager builds)");
+            ui.radio_value(&mut self.manager_track, "testing".to_string(), "Testing (Experimental Manager Builds)");
             if self.manager_track != before {
                 save_manager_track(&self.manager_track);
             }
@@ -1054,7 +1182,7 @@ impl App {
         ui.label(RichText::new(format!("This is PartyUp Manager {MANAGER_VERSION}. It updates itself from manager releases on GitHub.")).weak());
         ui.separator();
         ui.label(RichText::new("Uninstall").strong());
-        ui.checkbox(&mut self.remove_settings, "Also remove my recent players, favorites and settings (%APPDATA%\\PartyUp)");
+        ui.checkbox(&mut self.remove_settings, "Also Remove My Recent Players, Favorites and Settings (%APPDATA%\\PartyUp)");
         if ui.add_enabled(can && (self.installed.is_some() || self.strays > 0), egui::Button::new(RichText::new("Uninstall PartyUp").color(Color32::LIGHT_RED))).clicked() {
             self.modal = Some(Modal::ConfirmUninstall);
         }
@@ -1067,9 +1195,9 @@ impl App {
             ui.label("Labs builds are invited playtests. Pick one under Versions if you've been invited.");
         }
         ui.add_space(6.0);
-        ui.label(RichText::new("Bug report").strong());
+        ui.label(RichText::new("Bug Report").strong());
         ui.label("Makes a zip on your Desktop with your two newest Northstar logs (they include your Steam name), your mod list, versions and a network check. Nothing is uploaded: send the zip to the PartyUp dev on Discord or in a GitHub issue.");
-        if ui.add_enabled(!self.busy() && self.game.is_some(), egui::Button::new(RichText::new("Make a bug report").size(16.0))).clicked() {
+        if ui.add_enabled(!self.busy() && self.game.is_some(), egui::Button::new(RichText::new("Make a Bug Report").size(16.0))).clicked() {
             let game = self.game.clone().unwrap_or_default();
             let installed = self.installed.clone();
             self.spawn_job("Making the bug report", move |tx| {
@@ -1084,12 +1212,12 @@ impl App {
             ui.horizontal(|ui| {
                 let can = !self.busy() && self.game.is_some();
                 if let Some(s) = ch.as_ref().and_then(|c| c.stable.clone()) {
-                    if ui.add_enabled(can, egui::Button::new(format!("Back to stable {}", s.label))).clicked() {
+                    if ui.add_enabled(can, egui::Button::new(format!("Back to Stable {}", s.label))).clicked() {
                         self.start(Action::InstallRelease(s));
                     }
                 }
                 if let Some(a) = ch.as_ref().and_then(|c| c.alpha.clone()) {
-                    if ui.add_enabled(can, egui::Button::new(format!("Go to alpha {}", a.label))).clicked() {
+                    if ui.add_enabled(can, egui::Button::new(format!("Go to Alpha {}", a.label))).clicked() {
                         self.start(Action::InstallRelease(a));
                     }
                 }
@@ -1109,7 +1237,7 @@ impl App {
         let mut keep = true;
         let mut next: Option<Action> = None;
         let title = match &modal {
-            Modal::GameRunning(_) => "Titanfall 2 is running".to_string(),
+            Modal::GameRunning(_) => "Titanfall 2 Is Running".to_string(),
             Modal::ConfirmUninstall => "Uninstall PartyUp?".to_string(),
             Modal::Message { title, .. } => title.clone(),
         };
@@ -1123,13 +1251,13 @@ impl App {
                     Modal::GameRunning(action) => {
                         ui.label(format!("Running now: {}. PartyUp's files are in use while the game is open.", self.running.join(", ")));
                         ui.horizontal(|ui| {
-                            if ui.button("Close Titanfall 2 for me").on_hover_text("Unsaved progress in a match is lost.").clicked() {
+                            if ui.button("Close Titanfall 2 for Me").on_hover_text("Unsaved progress in a match is lost.").clicked() {
                                 procs::kill(&["titanfall2.exe", "northstarlauncher.exe", "partyupsteam.exe"]);
                                 std::thread::sleep(Duration::from_millis(1500));
                                 next = Some(action.clone());
                                 keep = false;
                             }
-                            if ui.button("I closed it, continue").clicked() {
+                            if ui.button("I Closed It, Continue").clicked() {
                                 next = Some(action.clone());
                                 keep = false;
                             }
@@ -1238,4 +1366,16 @@ fn mod_table(ui: &mut egui::Ui, id: impl std::hash::Hash, mods: &[InstalledMod],
             ui.end_row();
         }
     });
+}
+
+struct Needs {
+    steam: bool,
+    ea: bool,
+    northstar: Option<NorthstarRelease>,
+    partyup: Option<Release>,
+    manager: Option<Release>,
+    #[allow(dead_code)]
+    partyup_target: Option<Release>,
+    #[allow(dead_code)]
+    ns_latest: Option<NorthstarRelease>,
 }
