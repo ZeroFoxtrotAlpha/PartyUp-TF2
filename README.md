@@ -207,6 +207,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 |---|---|
 | FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager, r2modman, or install by hand (see [Install](#install)). |
 | Following the leader to a public server fails with *"the Steam relay didn't open"* | The leader's hosting was still on. Fixed in [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1); on 1.6.1 the leader types `/p host stop`, then members press **Rejoin**. |
+| In the private match lobby, party chat doesn't work, the Party page won't open, or picking a team does nothing | Known issues, planned for 1.6.2. For now, use `/p <message>` for party chat and invite people before the leader starts the private match. |
 | Opening the Scoreboard tab after a match drops you to the main menu | A Northstar scoreboard bug after free-for-all modes (Gun Game, Sticks and Stones) in a private match; as host it ends the match for everyone. Skip that tab after those modes. |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
@@ -224,6 +225,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 ## Roadmap
 
 Coming next (each is its own release):
+- **1.6.2: Private match fixes** (on beta first): party chat, the Party page and invites, and team selection in the private match lobby. The relay follow fix is already in [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1).
 - **1.7: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
 - **1.8: Steam, Discord and Spotify:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, Discord presence and invites, and Spotify integration.
 - **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
