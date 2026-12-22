@@ -8,6 +8,7 @@ Each numbered section is its own release. Items marked *server add-on* need code
 On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1) and later betas, then stable.
 - [x] **Following the leader to a public server** when their private match hosting was left on ("the Steam relay didn't open") *(1.6.2-beta.1)*
 - [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
+- [ ] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options.
 - [ ] **Team selection in the private match lobby:** picking a team doesn't work.
 
 ## 1.7: Servers and comfort
