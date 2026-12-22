@@ -319,6 +319,20 @@ impl Channels {
             .filter(|r| version_cmp(&r.manager_version, MANAGER_VERSION).is_gt())
             .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
             .cloned()
+            .or_else(|| Self::manager_switch_back(releases, track))
+    }
+
+    /// A testing manager whose track was set back to Stable: the newest stable manager, even if
+    /// its version is older, so you can go back to the stable track.
+    pub fn manager_switch_back(releases: &[Release], track: &str) -> Option<Release> {
+        if track != "stable" || channel_of(MANAGER_VERSION) == "stable" {
+            return None;
+        }
+        releases
+            .iter()
+            .filter(|r| r.is_manager && !r.manager_url.is_empty() && channel_of(&r.manager_version) == "stable")
+            .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
+            .cloned()
     }
 
     /// The newest release on a channel ("stable", "beta", "alpha", "labs" or any other).
@@ -488,6 +502,11 @@ pub fn is_northstar_dir(p: &Path) -> bool {
     p.join("R2Northstar").is_dir()
 }
 
+/// A Titanfall 2 folder, with or without Northstar (the manager can install Northstar).
+pub fn is_titanfall_dir(p: &Path) -> bool {
+    is_northstar_dir(p) || p.join("Titanfall2.exe").is_file()
+}
+
 pub fn saved_game_dir() -> Option<PathBuf> {
     use winreg::enums::HKEY_CURRENT_USER;
     let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("GamePath").ok()?;
@@ -595,7 +614,9 @@ pub fn find_titanfall() -> Option<PathBuf> {
     ]
     .iter()
     .map(PathBuf::from);
-    steam.into_iter().chain(ea).chain(defaults).find(|p| is_northstar_dir(p))
+    let all: Vec<PathBuf> = steam.into_iter().chain(ea).chain(defaults).collect();
+    // A folder that already has Northstar wins over a plain Titanfall 2 install.
+    all.iter().find(|p| is_northstar_dir(p)).or_else(|| all.iter().find(|p| is_titanfall_dir(p))).cloned()
 }
 
 // ---------------------------------------------------------------- updating the manager itself

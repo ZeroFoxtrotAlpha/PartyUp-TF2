@@ -2,6 +2,14 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0-testing.4
+
+- **Install and update Northstar** from the manager, like FlightCore: **Tools** shows the installed and newest Northstar with **Install / Update / Repair Northstar**, and Home shows the Northstar version with an install or update button when one is needed. It downloads the newest Northstar release from GitHub, replaces Northstar's own mods, and keeps your other mods, PartyUp and `ns_startup_args.txt`. A Titanfall 2 folder without Northstar can now be picked.
+- **Go back to an older PartyUp:** **Versions → All versions** lists every release with **Install**, **Update**, **Downgrade** or **Reinstall**.
+- **Go back to the stable manager:** setting **Tools → Manager updates** to Stable on a testing manager offers the newest stable manager on Home, even though its version number is lower.
+- **Mod managers tab shows installed mods:** the mods in your Titanfall 2 folder and in each r2modman or Thunderstore Mod Manager profile, with version and on/off. Northstar's own mods are hidden unless you tick **Show Northstar's own mods**. Profiles keep Install PartyUp, Launch and Folder.
+- **Removed:** the Thunderstore and FlightCore sections of the Mod managers tab.
+
 ## 0.2.0-testing.3
 
 - **Launch with Steam** next to **Launch with EA app** on Home, for Steam copies of Titanfall 2. Steam starts the game with `-northstar` itself, so the Steam overlay (Shift+Tab) works and the EA app isn't what starts it. Steam may ask once to allow the launch option. Non-Steam copies keep a single **Launch Game** button.

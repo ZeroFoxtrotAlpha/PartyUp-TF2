@@ -19,6 +19,7 @@
 mod app;
 mod core;
 mod mods;
+mod northstar;
 
 use crate::core::*;
 use std::path::PathBuf;
@@ -63,7 +64,7 @@ fn main() {
         }
     });
 
-    let game = path_arg.or_else(saved_game_dir).or_else(find_titanfall).filter(|p| is_northstar_dir(p));
+    let game = path_arg.or_else(saved_game_dir).or_else(find_titanfall).filter(|p| is_titanfall_dir(p));
 
     // ---- scripted use
     if quiet || has("/install") || has("/update") || has("/uninstall") || has("/zip") {
