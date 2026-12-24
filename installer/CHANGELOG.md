@@ -2,6 +2,10 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0-testing.7
+
+- **Fixed: "The Northstar download isn't a zip file (Could not find EOCD)".** Downloads had a two-minute limit for the whole file, so a big download like Northstar could arrive cut short on a slower connection. Now only a stalled connection times out, a download that arrives short is reported as cut off (with how much arrived), and Northstar's download is tried a second time before giving up.
+
 ## 0.2.0-testing.6
 
 - **Updating cleans up old managers.** Every time it starts, the manager removes older copies of itself from its folder (`PartyUp-Manager-<version>.exe` for its own version or older, a browser's `(1)` copies, and leftovers from an update), and keeps trying for a minute while the old one closes. Newer copies, channel-named copies (`...-labs.exe`) and anything else in the folder are left alone.

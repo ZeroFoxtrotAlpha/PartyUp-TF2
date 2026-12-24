@@ -438,17 +438,38 @@ pub fn http_get(url: &str, accept: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn http_get_timeout(url: &str, accept: &str, secs: u64) -> Result<Vec<u8>, String> {
-    let resp = ureq::get(url)
-        .set("User-Agent", "PartyUp-Setup")
+    // No limit on the whole download, only on connecting and on each read stalling, so a big
+    // file (Northstar is tens of MB) on a slow connection still finishes.
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(secs.min(30)))
+        .timeout_read(std::time::Duration::from_secs(60))
+        .redirects(10)
+        .build();
+    let resp = agent
+        .get(url)
+        .set("User-Agent", "PartyUp-Manager")
         .set("Accept", accept)
-        .timeout(std::time::Duration::from_secs(secs))
         .call()
         .map_err(|e| match e {
             ureq::Error::Status(code, _) => format!("GitHub answered with error {code}."),
             other => format!("Couldn't reach GitHub ({other})."),
         })?;
+    let expected: Option<u64> = resp.header("Content-Length").and_then(|v| v.trim().parse().ok());
+    const LIMIT: u64 = 512 * 1024 * 1024;
     let mut data = Vec::new();
-    resp.into_reader().take(100 * 1024 * 1024).read_to_end(&mut data).map_err(|e| format!("Download failed ({e})."))?;
+    resp.into_reader().take(LIMIT + 1).read_to_end(&mut data).map_err(|e| format!("The download stopped partway ({e}). Check your connection and try again."))?;
+    if data.len() as u64 > LIMIT {
+        return Err("The download is bigger than expected, so it was stopped.".into());
+    }
+    if let Some(len) = expected {
+        if data.len() as u64 != len {
+            return Err(format!(
+                "The download was cut off ({:.1} of {:.1} MB). Check your connection and try again.",
+                data.len() as f64 / 1_048_576.0,
+                len as f64 / 1_048_576.0
+            ));
+        }
+    }
     Ok(data)
 }
 

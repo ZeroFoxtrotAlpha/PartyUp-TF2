@@ -65,10 +65,22 @@ pub fn northstar_latest() -> Result<NorthstarRelease, String> {
     Err("GitHub lists no Northstar release with a download.".into())
 }
 
+/// Downloads Northstar's release zip, trying once more if what arrived isn't a whole zip.
 pub fn download_northstar(url: &str) -> Result<Vec<u8>, String> {
-    let data = http_get(url, "application/octet-stream")?;
-    northstar_prefix(&data)?;
-    Ok(data)
+    let mut last = String::new();
+    for _ in 0..2 {
+        match http_get(url, "application/octet-stream") {
+            Ok(data) => match northstar_prefix(&data) {
+                Ok(_) => return Ok(data),
+                Err(e) => {
+                    let start = String::from_utf8_lossy(&data[..data.len().min(60)]).replace(['\n', '\r'], " ");
+                    last = format!("{e} Got {:.1} MB, starting with: {start}", data.len() as f64 / 1_048_576.0);
+                }
+            },
+            Err(e) => last = e,
+        }
+    }
+    Err(last)
 }
 
 /// Where Northstar's files start inside the zip: "" when NorthstarLauncher.exe is at the top,
