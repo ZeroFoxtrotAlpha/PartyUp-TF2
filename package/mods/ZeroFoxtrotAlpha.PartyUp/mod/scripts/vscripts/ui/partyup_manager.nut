@@ -278,7 +278,10 @@ void function PartyUp_ManagerReport( table st )
 	state[ "where" ] <- where
 	state[ "server" ] <- server
 	state[ "party" ] <- size
-	state[ "with" ] <- others
+	state[ "with" ] <- [] // an array of strings can't go in as it is
+	array names = expect array( state[ "with" ] )
+	foreach ( name in others )
+		names.append( name )
 	state[ "leader" ] <- leader
 	state[ "notReady" ] <- notReady
 	state[ "ask" ] <- file.ask
