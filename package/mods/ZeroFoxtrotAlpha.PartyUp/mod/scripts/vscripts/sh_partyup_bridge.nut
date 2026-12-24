@@ -81,7 +81,7 @@ string function PartyUp_ListText( table st, string key, int index )
 bool function PartyUp_ListFlag( table st, string key, int index )
 {
 	array list = expect array( st[ key ] )
-	return index < list.len() && list[ index ] == true
+	return index >= 0 && index < list.len() && list[ index ] == true
 }
 
 // Titanfall text color codes: "^" and eight hex digits. Server names often carry them; they're

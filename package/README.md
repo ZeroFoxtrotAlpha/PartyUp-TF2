@@ -20,7 +20,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **The Party page.** Open it from **Party** in the lobby menu, from **Party** at the bottom of the main menu, the pause menu and the private match lobby, or with a key. Your party shows as callsign cards. Click a free place to invite someone, or a member for more options.
 
-**Inviting.** **Invite Friends** lists your Steam friends, with whoever is in Titanfall 2 first. Click one to invite them; a party starts by itself. They can accept from Steam, or from the invite that comes up in the lobby.
+**Inviting.** **Invite Friends** in the lobby menu opens Steam's own friend picker right over the game. **Invite Friends** on the Party page has the full list: whoever is in Titanfall 2 first, search, and people you've played with. Click someone to invite them; a party starts by itself. They can accept from Steam, or from the invite that comes up in the lobby.
 
 **Following.** The leader picks the match and everyone follows. In the middle of a match you get a countdown first. If the server is full, you wait and join when a slot opens. If you leave on purpose or get kicked, you aren't pulled back: use **Rejoin**. After a restart, PartyUp never joins anything on its own.
 
@@ -64,7 +64,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 | `/p find [map or mode]` / `/p servers` | Join the busiest server with room for the party / list them all |
 | `/p switch` | Switch teams in a private match lobby |
 | `/p voice off/push/open` | Party voice chat |
-| `/p jam <link>` | Share a Spotify Jam link |
+| `/p jam <link>` | Share a Spotify Jam link (or copy the link and use **Share Spotify Jam** on the Party page) |
 | `/p settings` | Open Party Settings |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
 | `/p host` / `/p host stop` | Host a private match for the party / stop hosting |

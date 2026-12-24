@@ -32,8 +32,8 @@ Everything on the roadmap up to 2.0, for playtesting. Everyone in the party need
 - Party voice chat, in menus and across servers: push to talk, open mic or off. Set the key in Key Bindings.
 - AFK detection: after five minutes without input, the party doesn't wait for you, and you join when you're back.
 - Steam shows your party and match to friends. Discord status is ready but not switched on yet.
-- Share your Spotify song or a Jam link with the party.
-- Steam's own invite window, under Help and Tools. Experimental.
+- Share your Spotify song with the party, or start a Spotify Jam and give everyone a Join button.
+- Invite Friends in the lobby and the private match lobby opens Steam's own friend picker over the game. The Party page has the full list, which also opens if Steam's can't.
 
 **Keys:** the game's Key Bindings page has a Party section.
 

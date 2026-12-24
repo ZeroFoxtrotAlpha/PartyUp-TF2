@@ -34,10 +34,10 @@ Known issues set aside for later; not scheduled for a release.
 
 ## 1.8: Steam, Discord and Spotify
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-- [x] **Steam's own invite window:** opens in a small window of its own, since the overlay doesn't work in the game yet. Experimental. *(1.7.0-labs.1)*
+- [x] **Steam's own invite window:** Invite Friends in the menus opens Steam's friend picker over the game. *(1.7.0-labs.1)*
 - [x] **Steam rich presence:** friends see your party size and match in Steam, and can join. *(1.7.0-labs.1)*
 - [x] **Discord Rich Presence and invites:** built, but off until PartyUp is registered with Discord. *(1.7.0-labs.1)*
-- [x] **Spotify integration:** show the party what you're listening to, and share a Jam link. *(1.7.0-labs.1)*
+- [x] **Spotify integration:** show the party what you're listening to, and share a Jam from the Party page. *(1.7.0-labs.1)*
 
 ## 1.9: In-game
 - [x] **Party HUD:** small in-match list of party members: who's alive, and their titan's status. *(1.7.0-labs.1)*
