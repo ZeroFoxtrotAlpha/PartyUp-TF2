@@ -28,6 +28,9 @@ global function PartyUp_JoinStatus
 global function PartyUp_RequestServers
 global function PartyUp_MissingMods
 global function PartyUp_JoinServer
+global function PartyUp_JoinServerWith
+global function PartyUp_ShowJoinProblem
+global function PartyUp_PrefetchServers
 
 const float THINK_INTERVAL = 0.5
 const float FOLLOW_RETRY_COOLDOWN = 30.0
@@ -102,6 +105,9 @@ struct
 	bool lastMatchHosted = false
 	float lastMatchSeen = -9999.0
 	float quickInviteAt = -9999.0
+	// A server list asked for ahead of time, good for one use.
+	bool prefetched = false
+	float prefetchedAt = 0.0
 	var inviteMisses = 0
 } file
 
@@ -429,10 +435,21 @@ void function PartyUp_RejoinMatch()
 
 // ---------------------------------------------------------------- the server list
 
+// Asks for the list before a loading screen, so it's there when the loading is done.
+void function PartyUp_PrefetchServers()
+{
+	if ( !NSIsRequestingServerList() )
+		NSRequestServerList()
+	file.prefetched = true
+	file.prefetchedAt = Time()
+}
+
 // Gets a fresh server list. False if Northstar's list couldn't be reached.
 bool function PartyUp_RequestServers()
 {
-	if ( !NSIsRequestingServerList() )
+	bool ready = file.prefetched && fabs( Time() - file.prefetchedAt ) < 45.0
+	file.prefetched = false
+	if ( !ready && !NSIsRequestingServerList() )
 		NSRequestServerList()
 	float timeout = Time() + 15.0
 	while ( NSIsRequestingServerList() && Time() < timeout )
@@ -457,11 +474,21 @@ ServerInfo ornull function PartyUp_ServerInList( string name, string id )
 // Joins a server ourselves (as leader the party follows, once we're in).
 void function PartyUp_JoinServer( string name, string id )
 {
-	if ( file.joining == "" )
-		thread PartyUp_JoinServerThread( name, id )
+	PartyUp_JoinServerWith( name, id, "", null, PartyUp_JoinEnded )
 }
 
-void function PartyUp_JoinServerThread( string name, string id )
+// The same for whoever wants to know how it went. `stopped` is asked before connecting. `ended`
+// gets the server's name, "" or the problem, and whether the game already showed it. It isn't
+// called after a stop. False if a join is going on already.
+bool function PartyUp_JoinServerWith( string name, string id, string password, bool functionref() stopped, void functionref( string, string, bool ) ended )
+{
+	if ( file.joining != "" )
+		return false
+	thread PartyUp_JoinServerThread( name, id, password, stopped, ended )
+	return true
+}
+
+void function PartyUp_JoinServerThread( string name, string id, string password, bool functionref() stopped, void functionref( string, string, bool ) ended )
 {
 	string shown = PartyUp_StripColors( name )
 	file.joining = name
@@ -487,22 +514,23 @@ void function PartyUp_JoinServerThread( string name, string id )
 		else
 		{
 			ServerInfo server = expect ServerInfo( found )
+			name = server.name
 			array<string> missing = PartyUp_MissingMods( server )
 			if ( server.playerCount >= server.maxPlayerCount )
 			{
 				problem = "It's full."
 			}
-			else if ( server.requiresPassword )
+			else if ( server.requiresPassword && password == "" )
 			{
-				problem = "It has a password. Join it from the server browser."
+				problem = "It has a password. Join it from the server browser or the PartyUp Manager."
 			}
 			else if ( missing.len() > 0 )
 			{
-				problem = "You need " + PartyUp_JoinList( missing, ", " ) + ". Join it once from the server browser to download verified mods."
+				problem = "You need " + PartyUp_JoinList( missing, ", " ) + ". The PartyUp Manager gets a server's mods when you join from there, and the server browser can download verified ones."
 			}
-			else
+			else if ( stopped == null || !stopped() )
 			{
-				NSTryAuthWithServer( server.index, "" )
+				NSTryAuthWithServer( server.index, password )
 				while ( NSIsAuthenticatingWithServer() )
 					WaitFrame()
 				if ( !NSWasAuthSuccessful() )
@@ -510,21 +538,38 @@ void function PartyUp_JoinServerThread( string name, string id )
 			}
 		}
 	}
+	if ( stopped != null && stopped() )
+		return
 	if ( problem != "" )
 	{
-		DialogData dialogData
-		dialogData.header = "COULDN'T JOIN"
-		dialogData.message = shown + "\n\n" + problem
-		AddDialogButton( dialogData, "#OK" )
-		if ( uiGlobal.activeMenu == null || IsDialog( uiGlobal.activeMenu ) )
-			PU_LocalNotice( "Couldn't join " + shown + ". " + problem )
-		else
-			OpenDialog( dialogData )
+		ended( shown, problem, false )
 		return
 	}
+	CloseAllDialogs()
 	PartyUp_LoadoutsLeftRelay()
 	NSConnectToAuthedServer()
-	PartyUp_WaitUntilIn( name )
+	string err = PartyUp_WaitUntilIn( name )
+	ended( shown, err == "timeout" ? "The connection timed out." : err, true )
+}
+
+void function PartyUp_JoinEnded( string shown, string problem, bool told )
+{
+	if ( problem != "" && !told )
+		PartyUp_ShowJoinProblem( shown, problem )
+}
+
+void function PartyUp_ShowJoinProblem( string shown, string problem )
+{
+	if ( uiGlobal.activeMenu == null || IsDialog( uiGlobal.activeMenu ) )
+	{
+		PU_LocalNotice( "Couldn't join " + shown + ". " + problem )
+		return
+	}
+	DialogData dialogData
+	dialogData.header = "COULDN'T JOIN"
+	dialogData.message = shown + "\n\n" + problem
+	AddDialogButton( dialogData, "#OK" )
+	OpenDialog( dialogData )
 }
 
 // ---------------------------------------------------------------- think loop
@@ -552,6 +597,7 @@ void function PartyUp_Think()
 		PartyUp_LoadoutsThink( st )
 		PartyUp_LobbyThink( st )
 		PartyUp_QuickInviteThink( st )
+		PartyUp_ManagerThink( st )
 		if ( !st.steam )
 		{
 			// "Connecting to Steam..." is normal for the first moments; only report real errors, once.

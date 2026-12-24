@@ -188,6 +188,10 @@
 			}
 		},
 		{
+			"Path": "ui/partyup_manager.nut",
+			"RunOn": "UI"
+		},
+		{
 			"Path": "ui/partyup_settings.nut",
 			"RunOn": "UI",
 			"UICallback": {

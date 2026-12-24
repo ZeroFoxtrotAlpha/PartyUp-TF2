@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0-labs.2 (labs)
+
+- **Join from the PartyUp Manager.** Pick a server in the manager (0.3.0-testing.3 or newer) and the game goes there, whether it's just starting or already open, and the party follows. In a match it asks before you leave. The usual rules apply: only the leader picks, once everyone is ready.
+- The manager shows where you are and who's in your party. Streamer Mode leaves the names out.
+- When a server needs mods you don't have, or a password, the message says where you can join it from.
+
 ## 1.7.0-labs.1 (labs)
 
 Everything on the roadmap up to 2.0, for playtesting. Everyone in the party needs this version.

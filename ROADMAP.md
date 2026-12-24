@@ -66,6 +66,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Self-update cleanup:** removes older copies of the manager from its folder on every start *(manager 0.2.0)*
 - [x] Title Case across the manager's menus *(manager 0.2.0)*
 - [x] **Check for Updates** on Home, and test builds no longer show as OK *(manager 0.2.1)*
+- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*
 - [ ] **Player counts:** the current number of Northstar players online (and servers up) on Home, and how many of your Steam friends are playing.
 - [ ] **Servers tab:** a list of populated Northstar servers (players, map, mode, ping), with a way to start the game and join one. Each server shows the mods it needs, and once the Mods tab can install mods (from Thunderstore), joining installs or updates any you're missing first, so you're in sync with the server.
 - [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.

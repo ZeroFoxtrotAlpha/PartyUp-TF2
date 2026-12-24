@@ -5,6 +5,7 @@ untyped
 global function PartyUp_AddServersMenu
 global function PartyUp_OpenServers
 global function PartyUp_FindServer
+global function PartyUp_MayPickServer
 
 const int SERVER_ROWS = 14
 const float TRIED_FOR = 300.0 // Find a Server doesn't send you back to one it just tried
@@ -373,7 +374,7 @@ void function PartyUp_ServersShowDetails( int index )
 	if ( missing.len() > 0 )
 		details += "\n\nYou need: " + PartyUp_JoinList( missing, ", " )
 	if ( server.requiresPassword )
-		details += "\n\nHas a password. Join it from the server browser."
+		details += "\n\nHas a password. Join it from the server browser or the PartyUp Manager."
 	Hud_SetText( Hud_GetChild( file.menu, "LblDetails" ), details )
 }
 
