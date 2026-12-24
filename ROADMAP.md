@@ -25,6 +25,9 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
 - [x] **Party page polish, part 2:** Title Case for menu labels and ready notices *(1.6.1)*
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
+
+## Parked for now
+Known issues set aside for later; not scheduled for a release.
 - [ ] **Scoreboard crash after free-for-all modes:** opening the Scoreboard tab on the post-game screen after Gun Game or Sticks and Stones in a private match crashes the menus back to the main menu. It's a bug in Northstar's scoreboard, which expects two teams; PartyUp will ship a safer copy of that screen. *(Known issue; until then, skip the Scoreboard tab after those modes.)*
 - [ ] **Capture the Flag in private matches:** reported broken, possibly from custom modes or map mods. Needs a log from a CTF match. *(Known issue.)*
 
