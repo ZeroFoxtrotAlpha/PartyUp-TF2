@@ -49,7 +49,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.6.1) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.1) until the next playtest (1.7) |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 6](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.6) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 7](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.7) |
 
 Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager (**Versions → PartyUp Channel** in Manager 0.2.0, **Home → Channel** in 0.1.0). The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
@@ -59,7 +59,7 @@ Since 1.6.1, every change goes to beta before stable. Pick your mod channel in t
 
 ### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-<version>.exe`: the stable [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0), or the testing [Manager 0.2.0 Testing 6](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.6) described here.
+1. Download `PartyUp-Manager-<version>.exe`: the stable [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0), or the testing [Manager 0.2.0 Testing 7](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.7) described here.
 2. Run it. On first run it installs what's missing: Northstar and PartyUp (the newest build on your channel, Stable unless you change it). It offers to close Titanfall 2 first if it's open.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) and [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing/installer) branches.
 
