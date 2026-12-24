@@ -10,6 +10,7 @@ On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2
 - [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
 - [ ] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options.
 - [ ] **Team selection in the private match lobby:** picking a team doesn't work.
+- [ ] **Loadout changes made in a match are kept:** edits made during a private match are lost when you leave, and loadouts can revert on public servers too.
 
 ## 1.7: Servers and comfort
 Menus only (no helper or server changes), reusing the follow and server-list code.
