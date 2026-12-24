@@ -50,7 +50,7 @@ impl App {
         let (title, text) = if let (Some(j), false) = (&self.job, starting) {
             (headline(&j.name), if j.step.is_empty() { "One moment.".into() } else { j.step.clone() })
         } else if self.game_up() {
-            ("You're in Game".to_string(), self.online_line())
+            self.in_game()
         } else if starting {
             ("Stand By for Titanfall".into(), self.job.as_ref().map(|j| if j.step.is_empty() { "Getting everything ready.".into() } else { j.step.clone() }).unwrap_or_default())
         } else if self.game.is_none() {
@@ -122,6 +122,23 @@ impl App {
                 self.check_everything();
             }
         });
+    }
+
+    /// The headline while Titanfall 2 is running: what PartyUp says is going on in there.
+    fn in_game(&self) -> (String, String) {
+        let Some(now) = &self.state else {
+            return ("You're in Game".into(), self.online_line());
+        };
+        let with = now.company().map(|c| format!(" with {c}")).unwrap_or_default();
+        match (now.step, now.at) {
+            (Step::Asking, _) => ("Leave Your Match?".into(), format!("Titanfall 2 is asking before it joins {}.", now.joining)),
+            (Step::Joining, _) => ("On Your Way".into(), format!("Joining {}.", now.joining)),
+            (_, Where::Match) => ("You're in a Match".into(), format!("Playing on {}{with}.", now.server)),
+            (_, Where::Private) => ("You're in a Private Match".into(), format!("In the lobby of {}{with}.", now.server)),
+            (_, Where::Lobby) if !with.is_empty() => ("You're in the Lobby".into(), format!("In a party{with}. {}", self.online_line())),
+            (_, Where::Lobby) => ("You're in the Lobby".into(), self.online_line()),
+            _ => ("You're in Game".into(), self.online_line()),
+        }
     }
 
     /// "16 pilots are on 7 servers right now. Thunder and Cole are in Titanfall 2."

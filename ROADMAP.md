@@ -73,6 +73,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Servers tab:** populated Northstar servers with players, map, mode and region, and the mods each one needs. Join gets any you're missing from Thunderstore, starts the game and joins. No ping: Northstar doesn't give out server addresses until you join *(manager 0.3.0, testing)*
 - [x] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles *(manager 0.3.0, testing)*
 - [x] **New window:** a new look for the whole manager *(manager 0.3.0, testing)*
+- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).

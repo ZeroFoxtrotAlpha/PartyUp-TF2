@@ -132,6 +132,43 @@ mod imp {
         rfd::FileDialog::new().set_title(title).add_filter(kind, &[ext]).pick_file()
     }
 
+    /// Brings the running game to the front, minimized or not.
+    pub fn show_game() {
+        use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
+        use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GW_OWNER, SW_RESTORE};
+        struct Find {
+            pids: Vec<u32>,
+            window: HWND,
+        }
+        unsafe extern "system" fn each(window: HWND, find: LPARAM) -> BOOL {
+            let find = &mut *(find as *mut Find);
+            let mut pid = 0;
+            GetWindowThreadProcessId(window, &mut pid);
+            if !find.pids.contains(&pid) || IsWindowVisible(window) == 0 || !GetWindow(window, GW_OWNER).is_null() {
+                return 1;
+            }
+            // Northstar's console belongs to the same program, so go by the title too.
+            let mut title = [0u16; 64];
+            let n = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32).max(0) as usize;
+            if String::from_utf16_lossy(&title[..n]).trim() == "Titanfall 2" {
+                find.window = window;
+                return 0;
+            }
+            1
+        }
+        let pids = processes().into_iter().filter(|(_, n)| ["titanfall2.exe", "northstarlauncher.exe"].iter().any(|g| n.eq_ignore_ascii_case(g))).map(|p| p.0).collect();
+        let mut find = Find { pids, window: std::ptr::null_mut() };
+        unsafe {
+            EnumWindows(Some(each), &mut find as *mut Find as LPARAM);
+            if !find.window.is_null() {
+                if IsIconic(find.window) != 0 {
+                    ShowWindow(find.window, SW_RESTORE);
+                }
+                SetForegroundWindow(find.window);
+            }
+        }
+    }
+
     /// Colors the window's title bar to match the manager (Windows 11; dark on Windows 10).
     pub fn tint_title_bar(hwnd: isize, rgb: [u8; 3]) {
         use windows_sys::Win32::Graphics::Dwm::DwmSetWindowAttribute;
@@ -249,6 +286,9 @@ mod imp {
     }
     pub fn reveal_file(file: &Path) {
         note(format!("reveal {}", file.display()));
+    }
+    pub fn show_game() {
+        note("show the game".into());
     }
     pub fn run_as_admin(file: &str, params: &str) {
         note(format!("admin {file} {params}"));

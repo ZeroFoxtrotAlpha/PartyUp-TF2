@@ -155,7 +155,7 @@ bool function ManagerJoin_SignedIn()
 {
 	if ( GetConVarBool( "ns_auth_allow_insecure" ) )
 		return true
-	return NSIsMasterServerAuthenticated() && IsStryderAuthenticated()
+	return NSIsMasterServerAuthenticated()
 }
 
 // The first mod the server needs that isn't on in the right version. Northstar's own can differ.

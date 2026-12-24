@@ -13,6 +13,8 @@ const SERVERS_URL: &str = "https://northstar.tf/client/servers";
 pub struct Server {
     pub id: String,
     pub name: String,
+    /// With its color codes, the way the game has it.
+    pub full_name: String,
     pub description: String,
     pub players: u32,
     pub max: u32,
@@ -73,10 +75,12 @@ pub fn parse_servers(body: &[u8]) -> Result<Vec<Server>, String> {
                 .filter(|(n, _)| !is_core(n))
                 .collect();
             needs.dedup();
-            let name = plain_name(&t("name"));
+            let full_name = t("name");
+            let name = plain_name(&full_name);
             Some(Server {
                 id: Some(t("id")).filter(|i| !i.is_empty())?,
                 name: if name.is_empty() { "Unnamed Server".into() } else { name },
+                full_name,
                 description: plain_name(&t("description")),
                 players: s["playerCount"].as_u64().unwrap_or(0) as u32,
                 max: s["maxPlayers"].as_u64().unwrap_or(0) as u32,
@@ -335,9 +339,10 @@ pub fn forget_undo(r2: &Path, entry: &Entry) {
 
 // ---------------------------------------------------------------- joining
 
-/// A small script mod that joins the server you picked. Northstar has no launch option for that,
-/// so the manager leaves the request in the mod's save folder and the script reads it once at the
-/// main menu. It's only installed for a launch that joins something: a normal Play removes it.
+/// PartyUp 1.7 and newer joins servers for the manager by itself (see link.rs). For an older one,
+/// or none, this small script mod does it: Northstar has no launch option for joining, so the
+/// manager leaves the request in the mod's save folder and the script reads it once at the main
+/// menu. It's only installed for a launch that joins something, and removed after.
 pub const JOIN_MOD_DIR: &str = "ZeroFoxtrotAlpha.ManagerJoin";
 const JOIN_MOD_JSON: &str = include_str!("../join-mod/mod.json");
 const JOIN_MOD_SCRIPT: &str = include_str!("../join-mod/manager_join.nut");
@@ -366,11 +371,17 @@ pub fn prepare_join(r2: &Path, server: &Server, password: &str) -> Result<(), St
 
 /// Takes back a request the game hasn't picked up, so a later start by hand doesn't join anything.
 pub fn expire_join(r2: &Path) {
+    crate::link::take_back_all(r2);
     let _ = fs::remove_file(r2.join("save_data").join(JOIN_MOD_DIR).join("join.json"));
+}
+
+pub fn join_script_left(r2: &Path) -> bool {
+    r2.join("mods").join(JOIN_MOD_DIR).is_dir()
 }
 
 /// Takes the join script and any unused request out again.
 pub fn clear_join(r2: &Path) {
+    crate::link::take_back_all(r2);
     let _ = fs::remove_dir_all(r2.join("mods").join(JOIN_MOD_DIR));
     let _ = fs::remove_dir_all(r2.join("save_data").join(JOIN_MOD_DIR));
     if r2.join("enabledmods.json").is_file() {

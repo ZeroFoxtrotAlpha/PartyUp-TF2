@@ -2,6 +2,7 @@
 //! `cargo test`.
 
 use crate::core::*;
+use crate::link::{parse_state, Link, Step, Where};
 use crate::modman::*;
 use crate::servers::{self, match_server, parse_servers, plain_name, restore_after_join, states_of, Have, Plan};
 use crate::thunderstore::{test_catalog, Catalog, Query, Sort};
@@ -340,6 +341,60 @@ fn the_join_request_and_its_cleanup() {
     servers::clear_join(&r);
     assert!(installed(&r).is_empty());
     assert_eq!(enabled(&r), serde_json::json!({ "Version": 1 }));
+}
+
+/// A PartyUp package, with or without the script that takes requests from the manager.
+fn partyup(version: &str, asks: bool) -> Vec<u8> {
+    let info = mod_json("PartyUp", version, false);
+    let mut files = vec![("manifest.json", "{}"), ("mods/ZeroFoxtrotAlpha.PartyUp/mod.json", info.as_str())];
+    if asks {
+        files.push(("mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/partyup_manager.nut", "code"));
+    }
+    zip(&files)
+}
+
+#[test]
+fn a_new_partyup_joins_by_itself() {
+    let r = r2("link");
+    let find = |r: &Path| Link::find(r, &installed(r));
+    assert!(find(&r).is_none(), "no PartyUp");
+    install_package(&r, &id("zerofoxtrotalpha-PartyUp-1.6.1"), &partyup("1.6.1", false), true).unwrap();
+    assert!(find(&r).is_none(), "too old to ask");
+    install_package(&r, &id("zerofoxtrotalpha-PartyUp-1.7.0"), &partyup("1.7.0", true), true).unwrap();
+    let link = find(&r).unwrap();
+
+    let saves = r.join("save_data/ZeroFoxtrotAlpha.PartyUp");
+    let ask = link.ask(&server(&[]), "p\"w").unwrap();
+    let request: serde_json::Value = serde_json::from_slice(&fs::read(saves.join("manager-join.json")).unwrap()).unwrap();
+    // The name keeps its colors: that's how the game has it.
+    assert_eq!((request["ask"].as_str(), request["id"].as_str(), request["name"].as_str(), request["password"].as_str()), (Some(ask.as_str()), Some("x"), Some("^FF000000Test"), Some("p\"w")));
+    assert!(request["at"].is_u64());
+    assert_eq!(fs::read_dir(&saves).unwrap().count(), 1, "nothing half-written left behind");
+    assert_ne!(ask, link.ask(&server(&[]), "").unwrap());
+    assert!(link.take_back());
+    assert!(!link.take_back(), "PartyUp has it, or it's gone");
+    link.ask(&server(&[]), "").unwrap();
+    servers::clear_join(&r);
+    assert!(!link.take_back());
+
+    // Switched off, it can't be asked.
+    let entry = installed(&r).into_iter().find(|e| e.is_partyup()).unwrap();
+    switch(&r, &entry, false).unwrap();
+    assert!(find(&r).is_none());
+}
+
+#[test]
+fn reads_what_partyup_says() {
+    let s = parse_state(br#"{"where":"match","server":"^FF000000Test  One","party":3,"with":["Thunder","Cole"],"leader":true,"notReady":0,"ask":"1-2-3","step":"joined","why":"","joining":"Test One"}"#).unwrap();
+    assert_eq!((s.at, s.server.as_str(), s.company().as_deref(), s.follower()), (Where::Match, "Test One", Some("Thunder and Cole"), false));
+    assert_eq!((s.ask.as_str(), s.step), ("1-2-3", Step::Joined));
+    // Streamer Mode leaves the names out.
+    let s = parse_state(br#"{"where":"lobby","party":3,"with":[],"leader":false}"#).unwrap();
+    assert_eq!((s.company().as_deref(), s.follower(), s.in_match()), (Some("2 others"), true, false));
+    let s = parse_state(br#"{"where":"menu"}"#).unwrap();
+    assert_eq!((s.company(), s.follower(), s.step), (None, false, Step::Idle));
+    // Half a file, while the game is still writing it.
+    assert!(parse_state(br#"{"where":"men"#).is_none());
 }
 
 // ---------------------------------------------------------------- PartyUp and Northstar

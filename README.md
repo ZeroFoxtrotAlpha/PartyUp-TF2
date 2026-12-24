@@ -65,8 +65,8 @@ Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). The
 
 The manager isn't tied to a PartyUp version. In 0.3.0 (testing):
 - **Play**: always at the bottom left. Starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar
-- **Home**: installs and updates Northstar, PartyUp and the manager in one click, and shows who's online
-- **Servers**: Northstar's servers, the mods each one needs, and **Join**
+- **Home**: installs and updates Northstar, PartyUp and the manager in one click, and shows who's online. While you play, it shows where you are and who's in your party (PartyUp 1.7)
+- **Servers**: Northstar's servers, the mods each one needs, and **Join**. With PartyUp 1.7 it also works while the game is open, and your party follows
 - **Mods**: your mods, and Thunderstore's Northstar mods to browse and install, for the game folder or an r2modman / Thunderstore Mod Manager profile
 - **Versions**: your PartyUp channel (Stable, Beta, Alpha, Labs), and every release with what's new
 - **Network**: **Check My Network**: can this PC host and join private matches

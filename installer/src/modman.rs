@@ -228,6 +228,7 @@ impl EnabledMods {
 #[derive(Clone, Debug)]
 pub struct ModFolder {
     pub info: ModInfo,
+    pub dir: PathBuf,
     pub enabled: bool,
 }
 
@@ -283,7 +284,7 @@ pub fn installed(r2: &Path) -> Vec<Entry> {
             info.name = dir_name(dir);
         }
         let enabled = states.as_ref().map(|s| s.is_on(&info.name, &info.version)).unwrap_or(true);
-        Some(ModFolder { info, enabled })
+        Some(ModFolder { info, dir: dir.to_path_buf(), enabled })
     };
     let mut out = Vec::new();
     for dir in subdirs(&r2.join("mods")) {

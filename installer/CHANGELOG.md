@@ -2,6 +2,17 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.3
+
+Works together with PartyUp 1.7.0-labs.2.
+
+- **Fixed: joining a server broke the game's menus** ("COMPILE ERROR" in PartyUp Manager Join). The manager removes the faulty script when it opens.
+- **Join works while Titanfall 2 is open.** With PartyUp 1.7.0-labs.2 or newer, the game goes straight to the server and your party follows. In a match it asks before you leave. A server that needs other mods still restarts the game.
+- PartyUp also does the joining when the game starts, so nothing extra is installed for it. An older PartyUp still gets the small script, which is removed after the game closes.
+- **Home** shows where you are (lobby, private match or server) and who's in your party. If a join fails, a notice says why.
+- **Back to Game** brings Titanfall 2 to the front.
+- Servers says so when only your party leader can pick, when someone still has to ready up, and when your party won't fit.
+
 ## 0.3.0-testing.2
 
 - Has the fixes from 0.2.1. Home reads PartyUp's full version from the installed files, so an unreleased build shows as unreleased, and a beta, alpha or Labs build is pointed out when it isn't from the channel you picked. Test builds installed from a zip file get offered the finished version.

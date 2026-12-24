@@ -162,15 +162,17 @@ impl App {
         let plan = self.plans.get(&s.id).cloned().unwrap_or_default();
         let get = plan.picks().len();
         // Straight in when there's nothing to decide; otherwise the details say what will change.
-        let simple = !s.password && !plan.changes();
-        let text = if s.full() { "Full".to_string() } else if s.password { "Password".into() } else if plan.unknown() > 0 || plan.checking() { "Details".into() } else if get > 0 { super::count(get, "Mod") } else { "Join".into() };
+        let simple = !s.password && !plan.changes() && (!self.game_up() || self.link.is_some());
+        let here = self.here(s);
+        let text = if here { "You're Here".to_string() } else if s.full() { "Full".to_string() } else if s.password { "Password".into() } else if plan.unknown() > 0 || plan.checking() { "Details".into() } else if get > 0 { super::count(get, "Mod") } else if simple { "Join".into() } else { "Details".into() };
+        let why = if simple { self.not_now(s, &plan) } else { String::new() };
         let mut open = resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
         right_side(ui, r, button_w + 14.0, |ui| {
             if !with_button {
                 return;
             }
-            let mut b = btn(if simple { Kind::Action } else { Kind::Plain }, &text).width(106.0).enabled(!s.full() && (!simple || (self.ready() && !self.busy() && !self.game_up())));
-            if get > 0 && !s.full() && !s.password {
+            let mut b = btn(if simple { Kind::Action } else { Kind::Plain }, &text).width(106.0).enabled(!here && !s.full() && (!simple || (why.is_empty() && !self.busy()))).tip(&why);
+            if get > 0 && !here && !s.full() && !s.password {
                 b = b.icon(icon::DOWNLOAD);
             }
             if b.clicked(ui) {
@@ -188,9 +190,53 @@ impl App {
         }
     }
 
+    /// You're on this server right now.
+    fn here(&self, s: &Server) -> bool {
+        self.state.as_ref().is_some_and(|now| now.in_match() && now.server == s.name)
+    }
+
+    /// The game is running and has everything this server needs, so PartyUp can go straight there.
+    fn live(&self, plan: &Plan) -> bool {
+        self.game_up() && self.link.is_some() && !plan.changes()
+    }
+
+    /// Why this server can't be joined at the moment. Empty if it can.
+    fn not_now(&self, s: &Server, plan: &Plan) -> String {
+        if self.here(s) {
+            return "You're on this server.".into();
+        }
+        if s.full() {
+            return "This server is full.".into();
+        }
+        if !self.ready() {
+            return "Install what's missing on Home first.".into();
+        }
+        if plan.unknown() > 0 {
+            return "A mod it needs isn't on Thunderstore.".into();
+        }
+        if plan.checking() {
+            return "Looking up its mods on Thunderstore.".into();
+        }
+        match self.state.as_ref().filter(|_| self.live(plan)) {
+            Some(now) if now.step == Step::Asking => "Titanfall 2 is asking whether to leave your match.".into(),
+            Some(now) if now.step == Step::Joining => format!("Titanfall 2 is joining {}.", now.joining),
+            Some(now) if now.follower() => "Your party leader picks the server, and you follow them in.".into(),
+            Some(now) if now.not_ready > 0 => format!("{} in your party still {} to ready up.", now.not_ready, if now.not_ready == 1 { "has" } else { "have" }),
+            _ => String::new(),
+        }
+    }
+
     fn join(&mut self, server: Server, password: String) {
-        let catalog = self.catalog.clone();
-        self.start(Action::Join { server, password, catalog });
+        // An earlier one that failed is old news.
+        self.toasts.retain(|t| t.good);
+        let plan = self.plans.get(&server.id).cloned().unwrap_or_default();
+        match self.link.clone().filter(|_| self.live(&plan)) {
+            Some(link) => self.start(Action::JoinNow { server, password, link }),
+            None => {
+                let catalog = self.catalog.clone();
+                self.start(Action::Join { server, password, catalog });
+            }
+        }
     }
 
     fn server_details(&mut self, ui: &mut egui::Ui, s: &Server) {
@@ -206,26 +252,22 @@ impl App {
                 enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             }
             let text = if picks.is_empty() { "Join".to_string() } else { format!("Get {} and Join", super::count(picks.len(), "Mod")) };
-            let blocked = if s.full() {
-                "This server is full."
-            } else if self.game_up() {
-                "Titanfall 2 is running. Join from its server browser, or close it first."
-            } else if !self.ready() {
-                "Install what's missing on Home first."
-            } else if plan.unknown() > 0 {
-                "A mod it needs isn't on Thunderstore."
-            } else if plan.checking() {
-                "Looking up its mods on Thunderstore."
-            } else if s.password && self.servers_ui.password.is_empty() {
-                "Type the server's password to join."
-            } else {
-                ""
-            };
+            let (live, up) = (self.live(&plan), self.game_up());
+            let mut blocked = self.not_now(s, &plan);
+            if blocked.is_empty() && s.password && self.servers_ui.password.is_empty() {
+                blocked = "Type the server's password to join.".into();
+            }
+            let party = self.state.as_ref().filter(|_| live).map(|now| now.party).unwrap_or(1);
+            let open = s.max.saturating_sub(s.players);
             if !blocked.is_empty() {
-                ui.label(small(blocked));
+                ui.label(small(&blocked));
+            } else if up && !live {
+                ui.label(small(if plan.changes() { "Titanfall 2 has to restart for this server's mods." } else { "Titanfall 2 has to restart to join from here. With PartyUp 1.7 or newer it joins right away." }));
+            } else if party > open {
+                ui.label(small(format!("Your party of {party} won't all fit: {} open.", if open == 1 { "1 slot is".into() } else { format!("{open} slots are") })));
             }
             let ok = blocked.is_empty() && !self.busy();
-            if btn(Kind::Primary, &text).icon(if picks.is_empty() { icon::PLAY } else { icon::DOWNLOAD }).size(48.0, 17.0).width(ui.available_width()).enabled(ok).tip("Starts Titanfall 2 and joins this server by itself.").clicked(ui) || (enter && ok) {
+            if btn(Kind::Primary, &text).icon(if picks.is_empty() { icon::PLAY } else { icon::DOWNLOAD }).size(48.0, 17.0).width(ui.available_width()).enabled(ok).tip(if live { "Titanfall 2 goes straight there, and your party follows." } else { "Starts Titanfall 2 and joins this server by itself." }).clicked(ui) || (enter && ok) {
                 let password = self.servers_ui.password.clone();
                 self.join(s.clone(), password);
             }

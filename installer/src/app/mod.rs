@@ -14,6 +14,7 @@ mod versions;
 use crate::core::*;
 use crate::deps::*;
 use crate::http::{size_text, CANCELLED};
+use crate::link::{Link, State, Step, Where};
 use crate::modman::{self, Entry, Place, Removed};
 use crate::northstar::*;
 use crate::servers::{self as live, Plan, Server};
@@ -38,6 +39,9 @@ pub enum Tab {
     Tools,
     Labs,
 }
+
+/// How long the game can take from being started to showing up as running for good.
+const STARTING: Duration = Duration::from_secs(120);
 
 const TABS: [(Tab, &str, &str); 7] = [
     (Tab::Home, icon::HOUSE, "Home"),
@@ -69,6 +73,8 @@ pub enum Action {
     UndoRemove(Removed),
     /// Gets in sync with a server, then starts the game and joins it.
     Join { server: Server, password: String, catalog: Option<Arc<Catalog>> },
+    /// The game is running with everything the server needs: PartyUp joins from where you are.
+    JoinNow { server: Server, password: String, link: Link },
     Play,
 }
 
@@ -86,7 +92,7 @@ impl Action {
             Action::SwitchMod(e, on) => format!("Switching {} {}", e.title, if *on { "on" } else { "off" }),
             Action::RemoveMod(e) => format!("Removing {}", e.title),
             Action::UndoRemove(r) => format!("Putting {} back", r.title),
-            Action::Join { server, .. } => format!("Joining {}", server.name),
+            Action::Join { server, .. } | Action::JoinNow { server, .. } => format!("Joining {}", server.name),
             Action::Play => "Starting Titanfall 2".into(),
         }
     }
@@ -108,7 +114,10 @@ enum Then {
     Nothing,
     /// The manager updated itself: start this exe and close.
     Restart(PathBuf),
-    Launched,
+    /// The game is starting, with this request to join waiting for it.
+    Launched(Option<String>),
+    /// PartyUp has the request to join; its state says how it goes.
+    Asked(String),
     /// A bug report to show in its folder.
     Reveal(PathBuf),
     Network(NetCheck),
@@ -242,6 +251,14 @@ pub struct App {
     updates: Vec<(Entry, Pick)>,
     plans: HashMap<String, Plan>,
     running: Vec<String>,
+    /// PartyUp in the game, if it's new enough to talk to, and what it says is going on there.
+    link: Option<Link>,
+    state: Option<State>,
+    last_state: Instant,
+    /// The request to join whose end gets a notice.
+    asked: Option<String>,
+    /// When the game was last up or being started.
+    last_game: Instant,
     disabled: bool,
     backup: Option<String>,
     strays: usize,
@@ -321,6 +338,11 @@ impl App {
             updates: Vec::new(),
             plans: HashMap::new(),
             running: Vec::new(),
+            link: None,
+            state: None,
+            last_state: long_ago,
+            asked: None,
+            last_game: long_ago,
             disabled: false,
             backup: None,
             strays: 0,
@@ -428,6 +450,48 @@ impl App {
         self.strays = root.as_deref().map(|r| stray_copies(r).len()).unwrap_or(0);
         self.steam = (steam_installed(), steam_running());
         self.ea = (ea_installed(), ea_running());
+        self.game_closed();
+    }
+
+    /// Tidies up once the game is closed: what PartyUp said last, and the join script an older
+    /// PartyUp needs. That one waits a while, since the EA app can close the game and start it again.
+    fn game_closed(&mut self) {
+        if self.game_up() {
+            self.last_game = Instant::now();
+            return;
+        }
+        self.state = None;
+        if let Some(l) = &self.link {
+            l.forget_state();
+        }
+        if self.busy() || self.last_game.elapsed() < STARTING {
+            return;
+        }
+        self.asked = None;
+        if let Some(r2) = self.r2().filter(|r| live::join_script_left(r)) {
+            live::clear_join(&r2);
+        }
+    }
+
+    /// Reads what PartyUp says, and gives a notice when a request to join ends.
+    fn listen(&mut self) {
+        self.last_state = Instant::now();
+        let Some(new) = self.link.as_ref().and_then(|l| l.state()) else { return };
+        if self.state.as_ref() == Some(&new) {
+            return;
+        }
+        if self.asked.as_ref() == Some(&new.ask) && !matches!(new.step, Step::Joining | Step::Asking) {
+            self.asked = None;
+            match new.step {
+                Step::Joined => self.log(format!("Joined {}.", new.joining)),
+                Step::Failed => {
+                    self.log(format!("Couldn't join {}: {}", new.joining, new.why));
+                    self.toast("Couldn't Join", format!("{}\n{}", new.joining, new.why), false, None);
+                }
+                _ => self.log(format!("Didn't join {}.", new.joining)),
+            }
+        }
+        self.state = Some(new);
     }
 
     /// Reads the installed mods.
@@ -439,6 +503,7 @@ impl App {
             self.entries.iter_mut().filter(|e| e.is_partyup() && e.package.is_some()).for_each(|e| e.version = label.clone());
         }
         self.doubled = modman::doubled(&self.entries);
+        self.link = self.r2().and_then(|r| Link::find(&r, &self.entries));
         self.work_out();
     }
 
@@ -621,8 +686,8 @@ impl App {
         if self.busy() {
             return;
         }
-        // Updating only the manager doesn't touch the game's files.
-        let manager_only = matches!(&action, Action::InstallEverything { northstar: None, partyup: None, .. });
+        // Updating only the manager doesn't touch the game's files, and neither does asking PartyUp.
+        let manager_only = matches!(&action, Action::InstallEverything { northstar: None, partyup: None, .. } | Action::JoinNow { .. });
         self.running = running_game_processes();
         if !manager_only {
             if self.game_up() {
@@ -636,11 +701,11 @@ impl App {
             return self.instant(action, &place.r2);
         }
         if matches!(action, Action::Play | Action::Join { .. }) {
-            self.dropped = Some(Instant::now());
+            (self.dropped, self.last_game) = (Some(Instant::now()), Instant::now());
         }
         let can_cancel = matches!(
             action,
-            Action::InstallRelease(_) | Action::InstallNorthstar(_) | Action::InstallEverything { .. } | Action::GetMods { .. } | Action::Join { .. } | Action::Play
+            Action::InstallRelease(_) | Action::InstallNorthstar(_) | Action::InstallEverything { .. } | Action::GetMods { .. } | Action::Join { .. } | Action::JoinNow { .. } | Action::Play
         );
         let name = action.describe();
         self.spawn_job(&name, can_cancel, move |w| run(w, action, &game, &place));
@@ -800,7 +865,12 @@ impl App {
                 self.log(format!("Done: {}.", out.title));
                 self.toast(out.title, out.text, true, None);
             }
-            Then::Launched => {
+            Then::Asked(ask) => {
+                self.asked = Some(ask);
+                self.listen();
+            }
+            Then::Launched(ask) => {
+                (self.asked, self.last_game) = (ask, Instant::now());
                 self.log(out.title.clone());
                 self.toast(out.title, out.text, true, None);
                 if self.minimize {
@@ -858,6 +928,9 @@ impl App {
         }
         if self.game_up() {
             self.dropped = None;
+            if self.last_state.elapsed() > Duration::from_millis(900) {
+                self.listen();
+            }
         }
         ctx.request_repaint_after(Duration::from_millis(1000));
     }
@@ -978,13 +1051,18 @@ impl App {
     fn play_button(&mut self, ui: &mut egui::Ui) {
         let up = self.game_up();
         let starting = matches!(&self.job, Some(j) if j.name == Action::Play.describe() || j.name.starts_with("Joining"));
-        let text = if up { "In Game" } else if starting { "Starting" } else { "Play" };
+        if up {
+            if btn(Kind::Primary, "Back to Game").icon(icon::GAMEPAD).size(54.0, 18.0).width(ui.available_width()).tip("Brings Titanfall 2 to the front.").clicked(ui) {
+                sys::show_game();
+            }
+            return;
+        }
         let tip = if !self.ready() {
             "Install what's missing on Home first."
         } else {
             "Starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar."
         };
-        let b = btn(Kind::Primary, text).icon(if up { icon::GAMEPAD } else { icon::PLAY }).size(54.0, 21.0).width(ui.available_width()).enabled(self.ready() && !up && !self.busy()).tip(tip);
+        let b = btn(Kind::Primary, if starting { "Starting" } else { "Play" }).icon(icon::PLAY).size(54.0, 21.0).width(ui.available_width()).enabled(self.ready() && !self.busy()).tip(tip);
         if b.clicked(ui) {
             self.start(Action::Play);
         }
@@ -1105,7 +1183,13 @@ impl App {
             match &modal {
                 Modal::GameRunning(action) => {
                     title(ui, "Titanfall 2 Is Running");
-                    ui.label("Northstar keeps its mods and settings in use while the game is open, so it has to be closed for this. Anything unsaved in a match is lost.");
+                    ui.label(if let Action::Join { server, .. } = action {
+                        format!("{} needs other mods than the ones that are on now, and those only load when the game starts. It opens again and joins by itself.", server.name)
+                    } else {
+                        "Northstar keeps its mods and settings in use while the game is open, so it has to be closed for this.".into()
+                    });
+                    let party = self.state.as_ref().is_some_and(|s| s.party > 1);
+                    ui.label(if party { "Anything unsaved in a match is lost, and you leave your party." } else { "Anything unsaved in a match is lost." });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         if btn(Kind::Primary, "Close Titanfall 2 and Continue").clicked(ui) {
@@ -1286,19 +1370,44 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
             // Start from your own choices, not from what the last server needed.
             live::restore_after_join(r2, &modman::installed(r2))?;
             let before = live::states_of(&modman::installed(r2));
-            let launched = join(w, &server, &password, catalog.as_deref(), &before, game, place);
-            if let Err(e) = launched {
-                live::clear_join(r2);
-                live::put_back(r2, &modman::installed(r2), &before)?;
-                return Err(e);
+            let ask = match join(w, &server, &password, catalog.as_deref(), &before, game, place) {
+                Ok(ask) => ask,
+                Err(e) => {
+                    live::clear_join(r2);
+                    live::put_back(r2, &modman::installed(r2), &before)?;
+                    return Err(e);
+                }
+            };
+            // If the game never gets to its menu, a later start by hand shouldn't join. PartyUp
+            // checks a request's age itself; the join script can't.
+            if ask.is_none() {
+                let r2 = r2.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(600));
+                    live::expire_join(&r2);
+                });
             }
-            // If the game never gets to its menu, a later start by hand shouldn't join.
-            let r2 = r2.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(Duration::from_secs(600));
-                live::expire_join(&r2);
-            });
-            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: format!("It joins {} by itself once Northstar has signed in.", server.name), then: Then::Launched, ..Default::default() })
+            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: format!("It joins {} by itself once Northstar has signed in.", server.name), then: Then::Launched(ask), ..Default::default() })
+        }
+        Action::JoinNow { server, password, link } => {
+            w.step("Asking Titanfall 2 to join");
+            let ask = link.ask(&server, &password)?;
+            sys::show_game();
+            let since = Instant::now();
+            loop {
+                if link.state().is_some_and(|s| s.ask == ask) {
+                    return Ok(Outcome { then: Then::Asked(ask), ..Default::default() });
+                }
+                let late = since.elapsed() > Duration::from_secs(15);
+                if (late || w.cancelled()) && link.take_back() {
+                    return Err(if late { "Titanfall 2 didn't answer. It may still be loading, so try again in a moment. If it was started without Northstar or PartyUp, close it first.".into() } else { CANCELLED.into() });
+                }
+                // Taken, but nothing heard since.
+                if since.elapsed() > Duration::from_secs(20) {
+                    return Ok(Outcome { then: Then::Asked(ask), ..Default::default() });
+                }
+                std::thread::sleep(Duration::from_millis(150));
+            }
         }
         Action::Play => {
             live::clear_join(&place.r2);
@@ -1306,14 +1415,15 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
                 w.step("Putting your mods back the way they were before the last server");
             }
             w.launch(|on| play(game, place.profile(), on))?;
-            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: if installed_version(&root).is_some() { "In the lobby, open PartyUp > Party.".into() } else { String::new() }, then: Then::Launched, ..Default::default() })
+            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: if installed_version(&root).is_some() { "In the lobby, open PartyUp > Party.".into() } else { String::new() }, then: Then::Launched(None), ..Default::default() })
         }
         Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) => Err("That isn't a background job.".into()),
     }
 }
 
-/// Everything up to the game starting. If any of it fails, the caller puts the mods back.
-fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, before: &live::States, game: &Path, place: &Place) -> Result<(), String> {
+/// Everything up to the game starting. If any of it fails, the caller puts the mods back. Returns
+/// the request's number when PartyUp does the joining.
+fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, before: &live::States, game: &Path, place: &Place) -> Result<Option<String>, String> {
     let r2 = &place.r2;
     let picks = Plan::new(server, &modman::installed(r2), catalog).picks();
     get_mods(w, r2, &picks, false)?;
@@ -1323,8 +1433,19 @@ fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, 
         return Err(format!("{} needs {name} {version}, which isn't on Thunderstore. Ask the server's owner where to get it.", server.name));
     }
     live::match_server(r2, server, &now, before)?;
-    live::prepare_join(r2, server, password)?;
-    w.launch(|on| play(game, place.profile(), on))
+    live::clear_join(r2);
+    let ask = match Link::find(r2, &modman::installed(r2)) {
+        Some(link) => {
+            link.forget_state();
+            Some(link.ask(server, password)?)
+        }
+        None => {
+            live::prepare_join(r2, server, password)?;
+            None
+        }
+    };
+    w.launch(|on| play(game, place.profile(), on))?;
+    Ok(ask)
 }
 
 /// Downloads and installs packages, in order. Returns their names.

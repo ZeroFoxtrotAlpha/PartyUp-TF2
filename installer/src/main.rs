@@ -22,6 +22,7 @@ mod core;
 mod deps;
 mod friends;
 mod http;
+mod link;
 mod modman;
 mod northstar;
 mod servers;
