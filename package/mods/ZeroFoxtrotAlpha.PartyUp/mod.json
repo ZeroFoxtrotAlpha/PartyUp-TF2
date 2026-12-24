@@ -133,7 +133,7 @@
 		},
 		{
 			"Name": "party_discord_app",
-			"DefaultValue": "",
+			"DefaultValue": "1585771273873653923",
 			"HelpString": "Internal: PartyUp's Discord application ID"
 		}
 	],

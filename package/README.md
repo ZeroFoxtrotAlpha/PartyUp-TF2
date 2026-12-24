@@ -32,6 +32,8 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick Open Mic in Party Settings.
 
+**Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match and party size. Friends who have the game open with PartyUp can join from there, unless the party is private. **Discord Status** in Party Settings turns it off.
+
 **In a match.** A small list shows your party. Teammates from your party have a marker, and you can ping things for each other. All of it can be turned off in **Party Settings**.
 
 ## Chat commands
