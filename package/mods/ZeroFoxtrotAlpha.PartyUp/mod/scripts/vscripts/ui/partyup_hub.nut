@@ -697,7 +697,7 @@ int function PartyUp_HubMemberIndex( table st, string name )
 	foreach ( i, m in expect array( st.members ) )
 	{
 		if ( m == name )
-			return expect int( i )
+			return i
 	}
 	return -1
 }
