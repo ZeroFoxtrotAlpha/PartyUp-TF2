@@ -371,7 +371,6 @@ pub fn prepare_join(r2: &Path, server: &Server, password: &str) -> Result<(), St
 
 /// Takes back a request the game hasn't picked up, so a later start by hand doesn't join anything.
 pub fn expire_join(r2: &Path) {
-    crate::link::take_back_all(r2);
     let _ = fs::remove_file(r2.join("save_data").join(JOIN_MOD_DIR).join("join.json"));
 }
 

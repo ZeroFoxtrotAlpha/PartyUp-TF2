@@ -343,6 +343,11 @@ fn the_join_request_and_its_cleanup() {
     assert_eq!(enabled(&r), serde_json::json!({ "Version": 1 }));
 }
 
+/// A PartyUp release zip.
+fn partyup_zip(version: &str) -> Vec<u8> {
+    zip(&[("manifest.json", &format!(r#"{{"name":"PartyUp","version_number":"{version}"}}"#)), ("mods/P/mod.json", &mod_json("PartyUp", version, false)), ("plugins/PartyUp.dll", "x")])
+}
+
 /// A PartyUp package, with or without the script that takes requests from the manager.
 fn partyup(version: &str, asks: bool) -> Vec<u8> {
     let info = mod_json("PartyUp", version, false);
@@ -384,6 +389,37 @@ fn a_new_partyup_joins_by_itself() {
 }
 
 #[test]
+fn a_request_expires_without_touching_a_newer_one() {
+    let r = r2("expire");
+    install_package(&r, &id("zerofoxtrotalpha-PartyUp-1.7.0"), &partyup("1.7.0", true), true).unwrap();
+    let link = Link::find(&r, &installed(&r)).unwrap();
+    let first = link.ask(&server(&[]), "secret").unwrap();
+    let second = link.ask(&server(&[]), "secret").unwrap();
+    link.expire(&first);
+    assert!(r.join("save_data/ZeroFoxtrotAlpha.PartyUp/manager-join.json").is_file());
+    link.expire(&second);
+    assert!(!link.take_back());
+}
+
+#[test]
+fn a_blocked_install_keeps_the_version_and_the_backup() {
+    let r = r2("blocked");
+    let game = r.parent().unwrap();
+    install_zip(game, &partyup_zip("1.6.0")).unwrap();
+    install_zip(game, &partyup_zip("1.6.1")).unwrap();
+    assert_eq!((installed_version(game).as_deref(), backup_version(game).as_deref()), (Some("1.6.1"), Some("1.6.0")));
+    // Something is in the way of the new backup.
+    fs::write(r.join("partyup-backup-new"), "a file").unwrap();
+    assert!(install_zip(game, &partyup_zip("1.7.0")).is_err());
+    assert_eq!((installed_version(game).as_deref(), backup_version(game).as_deref()), (Some("1.6.1"), Some("1.6.0")));
+    fs::remove_file(r.join("partyup-backup-new")).unwrap();
+    install_zip(game, &partyup_zip("1.7.0")).unwrap();
+    assert_eq!((installed_version(game).as_deref(), backup_version(game).as_deref()), (Some("1.7.0"), Some("1.6.1")));
+    restore_backup(game).unwrap();
+    assert_eq!((installed_version(game).as_deref(), backup_version(game).as_deref()), (Some("1.6.1"), Some("1.7.0")));
+}
+
+#[test]
 fn reads_what_partyup_says() {
     let s = parse_state(br#"{"where":"match","server":"^FF000000Test  One","party":3,"with":["Thunder","Cole"],"leader":true,"notReady":0,"ask":"1-2-3","step":"joined","why":"","joining":"Test One"}"#).unwrap();
     assert_eq!((s.at, s.server.as_str(), s.company().as_deref(), s.follower()), (Where::Match, "Test One", Some("Thunder and Cole"), false));
@@ -403,7 +439,7 @@ fn reads_what_partyup_says() {
 fn partyup_install_backup_and_restore() {
     let r = r2("partyup");
     let game = r.parent().unwrap();
-    let zip_of = |v: &str| zip(&[("manifest.json", &format!(r#"{{"name":"PartyUp","version_number":"{v}"}}"#)), ("mods/P/mod.json", &mod_json("PartyUp", v, false)), ("plugins/PartyUp.dll", "x")]);
+    let zip_of = partyup_zip;
     install_zip(game, &zip_of("1.6.0")).unwrap();
     install_zip(game, &zip_of("1.6.1")).unwrap();
     assert_eq!((installed_version(game), backup_version(game)), (Some("1.6.1".into()), Some("1.6.0".into())));

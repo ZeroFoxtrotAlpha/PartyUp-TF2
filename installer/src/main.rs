@@ -118,6 +118,10 @@ fn main() {
     }
 
     // ---- the manager window
+    // Opened twice: show the one that's there. After a self-update the old one is still closing.
+    if !has("/replace") && sys::show_other_manager() {
+        return;
+    }
     let auto_install = !has("/manager") && game.as_deref().map(|g| installed_version(g).is_none() || northstar::northstar_version(g).is_none()).unwrap_or(false);
 
     let mut viewport = eframe::egui::ViewportBuilder::default()

@@ -134,10 +134,21 @@ mod imp {
 
     /// Brings the running game to the front, minimized or not.
     pub fn show_game() {
+        show_window(|n| ["titanfall2.exe", "northstarlauncher.exe"].iter().any(|g| n.eq_ignore_ascii_case(g)), "Titanfall 2");
+    }
+
+    /// Brings a manager that's open already to the front. False if there's none.
+    pub fn show_other_manager() -> bool {
+        show_window(|n| n.to_ascii_lowercase().starts_with("partyup-manager"), "PartyUp Manager")
+    }
+
+    /// Finds the window of another program by the program's name and the window's title.
+    fn show_window(program: impl Fn(&str) -> bool, title: &'static str) -> bool {
         use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM};
         use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindow, GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow, ShowWindow, GW_OWNER, SW_RESTORE};
         struct Find {
             pids: Vec<u32>,
+            title: &'static str,
             window: HWND,
         }
         unsafe extern "system" fn each(window: HWND, find: LPARAM) -> BOOL {
@@ -150,14 +161,15 @@ mod imp {
             // Northstar's console belongs to the same program, so go by the title too.
             let mut title = [0u16; 64];
             let n = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32).max(0) as usize;
-            if String::from_utf16_lossy(&title[..n]).trim() == "Titanfall 2" {
+            if String::from_utf16_lossy(&title[..n]).trim() == find.title {
                 find.window = window;
                 return 0;
             }
             1
         }
-        let pids = processes().into_iter().filter(|(_, n)| ["titanfall2.exe", "northstarlauncher.exe"].iter().any(|g| n.eq_ignore_ascii_case(g))).map(|p| p.0).collect();
-        let mut find = Find { pids, window: std::ptr::null_mut() };
+        let me = std::process::id();
+        let pids = processes().into_iter().filter(|(pid, n)| *pid != me && program(n)).map(|p| p.0).collect();
+        let mut find = Find { pids, title, window: std::ptr::null_mut() };
         unsafe {
             EnumWindows(Some(each), &mut find as *mut Find as LPARAM);
             if !find.window.is_null() {
@@ -167,6 +179,7 @@ mod imp {
                 SetForegroundWindow(find.window);
             }
         }
+        !find.window.is_null()
     }
 
     /// Colors the window's title bar to match the manager (Windows 11; dark on Windows 10).
@@ -289,6 +302,9 @@ mod imp {
     }
     pub fn show_game() {
         note("show the game".into());
+    }
+    pub fn show_other_manager() -> bool {
+        false
     }
     pub fn run_as_admin(file: &str, params: &str) {
         note(format!("admin {file} {params}"));

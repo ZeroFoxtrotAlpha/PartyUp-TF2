@@ -24,7 +24,6 @@ pub const SETTINGS_KEY: &str = "Software\\ZeroFoxtrotAlpha\\PartyUp";
 
 pub const FIREWALL_RULE: &str = "PartyUp Northstar hosting (UDP 37015)";
 
-
 pub fn firewall_rule_exists() -> bool {
     let out = hidden(&mut std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={FIREWALL_RULE}")])).output();
     match out {
@@ -89,9 +88,9 @@ pub fn network_check() -> NetCheck {
     add("This PC", ip.map(|i| format!("online as {i}")).unwrap_or_else(|| "no network found (are you online?)".into()), ip.is_some());
     add("Steam", if steam_running { "running".into() } else { "not running (start Steam and sign in)".into() }, steam_running);
     let api = steam_api.join().ok().flatten();
-    add("Steam servers", api.map(|d| format!("reachable ({} ms)", d.as_millis().max(1))).unwrap_or_else(|| "couldn't reach them".into()), api.is_some());
+    add("Steam Servers", api.map(|d| format!("reachable ({} ms)", d.as_millis().max(1))).unwrap_or_else(|| "couldn't reach them".into()), api.is_some());
     let pops = relay_cfg.join().ok().flatten().unwrap_or(0);
-    add("Steam relay network", if pops > 0 { format!("reachable ({pops} relay locations for Titanfall 2)") } else { "couldn't load the relay list".into() }, pops > 0);
+    add("Steam Relay Network", if pops > 0 { format!("reachable ({pops} relay locations for Titanfall 2)") } else { "couldn't load the relay list".into() }, pops > 0);
     let good = steam_running && pops > 0;
     let verdict = if api.is_none() && pops == 0 {
         "Couldn't reach Steam. Check that you're online and nothing (VPN, firewall, filter) blocks Steam."
@@ -116,7 +115,6 @@ pub fn desktop_dir() -> PathBuf {
     }
     home
 }
-
 
 pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, String> {
     use std::io::Write;
@@ -812,7 +810,8 @@ pub fn backup_version(game: &Path) -> Option<String> {
     manifest["version_number"].as_str().map(str::to_string)
 }
 
-/// Moves the installed copies into the backup folder, replacing the old backup.
+/// Moves the installed copies into the backup folder, replacing the old backup. If one can't be
+/// moved (a file is still in use), everything stays as it was, the old backup included.
 pub fn move_to_backup(game: &Path) -> Result<Vec<PathBuf>, String> {
     let packages = game.join("R2Northstar").join("packages");
     let current = installed_packages(&packages);
@@ -820,15 +819,27 @@ pub fn move_to_backup(game: &Path) -> Result<Vec<PathBuf>, String> {
         return Ok(Vec::new());
     }
     let backup = backup_dir(game);
-    let _ = fs::remove_dir_all(&backup);
-    fs::create_dir_all(&backup).map_err(|e| format!("Can't create {}: {e}", backup.display()))?;
+    let fresh = backup.with_file_name("partyup-backup-new");
+    let _ = fs::remove_dir_all(&fresh);
+    fs::create_dir_all(&fresh).map_err(|e| denied(&fresh, e))?;
     let mut moved = Vec::new();
-    for old in current {
-        let to = backup.join(old.file_name().unwrap_or_default());
-        fs::rename(&old, &to).map_err(|e| format!("Can't move the old version out of the way ({}): {e}", old.display()))?;
-        moved.push(to);
+    let result = (|| {
+        for old in &current {
+            let to = fresh.join(old.file_name().unwrap_or_default());
+            fs::rename(old, &to).map_err(|e| format!("Can't move the old version out of the way ({}): {e}", old.display()))?;
+            moved.push(to);
+        }
+        if backup.exists() {
+            fs::remove_dir_all(&backup).map_err(|e| denied(&backup, e))?;
+        }
+        fs::rename(&fresh, &backup).map_err(|e| denied(&backup, e))
+    })();
+    if let Err(e) = result {
+        undo_backup(game, &moved);
+        let _ = fs::remove_dir_all(&fresh);
+        return Err(e);
     }
-    Ok(moved)
+    Ok(moved.iter().map(|m| backup.join(m.file_name().unwrap_or_default())).collect())
 }
 
 /// Puts moved copies back after a failed install.
@@ -902,13 +913,29 @@ pub fn restore_backup(game: &Path) -> Result<String, String> {
     let parked = game.join("R2Northstar").join("partyup-restore");
     let _ = fs::remove_dir_all(&parked);
     fs::rename(&backup, &parked).map_err(|e| format!("Can't read the backup: {e}"))?;
-    if let Err(e) = move_to_backup(game) {
-        let _ = fs::rename(&parked, &backup);
-        return Err(e);
-    }
+    let moved = match move_to_backup(game) {
+        Ok(m) => m,
+        Err(e) => {
+            let _ = fs::rename(&parked, &backup);
+            return Err(e);
+        }
+    };
+    let _ = fs::create_dir_all(&packages);
+    let mut back: Vec<PathBuf> = Vec::new();
     for dir in saved {
         let name = dir.file_name().unwrap_or_default().to_owned();
-        fs::rename(parked.join(&name), packages.join(&name)).map_err(|e| format!("Can't restore {}: {e}", name.to_string_lossy()))?;
+        let to = packages.join(&name);
+        if let Err(e) = fs::rename(parked.join(&name), &to) {
+            // Everything as it was: the backup in its place, and the version you had.
+            for b in back {
+                let _ = fs::rename(&b, parked.join(b.file_name().unwrap_or_default()));
+            }
+            undo_backup(game, &moved);
+            let _ = fs::remove_dir_all(&backup);
+            let _ = fs::rename(&parked, &backup);
+            return Err(format!("Can't restore {}: {e}\n\nNothing was changed.", name.to_string_lossy()));
+        }
+        back.push(to);
     }
     let _ = fs::remove_dir_all(&parked);
     set_enabled(&game.join("R2Northstar"), Some(&version))?;

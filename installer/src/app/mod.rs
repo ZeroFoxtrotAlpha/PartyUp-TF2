@@ -120,7 +120,6 @@ enum Then {
     Asked(String),
     /// A bug report to show in its folder.
     Reveal(PathBuf),
-    Network(NetCheck),
 }
 
 fn done(title: impl Into<String>, text: impl Into<String>) -> Result<Outcome, String> {
@@ -138,6 +137,8 @@ enum Msg {
     Friends(Option<Vec<String>>),
     Icon(String, Option<egui::ColorImage>),
     Firewall(bool),
+    /// Nothing if the check itself broke.
+    Network(Option<NetCheck>),
 }
 
 /// Sends results to the window and wakes it up.
@@ -267,6 +268,9 @@ pub struct App {
     ea: (bool, bool),
     last_refresh: Instant,
     last_scan: Instant,
+    last_look: Instant,
+    /// How the mods folder looked at the last scan.
+    seen: (Option<PathBuf>, Vec<Option<std::time::SystemTime>>),
 
     // ---- online
     releases: Option<Result<Vec<Release>, String>>,
@@ -305,6 +309,8 @@ pub struct App {
     auto_install: bool,
     remove_settings: bool,
     net: Option<NetCheck>,
+    net_asked: bool,
+    checking_net: bool,
     servers_ui: servers::View,
     mods_ui: mods::View,
     versions_ui: versions::View,
@@ -351,6 +357,8 @@ impl App {
             ea: (false, false),
             last_refresh: long_ago,
             last_scan: long_ago,
+            last_look: long_ago,
+            seen: Default::default(),
             releases: None,
             checking_releases: false,
             ns_latest: None,
@@ -380,6 +388,8 @@ impl App {
             auto_install,
             remove_settings: false,
             net: None,
+            net_asked: false,
+            checking_net: false,
             servers_ui: Default::default(),
             mods_ui: Default::default(),
             versions_ui: Default::default(),
@@ -496,7 +506,8 @@ impl App {
 
     /// Reads the installed mods.
     fn scan(&mut self) {
-        self.last_scan = Instant::now();
+        (self.last_scan, self.last_look) = (Instant::now(), Instant::now());
+        self.seen = (self.r2(), self.r2().map(|r| modman::fingerprint(&r)).unwrap_or_default());
         self.entries = self.r2().map(|r| modman::installed(&r)).unwrap_or_default();
         // PartyUp's folder only says "1.7.0": show the full build label here too.
         if let Some(label) = &self.build {
@@ -553,6 +564,16 @@ impl App {
             self.checking_northstar = true;
             let bus = self.bus.clone();
             std::thread::spawn(move || bus.send(Msg::Northstar(northstar_latest())));
+        }
+    }
+
+    /// Runs next to everything else, so you can still play or install in the meantime.
+    fn check_network(&mut self) {
+        self.net_asked = true;
+        if !self.checking_net {
+            self.checking_net = true;
+            let bus = self.bus.clone();
+            std::thread::spawn(move || bus.send(Msg::Network(std::panic::catch_unwind(network_check).ok())));
         }
     }
 
@@ -679,6 +700,11 @@ impl App {
 
     /// Starts an action, first asking to close Titanfall 2 if it's running.
     fn start(&mut self, action: Action) {
+        self.go(action, false);
+    }
+
+    /// `close`: you said yes to closing Titanfall 2 for this.
+    fn go(&mut self, action: Action, close: bool) {
         let (Some(game), Some(place)) = (self.game.clone(), self.place.clone()) else {
             self.error("Titanfall 2 Not Found", "Choose your Titanfall 2 folder on the Home tab first.");
             return;
@@ -689,8 +715,11 @@ impl App {
         // Updating only the manager doesn't touch the game's files, and neither does asking PartyUp.
         let manager_only = matches!(&action, Action::InstallEverything { northstar: None, partyup: None, .. } | Action::JoinNow { .. });
         self.running = running_game_processes();
+        let close = close && self.game_up();
         if !manager_only {
-            if self.game_up() {
+            if close {
+                sys::kill(&["titanfall2.exe", "northstarlauncher.exe"]);
+            } else if self.game_up() {
                 self.modal = Some(Modal::GameRunning(action));
                 return;
             }
@@ -698,6 +727,11 @@ impl App {
             sys::kill(&["partyupsteam.exe"]);
         }
         if let Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) = &action {
+            if close {
+                if let Err(e) = wait_until_closed() {
+                    return self.error("That Didn't Work", e);
+                }
+            }
             return self.instant(action, &place.r2);
         }
         if matches!(action, Action::Play | Action::Join { .. }) {
@@ -708,7 +742,13 @@ impl App {
             Action::InstallRelease(_) | Action::InstallNorthstar(_) | Action::InstallEverything { .. } | Action::GetMods { .. } | Action::Join { .. } | Action::JoinNow { .. } | Action::Play
         );
         let name = action.describe();
-        self.spawn_job(&name, can_cancel, move |w| run(w, action, &game, &place));
+        self.spawn_job(&name, can_cancel, move |w| {
+            if close {
+                w.step("Closing Titanfall 2");
+                wait_until_closed()?;
+            }
+            run(w, action, &game, &place)
+        });
     }
 
     /// Mod switches and removals: done on the spot.
@@ -831,6 +871,16 @@ impl App {
                     self.pictures.insert(url, p);
                 }
                 Msg::Firewall(b) => self.firewall = Some(b),
+                Msg::Network(n) => {
+                    self.checking_net = false;
+                    match n {
+                        Some(n) => {
+                            self.log("Network check finished.");
+                            self.net = Some(n);
+                        }
+                        None => self.toast("The Check Didn't Finish", "Try again. If it keeps happening, make a bug report.", false, None),
+                    }
+                }
             }
         }
     }
@@ -877,10 +927,6 @@ impl App {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                 }
             }
-            Then::Network(n) => {
-                self.log("Network check finished.");
-                self.net = Some(n);
-            }
             Then::Reveal(path) => {
                 self.log(format!("Saved {}", path.display()));
                 sys::reveal_file(&path);
@@ -905,19 +951,26 @@ impl App {
     /// Looks at the folder, the game and the internet again when it's time to.
     fn keep_fresh(&mut self, ctx: &egui::Context) {
         let focused = ctx.input(|i| i.focused);
+        // While you play, the manager stays out of the way: no downloads, and only a look now and
+        // then whether the game is still open. It catches up as soon as you come back to it.
+        let quiet = self.game_up() && !focused && !self.busy() && self.asked.is_none();
         if !self.busy() {
-            if self.last_refresh.elapsed() > Duration::from_secs(2) {
+            if self.last_refresh.elapsed() > Duration::from_secs(if quiet { 5 } else { 2 }) {
                 self.refresh();
             }
-            if self.last_scan.elapsed() > Duration::from_secs(5) {
+            if !quiet && self.last_look.elapsed() > Duration::from_secs(5) {
+                self.last_look = Instant::now();
                 self.find_places();
-                self.scan();
+                let now = (self.r2(), self.r2().map(|r| modman::fingerprint(&r)).unwrap_or_default());
+                if now != self.seen || self.last_scan.elapsed() > Duration::from_secs(60) {
+                    self.scan();
+                }
             }
         }
         // The list matters most while it's on screen.
         let watching = matches!(self.tab, Tab::Home | Tab::Servers) && focused;
         let every = Duration::from_secs(if watching { 30 } else { 180 });
-        if self.last_servers.map(|t| t.elapsed() > every).unwrap_or(true) {
+        if !quiet && self.last_servers.map(|t| t.elapsed() > every).unwrap_or(true) {
             self.check_servers();
         }
         if watching && self.steam.1 && self.last_friends.map(|t| t.elapsed() > Duration::from_secs(60)).unwrap_or(true) {
@@ -932,7 +985,7 @@ impl App {
                 self.listen();
             }
         }
-        ctx.request_repaint_after(Duration::from_millis(1000));
+        ctx.request_repaint_after(Duration::from_millis(if quiet { 5000 } else { 1000 }));
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -1172,7 +1225,7 @@ impl App {
     fn dialogs(&mut self, ctx: &egui::Context) {
         let Some(modal) = self.modal.take() else { return };
         let mut keep = true;
-        let mut next = None;
+        let (mut next, mut close) = (None, false);
         let frame = egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0, LINE)).inner_margin(Margin::same(24)).shadow(egui::Shadow { offset: [0, 12], blur: 40, spread: 0, color: Color32::from_black_alpha(140) });
         let shown = egui::Modal::new(egui::Id::unique("dialog")).frame(frame).backdrop_color(Color32::from_black_alpha(150)).show(ctx, |ui| {
             ui.set_width(460.0);
@@ -1183,19 +1236,17 @@ impl App {
             match &modal {
                 Modal::GameRunning(action) => {
                     title(ui, "Titanfall 2 Is Running");
-                    ui.label(if let Action::Join { server, .. } = action {
-                        format!("{} needs other mods than the ones that are on now, and those only load when the game starts. It opens again and joins by itself.", server.name)
-                    } else {
-                        "Northstar keeps its mods and settings in use while the game is open, so it has to be closed for this.".into()
+                    ui.label(match action {
+                        Action::Join { server, .. } if self.plans.get(&server.id).is_some_and(|p| p.changes()) => format!("{} needs other mods than the ones that are on now, and those only load when the game starts. It opens again and joins by itself.", server.name),
+                        Action::Join { .. } => "Only PartyUp 1.7 and newer can join from here while the game is open. Titanfall 2 opens again and joins by itself.".into(),
+                        _ => "Northstar keeps its mods and settings in use while the game is open, so it has to be closed for this.".to_string(),
                     });
                     let party = self.state.as_ref().is_some_and(|s| s.party > 1);
                     ui.label(if party { "Anything unsaved in a match is lost, and you leave your party." } else { "Anything unsaved in a match is lost." });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         if btn(Kind::Primary, "Close Titanfall 2 and Continue").clicked(ui) {
-                            sys::kill(&["titanfall2.exe", "northstarlauncher.exe", "partyupsteam.exe"]);
-                            std::thread::sleep(Duration::from_millis(1500));
-                            next = Some(action.clone());
+                            (next, close) = (Some(action.clone()), true);
                             keep = false;
                         }
                         if btn(Kind::Plain, "Cancel").clicked(ui) {
@@ -1234,9 +1285,22 @@ impl App {
             self.modal = Some(modal);
         }
         if let Some(a) = next {
-            self.start(a);
+            self.go(a, close);
         }
     }
+}
+
+/// After closing Titanfall 2: its files are free once its programs are gone.
+fn wait_until_closed() -> Result<(), String> {
+    for _ in 0..50 {
+        std::thread::sleep(Duration::from_millis(200));
+        if running_game_processes().is_empty() {
+            // Windows lets go of the files a moment later.
+            std::thread::sleep(Duration::from_millis(500));
+            return Ok(());
+        }
+    }
+    Err("Titanfall 2 didn't close. Close it yourself, then try again. If you started it as administrator, start the manager the same way.".into())
 }
 
 impl eframe::App for App {
@@ -1378,15 +1442,16 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
                     return Err(e);
                 }
             };
-            // If the game never gets to its menu, a later start by hand shouldn't join. PartyUp
-            // checks a request's age itself; the join script can't.
-            if ask.is_none() {
-                let r2 = r2.clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(Duration::from_secs(600));
-                    live::expire_join(&r2);
-                });
-            }
+            // If the game never gets to its menu, a later start by hand shouldn't join, and the
+            // server's password shouldn't stay on disk.
+            let (r2, link, late) = (r2.clone(), Link::find(r2, &modman::installed(r2)), ask.clone());
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_secs(600));
+                match (link, late) {
+                    (Some(l), Some(ask)) => l.expire(&ask),
+                    _ => live::expire_join(&r2),
+                }
+            });
             Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: format!("It joins {} by itself once Northstar has signed in.", server.name), then: Then::Launched(ask), ..Default::default() })
         }
         Action::JoinNow { server, password, link } => {

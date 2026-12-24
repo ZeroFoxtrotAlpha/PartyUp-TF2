@@ -275,6 +275,12 @@ fn has_plugin(package_dir: &Path) -> bool {
     fs::read_dir(package_dir.join("plugins")).map(|e| e.flatten().any(|f| f.path().extension().map(|x| x.eq_ignore_ascii_case("dll")).unwrap_or(false))).unwrap_or(false)
 }
 
+/// Changes whenever a mod is added, removed or switched, so the folder only has to be read again
+/// then. A mod.json edited by hand doesn't show.
+pub fn fingerprint(r2: &Path) -> Vec<Option<std::time::SystemTime>> {
+    ["mods", "packages", "enabledmods.json"].iter().map(|n| fs::metadata(r2.join(n)).and_then(|m| m.modified()).ok()).collect()
+}
+
 /// Every mod Northstar would load from this R2Northstar folder, by name.
 pub fn installed(r2: &Path) -> Vec<Entry> {
     let states = EnabledMods::load(r2);

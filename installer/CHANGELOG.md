@@ -12,6 +12,11 @@ Works together with PartyUp 1.7.0-labs.2.
 - **Home** shows where you are (lobby, private match or server) and who's in your party. If a join fails, a notice says why.
 - **Back to Game** brings Titanfall 2 to the front.
 - Servers says so when only your party leader can pick, when someone still has to ready up, and when your party won't fit.
+- Stays out of the way while you play: nothing is downloaded, and it only checks now and then whether the game is still open.
+- Waits until Titanfall 2 has really closed before it changes files, and says so if it doesn't close.
+- If an update or a restore can't finish, for example because a file is in use, you keep the version and the backup you had.
+- Opening the manager a second time brings up the window that's already open.
+- **Network** checks by itself when you open it, and you can keep using the manager while it does.
 
 ## 0.3.0-testing.2
 

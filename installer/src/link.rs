@@ -105,6 +105,14 @@ impl Link {
         fs::remove_file(self.dir.join(JOIN_FILE)).is_ok()
     }
 
+    /// Takes back this request if PartyUp still hasn't picked it up, and leaves any newer one.
+    pub fn expire(&self, ask: &str) {
+        let waiting = fs::read(self.dir.join(JOIN_FILE)).ok().and_then(|b| serde_json::from_slice::<serde_json::Value>(&b).ok());
+        if waiting.is_some_and(|w| w["ask"] == ask) {
+            self.take_back();
+        }
+    }
+
     pub fn state(&self) -> Option<State> {
         parse_state(&fs::read(self.dir.join(STATE_FILE)).ok()?)
     }

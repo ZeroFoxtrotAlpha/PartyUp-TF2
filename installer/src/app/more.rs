@@ -2,16 +2,20 @@
 
 use super::*;
 
+/// The widest these pages get.
+const PAGE: f32 = 900.0;
+
 impl App {
     // ------------------------------------------------------------ Network
 
     pub(super) fn network_page(&mut self, ui: &mut egui::Ui) {
         page_title(ui, "Network", "Private matches run through the Steam relay, so there are no ports to open. This checks that Steam and its relay can be reached from here.", |_| {});
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0));
+            ui.set_max_width(ui.available_width().min(PAGE));
             ui.horizontal(|ui| {
-                if btn(Kind::Primary, "Check My Network").icon(icon::ACTIVITY).size(46.0, 17.0).enabled(!self.busy()).clicked(ui) {
-                    self.spawn_job("Checking your network", false, |_| Ok(Outcome { then: Then::Network(network_check()), ..Default::default() }));
+                // The first check starts by itself.
+                if btn(Kind::Plain, if self.checking_net { "Checking..." } else { "Check Again" }).icon(icon::ACTIVITY).enabled(!self.checking_net).clicked(ui) || !self.net_asked {
+                    self.check_network();
                 }
                 if let Some(n) = &self.net {
                     if btn(Kind::Quiet, "Copy the Result").icon(icon::COPY).clicked(ui) {
@@ -42,7 +46,8 @@ impl App {
                         }
                     });
                 });
-                ui.label(small("In game, Party > More > Check My Network (/p netcheck) tests the relay itself."));
+                ui.add_space(2.0);
+                ui.label(small("In the game, Can I Host? on the Party page (under Help and Tools, or /p netcheck) tests the relay itself."));
             }
             if self.firewall == Some(true) {
                 ui.add_space(8.0);
@@ -74,7 +79,7 @@ impl App {
     pub(super) fn tools_page(&mut self, ui: &mut egui::Ui) {
         page_title(ui, "Tools", "", |_| {});
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(820.0));
+            ui.set_max_width(ui.available_width().min(PAGE));
             ui.spacing_mut().item_spacing.y = 8.0;
             self.folders(ui);
             self.northstar_tools(ui);
@@ -101,13 +106,22 @@ impl App {
                     });
                 });
             };
+            // Always as wide, so the Choose buttons line up.
+            let last = |ui: &mut egui::Ui, button: &mut dyn FnMut(&mut egui::Ui)| {
+                ui.allocate_ui_with_layout(vec2(72.0, 34.0), Layout::right_to_left(Align::Center), |ui| {
+                    ui.set_min_width(72.0);
+                    button(ui);
+                });
+            };
             let game = self.game.clone();
             line(ui, "Titanfall 2", game.as_ref().map(|g| g.display().to_string()), &mut |ui| {
-                if btn(Kind::Quiet, "Open").enabled(game.is_some()).clicked(ui) {
-                    if let Some(g) = &game {
-                        sys::open_folder(g);
+                last(ui, &mut |ui| {
+                    if btn(Kind::Quiet, "Open").enabled(game.is_some()).clicked(ui) {
+                        if let Some(g) = &game {
+                            sys::open_folder(g);
+                        }
                     }
-                }
+                });
                 if btn(Kind::Plain, "Choose").enabled(!self.busy()).clicked(ui) {
                     self.pick_folder();
                 }
@@ -115,9 +129,11 @@ impl App {
             for (name, key, found, exes) in [("Steam", "SteamExe", steam_exe(), &["steam.exe"][..]), ("EA App", "EaExe", ea_exe(), &["EADesktop.exe", "Origin.exe"][..])] {
                 let chosen = saved_path(key).is_some();
                 line(ui, name, found.map(|p| p.display().to_string()), &mut |ui| {
-                    if chosen && btn(Kind::Quiet, "Reset").tip("Find it automatically again.").clicked(ui) {
-                        save_path(key, None);
-                    }
+                    last(ui, &mut |ui| {
+                        if chosen && btn(Kind::Quiet, "Reset").tip("Find it automatically again.").clicked(ui) {
+                            save_path(key, None);
+                        }
+                    });
                     if btn(Kind::Plain, "Choose").tip("Only needed if it's installed somewhere the manager can't find.").clicked(ui) {
                         if let Some(p) = sys::pick_file(&format!("Pick {}", exes[0]), exes[0], "exe") {
                             if p.file_name().map(|n| exes.iter().any(|e| n.eq_ignore_ascii_case(e))).unwrap_or(false) {
@@ -241,7 +257,7 @@ impl App {
     pub(super) fn labs_page(&mut self, ui: &mut egui::Ui) {
         page_title(ui, "Labs & Bug Reports", "", |_| {});
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0));
+            ui.set_max_width(ui.available_width().min(PAGE));
             panel(ui, |ui| {
                 ui.label(heading("Bug Report"));
                 ui.label("Puts a zip on your desktop with your two newest Northstar logs, your mod list, versions and a network check. The logs include your Steam name.");
