@@ -71,7 +71,9 @@ enum Modal {
 
 pub struct App {
     game: Option<PathBuf>,
+    /// The version in the package's manifest ("1.7.0"), and the full build label ("1.7.0-labs.1").
     installed: Option<String>,
+    build: Option<String>,
     running: Vec<String>,
     disabled: bool,
     backup: Option<String>,
@@ -121,6 +123,7 @@ impl App {
         let mut app = App {
             game,
             installed: None,
+            build: None,
             running: Vec::new(),
             disabled: false,
             backup: None,
@@ -191,7 +194,7 @@ impl App {
     }
 
     fn label(&self) -> Option<String> {
-        saved_label().filter(|l| self.installed.as_deref().map(|v| l.starts_with(v)).unwrap_or(false))
+        self.build.clone()
     }
 
     fn on_labs(&self) -> bool {
@@ -214,13 +217,15 @@ impl App {
         match &self.game {
             Some(g) => {
                 self.installed = installed_version(g);
+                self.build = installed_label(g);
                 self.northstar = northstar_version(g);
                 self.disabled = is_disabled(&g.join("R2Northstar"));
-                self.backup = backup_version(g);
+                self.backup = backup_label(g);
                 self.strays = stray_copies(g).len();
             }
             None => {
                 self.installed = None;
+                self.build = None;
                 self.northstar = None;
                 self.disabled = false;
                 self.backup = None;
@@ -235,6 +240,18 @@ impl App {
             let _ = tx.send(fetch_releases_timeout(20));
         });
         self.releases_rx = Some(rx);
+    }
+
+    /// Home's Check for Updates: every row again, on this PC and on GitHub.
+    fn check_everything(&mut self) {
+        self.log("Checking everything again...");
+        let game = self.game.take().filter(|g| is_titanfall_dir(g));
+        self.game = game.or_else(|| saved_game_dir().filter(|g| is_titanfall_dir(g))).or_else(|| find_titanfall().filter(|g| is_titanfall_dir(g)));
+        self.last_deps = Instant::now() - Duration::from_secs(60);
+        self.last_mods = Instant::now() - Duration::from_secs(60);
+        self.refresh();
+        self.check_online();
+        self.check_northstar();
     }
 
     /// First run, once both GitHub checks have answered: install Northstar and PartyUp.
@@ -308,7 +325,7 @@ impl App {
             };
             let (result, label) = match action {
                 Action::InstallZip(path) => match read_package_zip(&path) {
-                    Ok((data, version)) => (install_zip(&game, &data), Some(version)),
+                    Ok((data, label)) => (install_zip(&game, &data), Some(label)),
                     Err(e) => (Err(e), None),
                 },
                 Action::InstallRelease(rel) => {
@@ -615,7 +632,7 @@ impl App {
     /// What Home's checklist and big button work from.
     fn needs(&self) -> Needs {
         let partyup_target = self.channels().and_then(|c| c.newest_on(&self.channel));
-        let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
+        let have = self.label();
         let partyup = match (&partyup_target, &have) {
             (Some(r), None) => Some(r.clone()),
             (Some(r), Some(h)) if version_cmp(&r.label, h).is_gt() => Some(r.clone()),
@@ -656,10 +673,15 @@ impl App {
         let good = Color32::from_rgb(90, 220, 110);
         let bad = Color32::from_rgb(235, 90, 90);
         let warn = Color32::from_rgb(240, 200, 80);
+        let test_build = Color32::from_rgb(240, 140, 60);
         let checking = self.releases.is_none() || self.releases_rx.is_some() || self.ns_rx.is_some();
         // GitHub didn't answer: we can't tell what's out of date, so don't claim it's all fine.
         let offline_partyup = matches!(self.releases, Some(Err(_)));
         let offline_northstar = matches!(self.ns_latest, Some(Err(_)));
+        // OK is only for a released build of the channel you picked (or a stable one).
+        let have = self.label();
+        let picked = channel_title(&self.channel);
+        let standing = have.as_deref().map(|v| Channels::standing(v, &self.channel, self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|l| l.as_slice())));
 
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
@@ -738,13 +760,40 @@ impl App {
                 ui.end_row();
 
                 ui.label(RichText::new("PartyUp").strong());
-                mark(ui, if self.installed.is_none() { Some(false) } else if n.partyup.is_some() { None } else { Some(true) });
-                let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
-                ui.label(RichText::new(match (&have, &n.partyup) {
-                    (None, _) => "Not installed".to_string(),
-                    (Some(v), Some(up)) => format!("{v}, {} is out", up.label),
-                    (Some(v), None) => format!("{v} ({} channel)", self.channel),
-                }).weak());
+                let text = match (&have, &n.partyup) {
+                    (None, _) => {
+                        mark(ui, Some(false));
+                        "Not installed".to_string()
+                    }
+                    (Some(v), Some(up)) => {
+                        mark(ui, None);
+                        format!("{v}, {} is out", up.label)
+                    }
+                    (Some(v), None) if self.releases.is_none() => {
+                        ui.label(RichText::new("Checking").weak());
+                        v.clone()
+                    }
+                    (Some(v), None) => {
+                        let channel = channel_of(v);
+                        let instead = n.partyup_target.as_ref().map(|r| format!(". Newest on {picked}: {}", r.label)).unwrap_or_default();
+                        match standing {
+                            Some(Standing::Unreleased) => {
+                                ui.label(RichText::new("Unreleased").color(test_build).strong());
+                                let kind = if channel == "stable" { String::new() } else { format!("{channel} ") };
+                                format!("{v}, unreleased {kind}build{instead}")
+                            }
+                            Some(Standing::OtherChannel) => {
+                                ui.label(RichText::new(channel_title(&channel)).color(test_build).strong());
+                                format!("{v}, {channel} build{instead}")
+                            }
+                            _ => {
+                                mark(ui, Some(true));
+                                if offline_partyup { format!("{v}, not checked against GitHub") } else { format!("{v} ({channel} channel)") }
+                            }
+                        }
+                    }
+                };
+                ui.label(RichText::new(text).weak());
                 ui.end_row();
 
                 ui.label(RichText::new("PartyUp Manager").strong());
@@ -816,12 +865,27 @@ impl App {
             "Checking what's new..."
         } else if anything {
             "One click installs or updates everything that's missing or out of date. Then press Play."
+        } else if standing == Some(Standing::Unreleased) {
+            "This PartyUp build isn't released and may not work. To go back, install a release under Versions."
+        } else if standing == Some(Standing::OtherChannel) {
+            "This PartyUp build isn't from the channel you picked. To switch, install one under Versions."
         } else if ready {
             "Everything is installed and up to date."
         } else {
             ""
         };
-        ui.label(RichText::new(hint).weak());
+        // On its own line, so it stays put when Update Everything appears next to Play.
+        ui.horizontal(|ui| {
+            let text = if checking { "Checking..." } else { "Check for Updates" };
+            if ui
+                .add_enabled(!busy && !checking, egui::Button::new(text).min_size(egui::vec2(140.0, 0.0)))
+                .on_hover_text("Checks everything on this list again: what's installed on this PC, and what's new on GitHub.")
+                .clicked()
+            {
+                self.check_everything();
+            }
+            ui.add(egui::Label::new(RichText::new(hint).weak()).wrap());
+        });
 
         if self.disabled {
             ui.horizontal(|ui| {
@@ -903,8 +967,7 @@ impl App {
                         match &rel {
                             Some(r) => {
                                 ui.label(RichText::new(&r.label).monospace());
-                                let current = self.installed.as_deref().map(|v| version_cmp(&r.version, v).is_eq()).unwrap_or(false)
-                                    && self.label().as_deref() == Some(r.label.as_str());
+                                let current = self.label().as_deref() == Some(r.label.as_str());
                                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                     if ui.add_enabled(can, egui::Button::new(if current { "Reinstall" } else { "Install" })).clicked() {
                                         self.start(Action::InstallRelease(r.clone()));
@@ -933,7 +996,7 @@ impl App {
             let all: Vec<Release> = self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|l| l.iter().filter(|r| !r.is_manager).cloned().collect()).unwrap_or_default();
             egui::CollapsingHeader::new(RichText::new(format!("All Versions ({})", all.len())).strong().size(16.0)).id_salt("all_versions").show(ui, |ui| {
                 ui.label(RichText::new("Install any version, older ones included. Everyone in a party should be on the same version. Your settings are kept, and Home will offer the newest build on your channel again.").weak());
-                let have = self.label().filter(|l| !l.is_empty()).or_else(|| self.installed.clone());
+                let have = self.label();
                 egui::Grid::new("all_versions_grid").num_columns(3).spacing([16.0, 6.0]).striped(true).show(ui, |ui| {
                     for r in &all {
                         ui.label(RichText::new(&r.label).monospace());
@@ -961,12 +1024,19 @@ impl App {
         // Cheap folder scans: refresh every few seconds while this tab is open.
         if self.last_mods.elapsed() > Duration::from_secs(3) {
             self.last_mods = Instant::now();
-            self.game_mods = self.game.as_ref().map(|g| installed_mods(&g.join("R2Northstar"))).unwrap_or_default();
+            // PartyUp's mod.json only holds "1.7.0": show the full build label here too.
+            let relabel = |mut mods: Vec<InstalledMod>, label: &Option<String>| {
+                if let Some(l) = label {
+                    mods.iter_mut().filter(|m| m.package && m.name == MOD_NAME).for_each(|m| m.version = l.clone());
+                }
+                mods
+            };
+            self.game_mods = self.game.as_ref().map(|g| relabel(installed_mods(&g.join("R2Northstar")), &self.build)).unwrap_or_default();
             self.profiles = find_profiles()
                 .into_iter()
                 .map(|p| {
                     let v = p.partyup_version();
-                    let m = installed_mods(&p.northstar);
+                    let m = relabel(installed_mods(&p.northstar), &v);
                     (p, v, m)
                 })
                 .collect();
@@ -1014,6 +1084,7 @@ impl App {
                                 let text = match v {
                                     None => format!("Install PartyUp {}", r.label),
                                     Some(h) if version_cmp(&r.label, h).is_gt() => format!("Update PartyUp to {}", r.label),
+                                    Some(h) if version_cmp(&r.label, h).is_lt() => format!("Switch PartyUp to {}", r.label),
                                     Some(_) => "Repair PartyUp".to_string(),
                                 };
                                 if ui.add_enabled(!busy && self.game.is_some(), egui::Button::new(text)).clicked() {
@@ -1256,7 +1327,7 @@ impl App {
         ui.label("Makes a zip on your Desktop with your two newest Northstar logs (they include your Steam name), your mod list, versions and a network check. Nothing is uploaded: send the zip to the PartyUp dev on Discord or in a GitHub issue.");
         if ui.add_enabled(!self.busy() && self.game.is_some(), egui::Button::new(RichText::new("Make a Bug Report").size(16.0))).clicked() {
             let game = self.game.clone().unwrap_or_default();
-            let installed = self.installed.clone();
+            let installed = self.build.clone();
             self.spawn_job("Making the bug report", move |tx| {
                 let _ = tx.send(Msg::Report(make_bug_report(&game, installed.as_deref())));
             });

@@ -79,9 +79,9 @@ fn main() {
         let result = if has("/uninstall") {
             uninstall(&dir)
         } else if let Some(zip) = arg_after("/zip") {
-            read_package_zip(std::path::Path::new(&zip)).and_then(|(data, version)| {
+            read_package_zip(std::path::Path::new(&zip)).and_then(|(data, label)| {
                 install_zip(&dir, &data).map(|m| {
-                    save_label(&version);
+                    save_label(&label);
                     m
                 })
             })
