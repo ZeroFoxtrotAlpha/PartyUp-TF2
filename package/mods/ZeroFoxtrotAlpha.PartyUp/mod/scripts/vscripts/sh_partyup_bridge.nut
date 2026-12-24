@@ -58,7 +58,7 @@ void function PartyUp_FillDefaults()
 	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk" ]
 	array<string> texts = [ "error", "me", "leaderName", "server", "serverId", "pass", "invite", "partyName", "helperVersion",
 		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord" ]
-	array<string> numbers = [ "chatCount", "tunnelPort", "netRuns", "waitAhead", "inviteCount" ]
+	array<string> numbers = [ "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount" ]
 	array<string> lists = [ "members", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",
 		"pings", "notReady", "blockedNames", "mutedNames", "favoriteNames", "people", "netLines", "invitePatches" ]
 	foreach ( key in flags )
@@ -75,7 +75,7 @@ void function PartyUp_FillDefaults()
 string function PartyUp_ListText( table st, string key, int index )
 {
 	array list = expect array( st[ key ] )
-	return index < list.len() ? expect string( list[ index ] ) : ""
+	return index >= 0 && index < list.len() ? expect string( list[ index ] ) : ""
 }
 
 bool function PartyUp_ListFlag( table st, string key, int index )

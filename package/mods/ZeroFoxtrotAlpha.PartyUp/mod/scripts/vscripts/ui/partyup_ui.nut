@@ -7,6 +7,7 @@ global function PartyUp_CurrentServer
 global function PartyUp_InRemoteGame
 global function PartyUp_OpenPartyPage
 global function PartyUp_OpenInvitePage
+global function PartyUp_QuickInvite
 global function PartyUp_SwitchTeams
 global function PartyUp_CanRejoinLeader
 global function PartyUp_LeaderRejoinLabel
@@ -100,6 +101,8 @@ struct
 	string lastMatchId = ""
 	bool lastMatchHosted = false
 	float lastMatchSeen = -9999.0
+	float quickInviteAt = -9999.0
+	var inviteMisses = 0
 } file
 
 void function PartyUp_UIInit()
@@ -110,7 +113,7 @@ void function PartyUp_UIInit()
 
 	// The private match lobby and its map, mode and settings screens.
 	PartyUp_AddPartyFooter( "PrivateLobbyMenu" )
-	AddMenuFooterOption( GetMenu( "PrivateLobbyMenu" ), BUTTON_SHOULDER_LEFT, "%[L_SHOULDER|]% Invite Friends", "Invite Friends", PartyUp_OpenInvitePage )
+	AddMenuFooterOption( GetMenu( "PrivateLobbyMenu" ), BUTTON_SHOULDER_LEFT, "%[L_SHOULDER|]% Invite Friends", "Invite Friends", PartyUp_QuickInvite )
 	PartyUp_AddPartyFooter( "MapsMenu" )
 	PartyUp_AddPartyFooter( "ModesMenu" )
 	PartyUp_AddPartyFooter( "CustomMatchSettingsCategoryMenu" )
@@ -141,6 +144,29 @@ void function PartyUp_OpenPartyPage( var button )
 void function PartyUp_OpenInvitePage( var button )
 {
 	AdvanceMenu( GetMenu( "PartyUpInviteMenu" ) )
+}
+
+// Invite Friends outside the Party page: Steam's own friend picker, right over the menu. The Party
+// page has the full list, and that's also what opens here if Steam's can't, or would show names in
+// Streamer Mode.
+void function PartyUp_QuickInvite( var button )
+{
+	if ( PartyUp_GetStatus().steam != true || GetConVarBool( "party_streamer" ) )
+	{
+		PartyUp_OpenInvitePage( null )
+		return
+	}
+	file.quickInviteAt = Time()
+	PU_Command( "STEAMINVITE" )
+}
+
+void function PartyUp_QuickInviteThink( table st )
+{
+	if ( st.inviteMisses == file.inviteMisses )
+		return
+	file.inviteMisses = st.inviteMisses
+	if ( Time() - file.quickInviteAt < 20.0 && uiGlobal.activeMenu != null )
+		PartyUp_OpenPage( "PartyUpInviteMenu" )
 }
 
 void function PartyUp_SwitchTeams( var button )
@@ -525,6 +551,7 @@ void function PartyUp_Think()
 		PartyUp_ExtrasThink( st, hadNotice )
 		PartyUp_LoadoutsThink( st )
 		PartyUp_LobbyThink( st )
+		PartyUp_QuickInviteThink( st )
 		if ( !st.steam )
 		{
 			// "Connecting to Steam..." is normal for the first moments; only report real errors, once.

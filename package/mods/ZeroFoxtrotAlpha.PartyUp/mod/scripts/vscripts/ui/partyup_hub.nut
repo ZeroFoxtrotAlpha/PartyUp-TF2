@@ -50,6 +50,8 @@ struct
 	// Waiting for the network check to finish, to show its result.
 	bool netPending = false
 	var netRunsBefore = 0
+	bool jamPending = false
+	var jamMissesBefore = 0
 } file
 
 void function PartyUp_AddHubMenu()
@@ -163,6 +165,14 @@ void function PartyUp_HubRender()
 		foreach ( line in expect array( st.netLines ) )
 			lines.append( expect string( line ) )
 		PartyUp_HubDialog( "CAN I HOST?", lines )
+	}
+
+	if ( file.jamPending && PartyUp_ListText( st, "jams", PartyUp_HubMyIndex( st ) ) != "" )
+		file.jamPending = false
+	else if ( file.jamPending && st.jamMisses != file.jamMissesBefore )
+	{
+		file.jamPending = false
+		PartyUp_HubJamHelp()
 	}
 
 	// Lists that went away: the member left, or Steam did.
@@ -291,6 +301,7 @@ void function PartyUp_HubMainActions( table st )
 		else if ( IsLobby() && GetMenuVarBool( "isPrivateMatch" ) )
 			PartyUp_HubAdd( "switch", "Switch Teams", "Move to the other team in this private match." )
 		PartyUp_HubAdd( "invite", "Invite Friends", "Pick from your Steam friends." )
+		PartyUp_HubJamAction( st )
 	}
 	if ( st.steam )
 		PartyUp_HubAdd( "people", "Recent Players", "People you've partied with. Invite them again, or favorite, mute and block." )
@@ -298,6 +309,63 @@ void function PartyUp_HubMainActions( table st )
 	PartyUp_HubAdd( "tools", "Help and Tools", "Key bindings, chat commands, and what to check when something isn't working." )
 	if ( st.inParty )
 		PartyUp_HubAdd( "leave", "Leave Party", st.leader ? "Leave the party. Someone else becomes the leader." : "Leave the party. You stay where you are." )
+}
+
+// Share your own Jam, stop sharing it, or join the one somebody else is sharing.
+void function PartyUp_HubJamAction( table st )
+{
+	int me = PartyUp_HubMyIndex( st )
+	if ( PartyUp_ListText( st, "jams", me ) != "" )
+	{
+		PartyUp_HubAdd( "stopjam", "Stop Sharing Jam", "Takes the Join button away from the party. Your Jam keeps going in Spotify." )
+		return
+	}
+	int sharer = PartyUp_HubJamSharer( st )
+	if ( sharer == -1 )
+		PartyUp_HubAdd( "sharejam", "Share Spotify Jam", "Listen to music together. Copy your Jam's invite link in Spotify, then click this, and the party gets a Join button." )
+	else
+		PartyUp_HubAdd( "joinjam", "Join " + PartyUp_ShownMember( st, sharer ) + "'s Jam", "Opens their Spotify Jam, so you hear the same music." )
+}
+
+int function PartyUp_HubMyIndex( table st )
+{
+	return PartyUp_HubMemberIndex( st, expect string( st.me ) )
+}
+
+int function PartyUp_HubJamSharer( table st )
+{
+	int count = expect array( st.members ).len()
+	for ( int i = 0; i < count; i++ )
+	{
+		if ( PartyUp_ListText( st, "jams", i ) != "" )
+			return i
+	}
+	return -1
+}
+
+void function PartyUp_HubShareJam()
+{
+	file.jamPending = true
+	file.jamMissesBefore = PartyUp_GetStatus().jamMisses
+	PU_Command( "JAM", "copied" )
+}
+
+void function PartyUp_HubJamHelp()
+{
+	DialogData dialogData
+	dialogData.header = "COPY YOUR JAM LINK FIRST"
+	dialogData.message = "1. In Spotify, start a Jam.\n2. Open its invite options and copy the link.\n3. Come back here and choose Try Again."
+	AddDialogButton( dialogData, "Try Again", PartyUp_HubShareJam )
+	AddDialogButton( dialogData, "#CANCEL" )
+	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
+	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
+	OpenDialog( dialogData )
+}
+
+void function PartyUp_HubOpenJam( string link )
+{
+	if ( link != "" )
+		LaunchExternalWebBrowser( link, WEBBROWSER_FLAG_MUTEGAME )
 }
 
 void function PartyUp_HubMemberActions( table st )
@@ -357,7 +425,6 @@ void function PartyUp_HubToolActions( table st )
 	PartyUp_HubAdd( "keys", "Key Bindings", "Push to talk, quick chat, ping, ready up and this page can each have a key. They're under Party at the bottom of the list." )
 	PartyUp_HubAdd( "help", "Chat Commands", "Everything here also works from chat, with /p." )
 	PartyUp_HubAdd( "netcheck", file.netPending ? "Checking..." : "Can I Host?", "Checks that your PC can host a private match for the party.", file.netPending || !st.steam )
-	PartyUp_HubAdd( "steaminvite", "Steam Invite Window", "Steam's own friend picker, in a window of its own. New and still being tested: if it doesn't open, use Invite Friends.", !st.steam )
 	PartyUp_HubAdd( "update", "Check for Updates", "Looks for a newer PartyUp." )
 	PartyUp_HubAdd( "diag", "Diagnostics", "What PartyUp sees right now, for bug reports. It's also written to your Northstar log." )
 }
@@ -530,10 +597,12 @@ void function PartyUp_HubSlotFocused( var button )
 	array members = expect array( st.members )
 	if ( index >= members.len() )
 		PartyUp_HubHelp( "Invite a friend to this place." )
-	else if ( members[ index ] == st.me )
-		PartyUp_HubHelp( "That's you." )
 	else
-		PartyUp_HubHelp( "Pick " + PartyUp_ShownMember( st, index ) + " for more." )
+	{
+		string song = PartyUp_ListText( st, "songs", index )
+		PartyUp_HubHelp( ( members[ index ] == st.me ? "That's you." : "Click " + PartyUp_ShownMember( st, index ) + " for more." )
+			+ ( song != "" ? "\n\nListening to " + song : "" ) )
+	}
 }
 
 void function PartyUp_HubSlotUnfocused( var button )
@@ -623,12 +692,20 @@ void function PartyUp_HubActionClicked( var button )
 			return
 
 		case "jam":
-		{
-			string link = PartyUp_ListText( st, "jams", PartyUp_HubMemberIndex( st, file.modeName ) )
-			if ( link != "" )
-				LaunchExternalWebBrowser( link, WEBBROWSER_FLAG_MUTEGAME )
+			PartyUp_HubOpenJam( PartyUp_ListText( st, "jams", PartyUp_HubMemberIndex( st, file.modeName ) ) )
 			break
-		}
+
+		case "joinjam":
+			PartyUp_HubOpenJam( PartyUp_ListText( st, "jams", maxint( PartyUp_HubJamSharer( st ), 0 ) ) )
+			break
+
+		case "sharejam":
+			PartyUp_HubShareJam()
+			break
+
+		case "stopjam":
+			PU_Command( "JAM", "" )
+			break
 
 		case "help":
 			PartyUp_HubDialog( "CHAT COMMANDS", PartyUp_HelpLines() )

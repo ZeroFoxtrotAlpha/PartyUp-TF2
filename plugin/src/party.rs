@@ -71,6 +71,10 @@ pub struct Party {
     net_wait: Option<std::sync::mpsc::Receiver<Vec<String>>>,
     net_lines: Vec<String>,
     net_runs: u64,
+    /// How often the Steam invite window couldn't open, and Share Spotify Jam found no link: the menu
+    /// watches these to show the player what to do instead.
+    invite_misses: u64,
+    jam_misses: u64,
     /// Steam's voice and relay functions, looked up once.
     apis: Option<(Option<VoiceApi>, Option<net::RelayApi>)>,
     pub voice: Voice,
@@ -479,7 +483,8 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             }
             s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
             if p.owner == s.me() {
-                p.notice("Party created. Use Invite Friends to add people.");
+                let inviting = p.open_invite_after_create || !p.pending_invites.is_empty();
+                p.notice(if inviting { "Party created." } else { "Party created. Use Invite Friends to add people." });
             } else {
                 p.notice(&if p.streamer { "Joined the party.".to_string() } else { format!("Joined {}'s party.", s.name_of(p.owner)) });
             }
@@ -648,14 +653,19 @@ pub fn invite_window(s: &Steam, p: &mut Party) {
     if p.invite_window.is_some() {
         return; // it's on top of the game already, or on its way after a double click
     }
+    // Over an exclusive full-screen game, any other window would minimize it.
+    if crate::overlay::game_owns_the_screen() {
+        p.invite_misses += 1;
+        return;
+    }
     let started = std::env::current_exe()
         .and_then(|exe| std::process::Command::new(exe).arg("--invite-window").arg(p.lobby.to_string()).spawn());
     match started {
-        Ok(child) => {
-            p.invite_window = Some(child);
-            p.notice("Opening Steam's invite window...");
+        Ok(child) => p.invite_window = Some(child),
+        Err(e) => {
+            log::warn!("Steam's invite window didn't start: {e}");
+            p.invite_misses += 1;
         }
-        Err(e) => p.notice(&format!("Couldn't open Steam's invite window ({e}). Use Invite Friends instead.")),
     }
 }
 
@@ -836,7 +846,9 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             if p.lobby == 0 {
                 return p.notice("You're not in a party.");
             }
-            match presence::jam_link(arg) {
+            // "copied": from the menu, the link is whatever was copied last.
+            let link = if arg == "copied" { presence::copied_jam_link() } else { presence::jam_link(arg) };
+            match link {
                 Some(link) => {
                     s.set_member_data(p.lobby, "jam", &link);
                     say(s, p, &format!("Join my Spotify Jam: {link}"));
@@ -845,7 +857,8 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                     s.set_member_data(p.lobby, "jam", "");
                     p.notice("Your Spotify Jam link is gone from the party.");
                 }
-                None => p.notice("That isn't a Spotify link. In Spotify: Jam > Invite > Copy link."),
+                None if arg == "copied" => p.jam_misses += 1,
+                None => p.notice("That isn't a Spotify Jam link. In Spotify, start a Jam and copy its invite link."),
             }
         }
         "DISCORD" => p.discord.set_app(arg),
@@ -1091,7 +1104,8 @@ fn slow_tick(s: &Steam, p: &mut Party) {
         if let Ok(Some(status)) = child.try_wait() {
             p.invite_window = None;
             if status.code() != Some(crate::overlay::DONE) {
-                p.notice("Steam's invite window couldn't open on this PC. Use Invite Friends instead.");
+                log::info!("Steam's invite window couldn't open ({:?})", status.code());
+                p.invite_misses += 1;
             }
         }
     }
@@ -1376,7 +1390,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1410,6 +1424,8 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&p.tunnel.as_ref().map(|t| t.stats.summary()).unwrap_or_default()),
         p.net_wait.is_some(),
         p.net_runs,
+        p.invite_misses,
+        p.jam_misses,
         p.net_lines.iter().map(|l| json_str(l)).collect::<Vec<_>>().join(","),
         shown,
         pings,

@@ -6,7 +6,9 @@ use std::io::{Read, Write};
 use std::os::windows::io::AsRawHandle;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
+use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
+use windows_sys::Win32::System::Memory::{GlobalLock, GlobalSize, GlobalUnlock};
 use windows_sys::Win32::System::Pipes::PeekNamedPipe;
 use windows_sys::Win32::System::SystemInformation::GetTickCount;
 use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
@@ -97,11 +99,52 @@ fn process_name(pid: u32) -> String {
     }
 }
 
-/// A Spotify Jam or Spotify link, and nothing else: it's opened in people's browsers.
+/// The Jam link in whatever was copied last. Only looked at when the player clicks Share Spotify Jam.
+pub fn copied_jam_link() -> Option<String> {
+    jam_link_in(&copied_text()?)
+}
+
+/// Spotify copies some links with a line of text around them.
+fn jam_link_in(text: &str) -> Option<String> {
+    text.split_whitespace().take(60).find_map(jam_link)
+}
+
+fn copied_text() -> Option<String> {
+    const CF_UNICODETEXT: u32 = 13;
+    unsafe {
+        // Another program can be holding the clipboard for a moment.
+        let open = (0..5).any(|i| {
+            if i > 0 {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            OpenClipboard(std::ptr::null_mut()) != 0
+        });
+        if !open {
+            return None;
+        }
+        let handle = GetClipboardData(CF_UNICODETEXT);
+        let mut text = None;
+        if !handle.is_null() {
+            let start = GlobalLock(handle as _) as *const u16;
+            if !start.is_null() {
+                let most = (GlobalSize(handle as _) / 2).min(4096);
+                let all = std::slice::from_raw_parts(start, most);
+                let end = all.iter().position(|c| *c == 0).unwrap_or(most);
+                text = Some(String::from_utf16_lossy(&all[..end]));
+                GlobalUnlock(handle as _);
+            }
+        }
+        CloseClipboard();
+        text
+    }
+}
+
+/// A Spotify Jam link, and nothing else: it's opened in people's browsers.
 pub fn jam_link(text: &str) -> Option<String> {
     let t = text.trim();
     let ok = ["https://spotify.link/", "https://open.spotify.com/"].iter().any(|p| t.len() > p.len() && t.starts_with(p));
-    let clean = t.len() <= 200 && t.chars().all(|c| c.is_ascii_alphanumeric() || "/:.?=&-_%".contains(c));
+    let not_jam = ["/track/", "/album/", "/artist/", "/playlist/", "/episode/", "/show/", "/user/"].iter().any(|p| t.contains(p));
+    let clean = !not_jam && t.len() <= 200 && t.chars().all(|c| c.is_ascii_alphanumeric() || "/:.?=&-_%".contains(c));
     (ok && clean).then(|| t.to_string())
 }
 
@@ -280,9 +323,16 @@ mod tests {
     fn jam_links_are_spotify_only() {
         assert_eq!(jam_link(" https://spotify.link/abC123 ").as_deref(), Some("https://spotify.link/abC123"));
         assert!(jam_link("https://open.spotify.com/socialsession/x?si=1").is_some());
-        for bad in ["https://spotify.link/", "http://spotify.link/a", "https://spotify.link.evil.com/a", "https://evil.com/?https://spotify.link/a", "https://spotify.link/a\" b", ""] {
+        for bad in ["https://spotify.link/", "http://spotify.link/a", "https://spotify.link.evil.com/a", "https://evil.com/?https://spotify.link/a", "https://spotify.link/a\" b", "https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC", ""] {
             assert!(jam_link(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn finds_the_jam_link_in_copied_text() {
+        assert_eq!(jam_link_in("Join my Jam on Spotify\r\nhttps://spotify.link/abC123").as_deref(), Some("https://spotify.link/abC123"));
+        assert_eq!(jam_link_in("https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC"), None);
+        assert_eq!(jam_link_in("hunter2"), None);
     }
 
     #[test]

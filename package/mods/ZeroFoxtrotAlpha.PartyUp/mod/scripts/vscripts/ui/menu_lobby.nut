@@ -352,7 +352,7 @@ void function SetupComboButtonTest( var menu )
 	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyPage )
 	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Invite Friends" )
 	file.lobbyButtons.append( browseButton )
-	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_OpenInvitePage )
+	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_QuickInvite )
 	file.browseNetworkButton = browseButton
 	#if NETWORK_INVITE
 		file.inviteFriendsToNetworkButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#INVITE_FRIENDS" )

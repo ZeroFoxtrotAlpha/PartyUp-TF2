@@ -12,6 +12,7 @@ use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM}
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryA};
 use windows_sys::Win32::System::Registry::{RegGetValueA, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_RUNNING_D3D_FULL_SCREEN};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Exit codes the game's helper turns into a notice.
@@ -40,6 +41,12 @@ struct SwapChainDesc {
 }
 
 type CreateDevice = unsafe extern "system" fn(P, i32, P, u32, *const u32, u32, u32, *const SwapChainDesc, *mut P, *mut P, *mut u32, *mut P) -> i32;
+
+/// True while a game runs in exclusive full screen.
+pub fn game_owns_the_screen() -> bool {
+    let mut state = 0;
+    unsafe { SHQueryUserNotificationState(&mut state) >= 0 && state == QUNS_RUNNING_D3D_FULL_SCREEN }
+}
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
@@ -262,6 +269,7 @@ pub fn invite_window(lobby: u64) -> i32 {
         return NO_OVERLAY;
     }
     let scale = display_scale();
+    let game = unsafe { GetForegroundWindow() };
     let window = open_window(scale);
     let Ok(steam) = Steam::init() else { return NO_OVERLAY };
     let (false, Some(chain)) = (window.is_null(), swap_chain(window)) else { return NO_OVERLAY };
@@ -292,6 +300,7 @@ pub fn invite_window(lobby: u64) -> i32 {
             }
         });
         if closed {
+            unsafe { SetForegroundWindow(game) }; // straight back to the game
             return DONE;
         }
         if let Some(t) = opened {
