@@ -66,14 +66,14 @@ pub fn firewall_rule_exists() -> bool {
     }
 }
 
-/// Adds the inbound rule through an admin prompt (UAC).
-pub fn add_firewall_rule() {
+/// Removes the old hosting rule (PartyUp 1.5 labs builds before the Steam relay) through an admin prompt.
+pub fn remove_firewall_rule() {
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
     let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
     let verb = wide("runas");
     let file = wide("netsh.exe");
-    let params = wide(&format!("advfirewall firewall add rule name=\"{FIREWALL_RULE}\" dir=in action=allow protocol=UDP localport=37015"));
+    let params = wide(&format!("advfirewall firewall delete rule name=\"{FIREWALL_RULE}\""));
     unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), params.as_ptr(), std::ptr::null(), SW_HIDE) };
 }
 
@@ -96,70 +96,52 @@ pub fn local_ipv4() -> Option<std::net::Ipv4Addr> {
     }
 }
 
+/// Titanfall 2's Steam app id (the Steam relay config is per game).
+pub const TF2_APPID: u32 = 1237970;
+
+/// Can this PC host (and join) PartyUp private matches? Since PartyUp 1.6 they run through the
+/// Steam relay: no ports, UPnP or firewall rules, only Steam online and the relay network reachable.
 pub fn network_check() -> Vec<String> {
-    use std::net::{IpAddr, Ipv4Addr, SocketAddr};
-    use std::time::Duration;
-    let text = |url: &str| http_get_timeout(url, "text/plain", 6).ok().map(|b| String::from_utf8_lossy(&b).trim().to_string());
+    use std::time::Instant;
+    let steam_running = procs::list().iter().any(|(_, n)| n.eq_ignore_ascii_case("steam.exe"));
     // The slow lookups run side by side.
-    let ipv4_job = std::thread::spawn(move || text("https://api.ipify.org").and_then(|t| t.parse::<Ipv4Addr>().ok()));
-    let ipv6_job = std::thread::spawn(move || text("https://api6.ipify.org").filter(|t| t.contains(':')));
-    let firewall_job = std::thread::spawn(firewall_rule_exists);
-    let mut lines = Vec::new();
-    let local = local_ipv4();
-    lines.push(format!("This PC: {}", local.map(|i| i.to_string()).unwrap_or_else(|| "not found (are you online?)".into())));
-    let public = ipv4_job.join().ok().flatten();
-    lines.push(format!("Public IPv4: {}", public.map(|i| i.to_string()).unwrap_or_else(|| "couldn't check".into())));
-
-    let gw = igd_next::search_gateway(igd_next::SearchOptions { timeout: Some(Duration::from_secs(4)), ..Default::default() }).ok();
-    let mut wan: Option<Ipv4Addr> = None;
-    let mut mapped = false;
-    match &gw {
-        Some(gw) => {
-            match gw.get_external_ip() {
-                Ok(IpAddr::V4(ip)) => {
-                    wan = Some(ip);
-                    lines.push(format!("Router (UPnP): found, internet address {ip}"));
-                }
-                _ => lines.push("Router (UPnP): found, but it didn't give its address".into()),
-            }
-            if let Some(l) = local {
-                match gw.add_port(igd_next::PortMappingProtocol::UDP, 37015, SocketAddr::new(IpAddr::V4(l), 37015), 60, "PartyUp network check") {
-                    Ok(()) => {
-                        mapped = true;
-                        let _ = gw.remove_port(igd_next::PortMappingProtocol::UDP, 37015);
-                        lines.push("UPnP port test: the router opened UDP 37015 (closed it again)".into());
-                    }
-                    Err(e) => lines.push(format!("UPnP port test: the router refused ({e})")),
-                }
-            }
-        }
-        None => lines.push("Router (UPnP): no answer (UPnP is off or unsupported)".into()),
-    }
-    let ipv6 = ipv6_job.join().ok().flatten();
-    lines.push(format!("Public IPv6: {}", if ipv6.is_some() { "yes" } else { "no" }));
-    let firewall = firewall_job.join().unwrap_or(false);
-    lines.push(format!(
-        "Windows Firewall: {}",
-        if firewall { "allowed (PartyUp rule for UDP 37015)" } else { "no PartyUp rule yet (Windows may block players when you host)" }
-    ));
-
-    let cgnat = wan.map(|w| { let o = w.octets(); o[0] == 100 && (64..=127).contains(&o[1]) }).unwrap_or(false);
-    let double_nat = wan.map(|w| (w.is_private() || w.is_link_local()) && !cgnat).unwrap_or(false);
-    lines.push(String::new());
-    let relay = "Host Private Match will use the Steam relay instead (no port forwarding; loadouts reset).";
-    lines.push(if public.is_none() && gw.is_none() {
-        "RESULT: couldn't reach the internet, so nothing could be checked.".to_string()
-    } else if cgnat {
-        format!("RESULT: CGNAT. Your provider shares one public address, so UPnP and port forwarding can't work. {relay}")
-    } else if double_nat {
-        format!("RESULT: double NAT (another router in front of yours). Put the modem in bridge mode, or: {relay}")
-    } else if mapped {
-        "RESULT: GOOD. UPnP works: Host Private Match opens the port for you, with normal sign-in and saved loadouts.".to_string()
-    } else if gw.is_some() {
-        format!("RESULT: UPnP is on but refused the port. Forward UDP 37015 by hand, or: {relay}")
-    } else {
-        format!("RESULT: no UPnP. Turn UPnP on in your router or forward UDP 37015 by hand. Otherwise: {relay}")
+    let steam_api = std::thread::spawn(|| {
+        let t = Instant::now();
+        http_get_timeout("https://api.steampowered.com/ISteamWebAPIUtil/GetServerInfo/v1/", "application/json", 6).ok().map(|_| t.elapsed())
     });
+    let relay_cfg = std::thread::spawn(|| {
+        let body = http_get_timeout(&format!("https://api.steampowered.com/ISteamApps/GetSDRConfig/v1/?appid={TF2_APPID}"), "application/json", 8).ok()?;
+        let v: serde_json::Value = serde_json::from_slice(&body).ok()?;
+        v.get("pops").and_then(|p| p.as_object()).map(|p| p.len())
+    });
+    let mut lines = Vec::new();
+    lines.push(format!("This PC: {}", local_ipv4().map(|i| i.to_string()).unwrap_or_else(|| "no network found (are you online?)".into())));
+    lines.push(format!("Steam: {}", if steam_running { "running" } else { "not running (start Steam and sign in)" }));
+    let api = steam_api.join().ok().flatten();
+    lines.push(match api {
+        Some(d) => format!("Steam servers: reachable ({} ms)", d.as_millis().max(1)),
+        None => "Steam servers: couldn't reach them".into(),
+    });
+    let pops = relay_cfg.join().ok().flatten();
+    lines.push(match pops {
+        Some(n) if n > 0 => format!("Steam relay network: reachable ({n} relay locations for Titanfall 2)"),
+        _ => "Steam relay network: couldn't load the relay list".into(),
+    });
+    let old_rule = firewall_rule_exists();
+    if old_rule {
+        lines.push("Old firewall rule: PartyUp UDP 37015 (not needed any more; Tools can remove it)".into());
+    }
+    lines.push(String::new());
+    lines.push(if api.is_none() && pops.is_none() {
+        "RESULT: couldn't reach Steam. Check that you're online and nothing (VPN, firewall, filter) blocks Steam.".to_string()
+    } else if !steam_running {
+        "RESULT: start Steam and sign in. Hosting and joining go through Steam.".to_string()
+    } else if pops.unwrap_or(0) == 0 {
+        "RESULT: Steam is up, but the relay list didn't load. Try again; if it keeps failing, something is blocking Steam's relay network.".to_string()
+    } else {
+        "RESULT: GOOD. Host Private Match works through the Steam relay: no port forwarding, no UPnP, loadouts come with you.".to_string()
+    });
+    lines.push("In game, Party > More > Check My Network (/p netcheck) tests the relay itself.".into());
     lines
 }
 
@@ -297,7 +279,8 @@ impl Channels {
         let newer = |r: &&Release| stable.as_ref().map(|s| version_cmp(&r.version, &s.version).is_gt()).unwrap_or(true);
         let beta = releases.iter().find(|r| r.prerelease && r.channel() == "beta").filter(newer).cloned();
         let alpha = releases.iter().find(|r| r.prerelease && r.channel() == "alpha").filter(newer).cloned();
-        let labs = releases.iter().find(|r| r.prerelease && r.channel() == "labs").cloned();
+        // Like beta and alpha: a Labs build older than stable (its feature already shipped) isn't offered.
+        let labs = releases.iter().find(|r| r.prerelease && r.channel() == "labs").filter(newer).cloned();
         let mut others: Vec<Release> = Vec::new();
         for r in releases.iter().filter(|r| r.prerelease && !["beta", "alpha", "labs"].contains(&r.channel().as_str())).filter(newer) {
             if !others.iter().any(|o| o.channel() == r.channel()) {
@@ -336,6 +319,20 @@ impl Channels {
             .filter(|r| version_cmp(&r.manager_version, MANAGER_VERSION).is_gt())
             .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
             .cloned()
+            .or_else(|| Self::manager_switch_back(releases, track))
+    }
+
+    /// A testing manager whose track was set back to Stable: the newest stable manager, even if
+    /// its version is older, so you can go back to the stable track.
+    pub fn manager_switch_back(releases: &[Release], track: &str) -> Option<Release> {
+        if track != "stable" || channel_of(MANAGER_VERSION) == "stable" {
+            return None;
+        }
+        releases
+            .iter()
+            .filter(|r| r.is_manager && !r.manager_url.is_empty() && channel_of(&r.manager_version) == "stable")
+            .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
+            .cloned()
     }
 
     /// The newest release on a channel ("stable", "beta", "alpha", "labs" or any other).
@@ -344,8 +341,9 @@ impl Channels {
             "stable" => self.stable.clone(),
             "beta" => self.beta.clone().or_else(|| self.stable.clone()),
             "alpha" => self.alpha.clone().or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
-            "labs" => self.labs.clone(),
-            other => self.others.iter().find(|r| r.channel() == other).cloned(),
+            // No current playtest: Labs users get the newest build that has what Labs tested.
+            "labs" => self.labs.clone().or_else(|| self.alpha.clone()).or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
+            other => self.others.iter().find(|r| r.channel() == other).cloned().or_else(|| self.stable.clone()),
         }
     }
 
@@ -440,17 +438,38 @@ pub fn http_get(url: &str, accept: &str) -> Result<Vec<u8>, String> {
 }
 
 pub fn http_get_timeout(url: &str, accept: &str, secs: u64) -> Result<Vec<u8>, String> {
-    let resp = ureq::get(url)
-        .set("User-Agent", "PartyUp-Setup")
+    // No limit on the whole download, only on connecting and on each read stalling, so a big
+    // file (Northstar is tens of MB) on a slow connection still finishes.
+    let agent = ureq::AgentBuilder::new()
+        .timeout_connect(std::time::Duration::from_secs(secs.min(30)))
+        .timeout_read(std::time::Duration::from_secs(60))
+        .redirects(10)
+        .build();
+    let resp = agent
+        .get(url)
+        .set("User-Agent", "PartyUp-Manager")
         .set("Accept", accept)
-        .timeout(std::time::Duration::from_secs(secs))
         .call()
         .map_err(|e| match e {
             ureq::Error::Status(code, _) => format!("GitHub answered with error {code}."),
             other => format!("Couldn't reach GitHub ({other})."),
         })?;
+    let expected: Option<u64> = resp.header("Content-Length").and_then(|v| v.trim().parse().ok());
+    const LIMIT: u64 = 512 * 1024 * 1024;
     let mut data = Vec::new();
-    resp.into_reader().take(100 * 1024 * 1024).read_to_end(&mut data).map_err(|e| format!("Download failed ({e})."))?;
+    resp.into_reader().take(LIMIT + 1).read_to_end(&mut data).map_err(|e| format!("The download stopped partway ({e}). Check your connection and try again."))?;
+    if data.len() as u64 > LIMIT {
+        return Err("The download is bigger than expected, so it was stopped.".into());
+    }
+    if let Some(len) = expected {
+        if data.len() as u64 != len {
+            return Err(format!(
+                "The download was cut off ({:.1} of {:.1} MB). Check your connection and try again.",
+                data.len() as f64 / 1_048_576.0,
+                len as f64 / 1_048_576.0
+            ));
+        }
+    }
     Ok(data)
 }
 
@@ -502,6 +521,26 @@ pub fn version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
 
 pub fn is_northstar_dir(p: &Path) -> bool {
     p.join("R2Northstar").is_dir()
+}
+
+/// A Titanfall 2 folder, with or without Northstar (the manager can install Northstar).
+pub fn is_titanfall_dir(p: &Path) -> bool {
+    is_northstar_dir(p) || p.join("Titanfall2.exe").is_file()
+}
+
+/// A path saved in the manager's settings (e.g. "SteamExe", "EaExe"), or None.
+pub fn saved_path(name: &str) -> Option<PathBuf> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value(name).ok()?;
+    (!path.is_empty()).then(|| PathBuf::from(path))
+}
+
+/// Saves a path in the manager's settings; None clears it.
+pub fn save_path(name: &str, path: Option<&Path>) {
+    use winreg::enums::HKEY_CURRENT_USER;
+    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
+        let _ = key.set_value(name, &path.map(|p| p.display().to_string()).unwrap_or_default());
+    }
 }
 
 pub fn saved_game_dir() -> Option<PathBuf> {
@@ -611,19 +650,37 @@ pub fn find_titanfall() -> Option<PathBuf> {
     ]
     .iter()
     .map(PathBuf::from);
-    steam.into_iter().chain(ea).chain(defaults).find(|p| is_northstar_dir(p))
+    let all: Vec<PathBuf> = steam.into_iter().chain(ea).chain(defaults).collect();
+    // A folder that already has Northstar wins over a plain Titanfall 2 install.
+    all.iter().find(|p| is_northstar_dir(p)).or_else(|| all.iter().find(|p| is_titanfall_dir(p))).cloned()
 }
 
 // ---------------------------------------------------------------- updating the manager itself
 
 /// Downloads a newer PartyUp Manager and swaps it in for this exe (Windows lets a running exe
 /// be renamed). Returns the path to start. The old copy is removed the next time it starts.
-pub fn self_update(manager_url: &str) -> Result<PathBuf, String> {
+/// Downloads a newer manager next to this one, named for its version
+/// (`PartyUp-Manager-<version>.exe`), and returns its path. The caller starts it with
+/// `/manager /replace "<this exe>"`, and the new manager deletes this one once it has closed,
+/// so only the newest manager is left. If the new name is the same as this exe's (or this exe
+/// isn't named like a PartyUp Manager), it replaces this file in place instead.
+pub fn self_update(manager_url: &str, version: &str) -> Result<PathBuf, String> {
     let data = http_get(manager_url, "application/octet-stream")?;
     if data.len() < 500_000 || !data.starts_with(b"MZ") {
         return Err("The download isn't a PartyUp Manager exe.".into());
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    let named = exe.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("partyup-manager")).unwrap_or(false);
+    let target = dir.join(format!("PartyUp-Manager-{version}.exe"));
+    if named && !target.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy()) {
+        let tmp = target.with_extension("download");
+        fs::write(&tmp, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
+        let _ = fs::remove_file(&target);
+        fs::rename(&tmp, &target).map_err(|e| format!("Can't save the new manager ({e})."))?;
+        return Ok(target);
+    }
+    // Same name: swap the file in place.
     let new = exe.with_extension("new.exe");
     let old = exe.with_extension("old.exe");
     fs::write(&new, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
@@ -636,12 +693,93 @@ pub fn self_update(manager_url: &str) -> Result<PathBuf, String> {
     Ok(exe)
 }
 
-/// Removes the copy left behind by a self-update.
-pub fn cleanup_self_update() {
+/// Other PartyUp Manager exes next to this one: "PartyUp-Manager-<version>.exe" (also a browser's
+/// "PartyUp-Manager-<version> (1).exe"), and leftovers from an update ("<name>.old.exe",
+/// "PartyUp-Manager-<version>.download"), for this version or older. Newer copies and copies named
+/// for a channel ("...-labs.exe", which choose their channel by name) are kept, and so is anything
+/// that doesn't follow the naming.
+pub fn old_manager_copies(me: &Path) -> Vec<PathBuf> {
+    let Some(dir) = me.parent() else { return Vec::new() };
+    let Ok(entries) = fs::read_dir(dir) else { return Vec::new() };
+    let mine = me.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+    entries
+        .flatten()
+        .map(|e| e.path())
+        .filter(|p| p.is_file())
+        .filter(|p| {
+            let name = p.file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if name == mine || !name.starts_with("partyup-manager") {
+                return false;
+            }
+            if name.ends_with(".old.exe") || name.ends_with(".new.exe") || name.ends_with(".download") {
+                return true;
+            }
+            let Some(stem) = name.strip_suffix(".exe") else { return false };
+            // Drop a browser's " (1)" suffix.
+            let stem = match stem.rfind(" (") {
+                Some(i) if stem.ends_with(')') && stem[i + 2..stem.len() - 1].chars().all(|c| c.is_ascii_digit()) => &stem[..i],
+                _ => stem,
+            };
+            let Some(version) = stem.strip_prefix("partyup-manager-") else { return false };
+            let versioned = version.starts_with(|c: char| c.is_ascii_digit());
+            let channel_named = ["labs", "alpha", "beta"].iter().any(|c| version.ends_with(&format!("-{c}")));
+            // Only this version or older: never remove a newer manager someone kept on purpose.
+            versioned && !channel_named && !version_cmp(version, MANAGER_VERSION).is_gt()
+        })
+        .collect()
+}
+
+/// Run at startup: removes what a self-update left behind. `replaced` is the old manager exe
+/// (passed as `/replace <path>`); it may still be closing, so this keeps trying for a while in
+/// the background.
+pub fn cleanup_self_update(replaced: Option<PathBuf>) {
+    let mut leftovers = Vec::new();
     if let Ok(exe) = std::env::current_exe() {
-        let _ = fs::remove_file(exe.with_extension("old.exe"));
-        let _ = fs::remove_file(exe.with_extension("new.exe"));
+        leftovers.push(exe.with_extension("old.exe"));
+        leftovers.push(exe.with_extension("new.exe"));
+        if let Some(old) = replaced {
+            let is_manager = old.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("partyup-manager")).unwrap_or(false);
+            let same = old.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy());
+            if is_manager && !same && old.extension().map(|e| e.eq_ignore_ascii_case("exe")).unwrap_or(false) {
+                leftovers.push(old.with_extension("old.exe"));
+                leftovers.push(old);
+            }
+        }
     }
+    // A manager updated in place by an older one still has the old version in its name
+    // (PartyUp-Manager-0.1.0.exe running 0.2.0): rename it. Windows allows renaming a running exe.
+    if let Ok(exe) = std::env::current_exe() {
+        let name = exe.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        let lower = name.to_lowercase();
+        let wanted = format!("PartyUp-Manager-{MANAGER_VERSION}.exe");
+        let versioned = lower.starts_with("partyup-manager-") && lower.ends_with(".exe") && lower[16..].starts_with(|c: char| c.is_ascii_digit());
+        // Copies named for a channel ("...-labs.exe") pick their channel from the name: keep those.
+        let channel_named = ["labs", "alpha", "beta"].iter().any(|c| lower.trim_end_matches(".exe").ends_with(&format!("-{c}")));
+        if versioned && !channel_named && !lower.eq_ignore_ascii_case(&wanted) {
+            let target = exe.with_file_name(&wanted);
+            if !target.exists() {
+                let _ = fs::rename(&exe, &target);
+            }
+        }
+    }
+    // Older copies of the manager in the same folder (from earlier updates or downloads) are
+    // never used again: remove them too, every start, so one that was still closing last time
+    // goes now.
+    if let Ok(exe) = std::env::current_exe() {
+        leftovers.extend(old_manager_copies(&exe));
+    }
+    leftovers.sort();
+    leftovers.dedup();
+    std::thread::spawn(move || {
+        // The old manager may take a while to close: keep trying for a minute.
+        for _ in 0..120 {
+            leftovers.retain(|p| p.exists() && fs::remove_file(p).is_err());
+            if leftovers.is_empty() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
+    });
 }
 
 pub fn steam_dir() -> Option<PathBuf> {
@@ -886,6 +1024,31 @@ pub fn running_game_processes() -> Vec<String> {
 pub fn launch_northstar(game: &Path) -> Result<(), String> {
     let exe = game.join("NorthstarLauncher.exe");
     std::process::Command::new(&exe).current_dir(game).spawn().map(|_| ()).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
+}
+
+/// Steam's exe, when this game folder is a Steam copy (it sits in a Steam library's steamapps).
+pub fn steam_launcher(game: &Path) -> Option<PathBuf> {
+    let in_steam_library = game.components().any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("steamapps"));
+    if !in_steam_library {
+        return None;
+    }
+    let exe = steam_dir()?.join("steam.exe");
+    exe.is_file().then_some(exe)
+}
+
+/// Starts Titanfall 2 through Steam with Northstar's launch option (`steam -applaunch 1237970
+/// -northstar`), so Steam starts the game itself: the Steam overlay works, and the EA app isn't
+/// what starts it. `extra` adds launch options, such as a mod manager's -profile.
+pub fn launch_with_steam(game: &Path, extra: &[String]) -> Result<(), String> {
+    let steam = steam_launcher(game).ok_or("This Titanfall 2 isn't a Steam copy (or Steam isn't installed).")?;
+    std::process::Command::new(&steam)
+        .arg("-applaunch")
+        .arg(TF2_APPID.to_string())
+        .arg("-northstar")
+        .args(extra)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("Couldn't start Steam: {e}"))
 }
 
 pub fn open_folder(dir: &Path) {
