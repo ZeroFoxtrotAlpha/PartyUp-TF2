@@ -8,7 +8,8 @@
 use crate::steam::Steam;
 use std::ffi::{c_void, CString};
 use std::time::{Duration, Instant};
-use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryA};
 use windows_sys::Win32::System::Registry::{RegGetValueA, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -67,7 +68,133 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM
     DefWindowProcW(hwnd, msg, w, l)
 }
 
-fn open_window() -> HWND {
+/// left, top, right, bottom, in pixels of the window's inside.
+type Area = [i32; 4];
+
+/// Finds Steam's picker in what the window shows: `pixels` is `w` wide, and black around the picker.
+fn find_picker(pixels: &[u32], w: usize, h: usize) -> Option<Area> {
+    let lit = |x: usize, y: usize| pixels[y * w + x].to_le_bytes()[..3].iter().any(|c| *c > 24);
+    let mostly = |n: usize, of: usize| n * 2 > of;
+    let column = |x: usize| mostly((h / 4..h * 3 / 4).step_by(4).filter(|y| lit(x, *y)).count(), h.div_ceil(8));
+    if w < 16 || h < 16 || !column(w / 2) {
+        return None;
+    }
+    let left = (0..w / 2).rev().take_while(|x| column(*x)).last()?;
+    let right = (w / 2..w).take_while(|x| column(*x)).last()? + 1;
+    let row = |y: usize| mostly((left..right).step_by(4).filter(|x| lit(*x, y)).count(), (right - left).div_ceil(4));
+    let top = (0..h / 2).rev().take_while(|y| row(*y)).last()?;
+    let bottom = (h / 2..h).take_while(|y| row(*y)).last()? + 1;
+    (right - left > 200 && bottom - top > 200).then_some([left as i32, top as i32, right as i32, bottom as i32])
+}
+
+/// Trims the window to Steam's picker, so it sits over the game without the black around it.
+/// If the picker can't be made out, the whole window stays, with its title bar and close button.
+struct Trim {
+    guess: Area,
+    whole: bool,
+    last: Option<Area>,
+    done: bool,
+    at: Instant,
+}
+
+impl Trim {
+    /// Until the picker is there, shows only about as much of the window as it will need.
+    fn new(window: HWND, scale: i32) -> Trim {
+        let mut inside: RECT = unsafe { std::mem::zeroed() };
+        unsafe { GetClientRect(window, &mut inside) };
+        let (x, y) = ((inside.right - 446 * scale / 96) / 2, (inside.bottom - 623 * scale / 96) / 2);
+        let guess = [x.max(0), y.max(0), inside.right - x.max(0), inside.bottom - y.max(0)];
+        let trim = Trim { guess, whole: false, last: None, done: false, at: Instant::now() };
+        trim.show(window, Some(guess));
+        trim
+    }
+
+    fn show(&self, window: HWND, area: Option<Area>) {
+        unsafe {
+            let Some([l, t, r, b]) = area else {
+                SetWindowRgn(window, std::ptr::null_mut(), 1);
+                return;
+            };
+            let mut corner = POINT { x: 0, y: 0 };
+            let mut frame: RECT = std::mem::zeroed();
+            ClientToScreen(window, &mut corner);
+            GetWindowRect(window, &mut frame);
+            let (x, y) = (corner.x - frame.left, corner.y - frame.top);
+            SetWindowRgn(window, CreateRectRgn(x + l, y + t, x + r, y + b), 1); // Windows owns the region now
+        }
+    }
+
+    /// Called while the picker is open, until its size has settled.
+    fn tick(&mut self, window: HWND, open_for: Duration) {
+        if self.done || open_for < Duration::from_millis(300) || self.at.elapsed() < Duration::from_millis(150) {
+            return;
+        }
+        self.at = Instant::now();
+        let found = window_pixels(window).and_then(|(px, w, h)| find_picker(&px, w, h));
+        let [l, t, r, b] = self.guess;
+        match found {
+            // Wider than we guessed: look at the whole window.
+            Some(a) if !self.whole && (a[0] <= l || a[1] <= t || a[2] >= r || a[3] >= b) => {
+                self.whole = true;
+                self.last = None;
+                self.show(window, None);
+            }
+            Some(a) if self.last == Some(a) => {
+                self.done = true;
+                self.show(window, Some(a));
+            }
+            Some(a) => self.last = Some(a),
+            None => {}
+        }
+        if !self.done && open_for > Duration::from_secs(3) {
+            self.done = true;
+            self.show(window, None);
+        }
+    }
+}
+
+/// What the inside of our own window looks like on screen right now, as 0x00RRGGBB.
+fn window_pixels(window: HWND) -> Option<(Vec<u32>, usize, usize)> {
+    unsafe {
+        let mut inside: RECT = std::mem::zeroed();
+        let mut corner = POINT { x: 0, y: 0 };
+        if GetClientRect(window, &mut inside) == 0 || ClientToScreen(window, &mut corner) == 0 || inside.right <= 0 || inside.bottom <= 0 {
+            return None;
+        }
+        let (w, h) = (inside.right, inside.bottom);
+        let screen = GetDC(std::ptr::null_mut());
+        let memory = CreateCompatibleDC(screen);
+        let bitmap = CreateCompatibleBitmap(screen, w, h);
+        let before = SelectObject(memory, bitmap as _);
+        let copied = BitBlt(memory, 0, 0, w, h, screen, corner.x, corner.y, SRCCOPY);
+        SelectObject(memory, before);
+        let mut info: BITMAPINFO = std::mem::zeroed();
+        info.bmiHeader.biSize = std::mem::size_of::<BITMAPINFOHEADER>() as u32;
+        info.bmiHeader.biWidth = w;
+        info.bmiHeader.biHeight = -h; // top row first
+        info.bmiHeader.biPlanes = 1;
+        info.bmiHeader.biBitCount = 32;
+        let mut pixels = vec![0u32; (w * h) as usize];
+        let rows = GetDIBits(memory, bitmap, 0, h as u32, pixels.as_mut_ptr() as P, &mut info, DIB_RGB_COLORS);
+        DeleteObject(bitmap as _);
+        DeleteDC(memory);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        (copied != 0 && rows == h).then_some((pixels, w as usize, h as usize))
+    }
+}
+
+/// Windows' display scaling: 96 is 100%.
+fn display_scale() -> i32 {
+    unsafe {
+        SetProcessDPIAware();
+        let screen = GetDC(std::ptr::null_mut());
+        let scale = GetDeviceCaps(screen, LOGPIXELSX as i32);
+        ReleaseDC(std::ptr::null_mut(), screen);
+        scale.max(96)
+    }
+}
+
+fn open_window(scale: i32) -> HWND {
     unsafe {
         let class = wide("PartyUpInvite");
         let instance = GetModuleHandleW(std::ptr::null());
@@ -76,8 +203,9 @@ fn open_window() -> HWND {
         wc.hInstance = instance;
         wc.lpszClassName = class.as_ptr();
         wc.hCursor = LoadCursorW(std::ptr::null_mut(), IDC_ARROW);
+        wc.hbrBackground = GetStockObject(BLACK_BRUSH) as _;
         RegisterClassW(&wc);
-        let (w, h) = (900, 700);
+        let (w, h) = (900 * scale / 96, 700 * scale / 96);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
         let title = wide("PartyUp: Invite Friends");
         let hwnd = CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), title.as_ptr(), WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE, x, y, w, h, std::ptr::null_mut(), std::ptr::null_mut(), instance, std::ptr::null());
@@ -133,13 +261,15 @@ pub fn invite_window(lobby: u64) -> i32 {
     if !load_overlay() {
         return NO_OVERLAY;
     }
-    let window = open_window();
+    let scale = display_scale();
+    let window = open_window(scale);
     let Ok(steam) = Steam::init() else { return NO_OVERLAY };
     let (false, Some(chain)) = (window.is_null(), swap_chain(window)) else { return NO_OVERLAY };
 
+    let mut trim = Trim::new(window, scale);
     let started = Instant::now();
     let mut asked: Option<Instant> = None;
-    let mut opened = false;
+    let mut opened: Option<Instant> = None;
     loop {
         unsafe {
             let mut msg: MSG = std::mem::zeroed();
@@ -156,13 +286,16 @@ pub fn invite_window(lobby: u64) -> i32 {
         steam.dispatch(|_, id, data| {
             if id == CB_OVERLAY_ACTIVATED {
                 match data.first() {
-                    Some(1) => opened = true,
-                    _ => closed = opened,
+                    Some(1) => opened = opened.or_else(|| Some(Instant::now())),
+                    _ => closed = opened.is_some(),
                 }
             }
         });
         if closed {
             return DONE;
+        }
+        if let Some(t) = opened {
+            trim.tick(window, t.elapsed());
         }
         match asked {
             None if steam.overlay_enabled() => {
@@ -170,9 +303,39 @@ pub fn invite_window(lobby: u64) -> i32 {
                 asked = Some(Instant::now());
             }
             None if started.elapsed() > Duration::from_secs(8) => return NO_OVERLAY,
-            Some(t) if !opened && t.elapsed() > Duration::from_secs(8) => return NO_OVERLAY,
+            Some(t) if opened.is_none() && t.elapsed() > Duration::from_secs(8) => return NO_OVERLAY,
             _ => {}
         }
         std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::find_picker;
+
+    /// A black window with a gray box in it, and a black picture inside the box.
+    fn window(w: usize, h: usize, b: [usize; 4]) -> Vec<u32> {
+        let mut px = vec![0u32; w * h];
+        for y in b[1]..b[3] {
+            for x in b[0]..b[2] {
+                let picture = (b[0] + 32..b[0] + 62).contains(&x) && (b[1] + 400..b[1] + 430).contains(&y);
+                px[y * w + x] = if picture { 0 } else { 0x25282e };
+            }
+        }
+        px
+    }
+
+    #[test]
+    fn finds_the_picker() {
+        assert_eq!(find_picker(&window(894, 671, [234, 34, 660, 637]), 894, 671), Some([234, 34, 660, 637]));
+        assert_eq!(find_picker(&window(894, 671, [0, 0, 894, 671]), 894, 671), Some([0, 0, 894, 671]));
+    }
+
+    #[test]
+    fn nothing_to_find() {
+        assert_eq!(find_picker(&vec![0; 894 * 671], 894, 671), None);
+        assert_eq!(find_picker(&window(894, 671, [400, 300, 500, 380]), 894, 671), None);
+        assert_eq!(find_picker(&[], 0, 0), None);
     }
 }

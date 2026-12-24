@@ -646,7 +646,7 @@ pub fn invite_window(s: &Steam, p: &mut Party) {
         return create(s, p);
     }
     if p.invite_window.is_some() {
-        return p.notice("Steam's invite window is already open.");
+        return; // it's on top of the game already, or on its way after a double click
     }
     let started = std::env::current_exe()
         .and_then(|exe| std::process::Command::new(exe).arg("--invite-window").arg(p.lobby.to_string()).spawn());

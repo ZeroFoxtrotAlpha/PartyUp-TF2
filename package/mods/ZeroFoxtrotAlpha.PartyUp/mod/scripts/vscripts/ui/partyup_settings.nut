@@ -70,7 +70,7 @@ void function PartyUp_SettingButton( var button, string label, string help )
 
 void function PartyUp_SettingFocused( var button )
 {
-	RuiSetString( Hud_GetRui( file.description ), "description", file.help[ button ] )
+	Hud_SetText( file.description, file.help[ button ] )
 }
 
 void function PartyUp_SettingsOpened()

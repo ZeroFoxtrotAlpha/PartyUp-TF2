@@ -377,7 +377,7 @@ void function PartyUp_HubDrawParty( table st )
 		if ( !here )
 		{
 			Hud_SetText( slot.state, st.steam ? "+ Invite" : "" )
-			Hud_SetColor( slot.state, 160, 160, 160, 255 )
+			Hud_SetColor( slot.state, 216, 216, 216, 255 )
 			continue
 		}
 		array<int> color = [ 192, 192, 192 ]
@@ -519,7 +519,7 @@ void function PartyUp_HubHelp( string text )
 	if ( text == file.shownHelp )
 		return
 	file.shownHelp = text
-	RuiSetString( Hud_GetRui( file.description ), "description", text )
+	Hud_SetText( file.description, text )
 }
 
 void function PartyUp_HubSlotFocused( var button )

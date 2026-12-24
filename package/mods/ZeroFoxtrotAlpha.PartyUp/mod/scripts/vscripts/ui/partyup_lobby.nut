@@ -13,6 +13,7 @@ struct ChatPanel
 {
 	var label
 	var hint
+	var hintAlone // the same, a line lower: under your own name
 	array<var> members
 }
 
@@ -42,6 +43,7 @@ void function PartyUp_LobbyInit()
 		if ( Hud_HasChild( panel, "PartyUpMember0" ) )
 		{
 			chat.hint = Hud_GetChild( panel, "PartyUpHint" )
+			chat.hintAlone = Hud_GetChild( panel, "PartyUpHintAlone" )
 			for ( int i = 0; i < PANEL_MEMBERS; i++ )
 				chat.members.append( Hud_GetChild( panel, "PartyUpMember" + i ) )
 			// The old member list is always empty now, and hides the chat when it's clicked.
@@ -84,12 +86,14 @@ void function PartyUp_LobbyThink( table st )
 			SetLabelRuiText( chat.label, label )
 	}
 
-	string hint = st.inParty ? ( count == 1 ? "It's just you so far. Invite friends to fill your party." : "" )
-		: "Create a party or invite friends, and everyone shows up here."
+	string hint = st.inParty ? "" : "Create a party or invite friends, and everyone shows up here."
+	string hintAlone = st.inParty == true && count == 1 ? "It's just you so far. Invite friends to fill your party." : ""
 	foreach ( ChatPanel chat in file.panels )
 	{
-		if ( chat.hint != null )
-			Hud_SetText( chat.hint, hint )
+		if ( chat.hint == null )
+			continue
+		Hud_SetText( chat.hint, hint )
+		Hud_SetText( chat.hintAlone, hintAlone )
 	}
 
 	for ( int i = 0; i < PANEL_MEMBERS; i++ )

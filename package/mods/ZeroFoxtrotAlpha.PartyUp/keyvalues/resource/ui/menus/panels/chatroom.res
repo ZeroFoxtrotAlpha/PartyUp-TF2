@@ -31,6 +31,24 @@ resource/ui/menus/panels/chatroom.res
 		pin_to_sibling_corner	TOP_LEFT
 	}
 
+	PartyUpHintAlone
+	{
+		ControlName				Label
+		xpos					-24
+		ypos					-110
+		wide					1100
+		tall					40
+		zpos					1001
+		visible					1
+		font					Default_27
+		labelText				""
+		textAlignment			"west"
+		fgcolor_override		"240 240 240 128"
+		pin_to_sibling			PartyUpAnchor
+		pin_corner_to_sibling	TOP_LEFT
+		pin_to_sibling_corner	TOP_LEFT
+	}
+
 	PartyUpMember0
 	{
 		ControlName				Label

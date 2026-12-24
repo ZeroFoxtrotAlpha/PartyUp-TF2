@@ -17,6 +17,18 @@ resource/ui/menus/partyup_hub.menu
 		infocus_bgcolor_override	"0 0 0 0"
 		outoffocus_bgcolor_override	"0 0 0 0"
 
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 176"
+		}
+
 		Vignette
 		{
 			ControlName				ImagePanel
@@ -203,17 +215,33 @@ resource/ui/menus/partyup_hub.menu
 			pin_to_sibling_corner	BOTTOM_LEFT
 		}
 
-		// The game's own option help box: what the button you're on does.
+		// What the button you're on does.
 
-		Description
+		DescriptionBack
 		{
 			ControlName				RuiPanel
 			xpos					96
 			ypos					664
-			wide					540
+			wide					552
 			tall					250
 			visible					1
-			rui						"ui/control_options_description.rpak"
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					120
+			ypos					680
+			wide					504
+			tall					218
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
 		}
 
 		LblParty
@@ -1004,7 +1032,7 @@ resource/ui/menus/partyup_hub.menu
 			font					Default_27
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"216 216 216 255"
 		}
 
 		LblInfo2
@@ -1019,7 +1047,7 @@ resource/ui/menus/partyup_hub.menu
 			font					Default_27
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"216 216 216 255"
 		}
 
 		LblInfo3
@@ -1034,7 +1062,7 @@ resource/ui/menus/partyup_hub.menu
 			font					Default_27
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"216 216 216 255"
 		}
 
 		LblInfo4
@@ -1049,7 +1077,7 @@ resource/ui/menus/partyup_hub.menu
 			font					Default_27
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"216 216 216 255"
 		}
 
 		LblInfo5
@@ -1064,7 +1092,7 @@ resource/ui/menus/partyup_hub.menu
 			font					Default_27
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"216 216 216 255"
 		}
 
 		FooterButtons

@@ -82,7 +82,7 @@ void function PartyUp_InviteClosed()
 
 void function PartyUp_InviteHelp( string text )
 {
-	RuiSetString( Hud_GetRui( file.description ), "description", text )
+	Hud_SetText( file.description, text )
 }
 
 // ---------------------------------------------------------------- the list

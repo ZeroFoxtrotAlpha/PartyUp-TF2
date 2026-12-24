@@ -17,6 +17,18 @@ resource/ui/menus/partyup_settings.menu
 		infocus_bgcolor_override	"0 0 0 0"
 		outoffocus_bgcolor_override	"0 0 0 0"
 
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 176"
+		}
+
 		Vignette
 		{
 			ControlName				ImagePanel
@@ -252,7 +264,7 @@ resource/ui/menus/partyup_settings.menu
 			}
 		}
 
-		Description
+		DescriptionBack
 		{
 			ControlName				RuiPanel
 			xpos					96
@@ -260,7 +272,23 @@ resource/ui/menus/partyup_settings.menu
 			wide					791
 			tall					230
 			visible					1
-			rui						"ui/control_options_description.rpak"
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					120
+			ypos					706
+			wide					743
+			tall					198
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
 		}
 
 		ImgVoiceHeader
