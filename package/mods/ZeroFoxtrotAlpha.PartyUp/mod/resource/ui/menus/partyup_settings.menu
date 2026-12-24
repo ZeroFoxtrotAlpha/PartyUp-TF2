@@ -26,7 +26,7 @@ resource/ui/menus/partyup_settings.menu
 			visible					1
 			scaleImage				1
 			image					"vgui/HUD/white"
-			drawColor				"0 0 0 176"
+			drawColor				"0 0 0 234"
 		}
 
 		Vignette
@@ -545,7 +545,7 @@ resource/ui/menus/partyup_settings.menu
 			enabled					1
 			textHidden				0
 			editable				1
-			maxchars				32
+			maxchars				24
 			font					Default_27
 			allowRightClickMenu		0
 			allowSpecialCharacters	1

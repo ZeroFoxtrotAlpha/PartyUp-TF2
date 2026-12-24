@@ -26,7 +26,7 @@ resource/ui/menus/partyup_hub.menu
 			visible					1
 			scaleImage				1
 			image					"vgui/HUD/white"
-			drawColor				"0 0 0 176"
+			drawColor				"0 0 0 234"
 		}
 
 		Vignette
