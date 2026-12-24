@@ -10,6 +10,7 @@ On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2
 - [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
 - [ ] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options.
 - [ ] **Team selection in the private match lobby:** picking a team doesn't work.
+- [ ] **Chat on the private match team select and options screens:** the private match chat doesn't show on those screens.
 - [ ] **Loadout changes made in a match are kept:** edits made during a private match are lost when you leave, and loadouts can revert on public servers too.
 
 ## 1.7: Servers and comfort
@@ -20,6 +21,7 @@ Menus only (no helper or server changes), reusing the follow and server-list cod
 - [ ] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
 - [ ] **Keybinds screen:** keys for party chat, ready up, and opening the party screen, set in a menu. *(For now: bind `party` commands in the console; see `/p keys`.)*
 - [ ] **Relay ping** shown on the Party page.
+- [ ] **Lobby chat panel like the original:** restyle the party chat panel at the bottom of the lobby to match Titanfall 2's own Network panel: a "PARTY | name" header, members in rows across the panel with a status icon, and the same fonts and spacing.
 - [x] **Invite recents:** Invite to Party and **Invite All Recent** from People and Recent on the Party page, and a Recent toggle in Invite Friends that includes recent players who aren't Steam friends *(1.6.1)*
 - [x] **Party page polish, part 1:** "(Steam relay)" dropped from **Host Private Match**; green Ready / red Not Ready tags on members *(1.6.1)*
 - [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
