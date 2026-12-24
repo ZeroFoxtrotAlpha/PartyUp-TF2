@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `manager-testing`, for unstable or experimental PartyUp Manager builds** (source in [`installer/`](installer/), [changelog](installer/CHANGELOG.md)). Current testing build: [Manager 0.2.0 Testing 3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.3). The stable manager is on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable); get the mod from [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) or a release.
+> **You're on `manager-testing`, for unstable or experimental PartyUp Manager builds** (source in [`installer/`](installer/), [changelog](installer/CHANGELOG.md)). There's no testing build right now; the newest manager is [Manager 0.2.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0) on stable. The stable manager is on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable); get the mod from [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) or a release.
 
 ## Screenshots
 

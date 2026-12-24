@@ -2,6 +2,20 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0
+
+First stable release since 0.1.0. Everything from the 0.2.0 testing builds:
+
+- New Home: a checklist of Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager. Install Everything / Update Everything does Northstar, PartyUp and the manager in one click. Play starts Steam and the EA app if needed, then the game.
+- Installs and updates Northstar itself, so FlightCore isn't needed.
+- Mods tab: installed mods in the game folder and in r2modman / Thunderstore Mod Manager profiles.
+- Versions: pick your PartyUp channel there, and install any release from All Versions, older ones included.
+- Tools → Folders: set the Titanfall 2 folder, and point to steam.exe or EADesktop.exe if they aren't found.
+- Network tab checks the Steam relay instead of ports and UPnP, and removes the old UDP 37015 firewall rule.
+- Updating the manager removes old copies of itself.
+- Fixed Northstar downloads getting cut off on slower connections.
+- Title Case across the menus.
+
 ## 0.2.0-testing.7
 
 - **Fixed: "The Northstar download isn't a zip file (Could not find EOCD)".** Downloads had a two-minute limit for the whole file, so a big download like Northstar could arrive cut short on a slower connection. Now only a stalled connection times out, a download that arrives short is reported as cut off (with how much arrived), and Northstar's download is tried a second time before giving up.
