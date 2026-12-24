@@ -1,22 +1,25 @@
 untyped
-// PartyUp extra commands and settings (1.2): leader transfer, ready check, kick, party name,
-// mute/block, Do Not Disturb, private parties, quick chat, diagnostics,
-// update notice, sound cues, and keeping settings in sync with the helper.
-//
-// Used by the "party" console command and by "/p ..." in chat (the client script calls
-// PartyUp_ChatCommand through RunUIScript).
+// PartyUp commands and settings. The same commands work from the console ("party ready"), a bound
+// key, and chat ("/p ready"); the Party page's buttons run them too. Also: keeping the helper's
+// settings in step with the saved ones, hosting a private match, sounds and the update check.
 
+global function PartyUp_ConCommand
 global function PartyUp_ChatCommand
-global function PartyUp_RunCommand
+global function PartyUp_TalkStart
+global function PartyUp_TalkStop
 global function PartyUp_ExtrasThink
 global function PartyUp_UpdateNotice
 global function PartyUp_HelpLines
 global function PartyUp_QuickChat
+global function PartyUp_SayQuick
+global function PartyUp_OpenPage
 global function PartyUp_LeadsPartyNotHosting
 global function PartyUp_DiagLines
-global function PartyUp_KeyLines
+global function PartyUp_InMatch
+global function PartyUp_ParseInt
+global function PartyUp_JoinList
 
-const string PARTYUP_VERSION = "1.6.1"
+const string PARTYUP_VERSION = "1.7.0"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 
@@ -24,10 +27,12 @@ struct
 {
 	bool fromChat = false
 	var lastChatCount = null
-	float blockSyncAt = -1.0
+	float listSyncAt = -1.0
 	bool updateChecked = false
 	string updateAvailable = ""
-	// Hosting a private match: waiting for the helper to start the Steam relay.
+	// What the helper was last told, for settings it doesn't report back.
+	table<string, string> sent
+	// Hosting a private match: waiting for the helper to open the way in for members.
 	bool hostPending = false
 	float hostPendingSince = 0.0
 	string lastHostMode = ""
@@ -39,26 +44,57 @@ struct
 	bool hostChecked = false
 } file
 
+// Eight lines: the quick chat wheel has eight places, and number keys 1 to 8 pick one.
 array<string> function PartyUp_QuickChat()
 {
-	return [ "Ready!", "Need help!", "Titan ready.", "On my way.", "Regroup!", "Heading back to the lobby.", "One more match?", "GG!" ]
+	return [ "Ready!", "Need help!", "Titan ready.", "On my way.", "Regroup!", "Nice one!", "One more match?", "GG!" ]
+}
+
+// Quick chat, by its place in the list. "Need help!" in a match also shows the party where you are.
+void function PartyUp_SayQuick( int pick )
+{
+	if ( !PU_Say( PartyUp_QuickChat()[ pick ] ) )
+	{
+		PartyUp_Reply( "You're not in a party." )
+		return
+	}
+	if ( pick == 1 && PartyUp_InMatch() )
+		RunClientScript( "PartyUp_MarkMe" )
+}
+
+// In a multiplayer match, with the in-game scripts running.
+bool function PartyUp_InMatch()
+{
+	return IsFullyConnected() && !IsLobby() && IsLevelMultiplayer( GetActiveLevel() )
 }
 
 array<string> function PartyUp_HelpLines()
 {
 	return [
-		"/p <message> chat | /p invite | /p inviterecent (your last party) | /p accept | /p leave | /p stay | /p follow",
-		"/p ready | /p unready (the leader can only start once everyone is ready) | /p q <1-8> quick chat | /p lead <name> | /p kick <name> | /p name <party name>",
-		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p private on|off",
-		"/p rejoin (last party) | /p back (rejoin the match) | /p keys (key binding tips)",
-		"/p host (private match through the Steam relay, no port forwarding) | /p host stop | /p netcheck (can I host?)",
-		"/p delay <0-30> | /p sounds on|off | /p compact on|off | /p streamer on|off | /p colorblind on|off | /p diag"
+		"/p <message> party chat | /p q <1-8> quick chat | /p ready | /p unready",
+		"/p invite | /p inviterecent (your last party) | /p accept | /p leave | /p rejoin (last party)",
+		"/p lead <name> | /p kick <name> | /p name <party name> | /p private on|off",
+		"/p host (private match) | /p host stop | /p find [map or mode] | /p servers | /p switch (teams)",
+		"/p follow | /p stay | /p back (rejoin the match) | /p delay <0-30>",
+		"/p voice off|push|open | /p jam <Spotify link> | /p settings (everything else)",
+		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p diag"
 	]
 }
 
 // ---------------------------------------------------------------- commands
 
-// From the client script: "/p <text>" where the first word is a command.
+// Console and bound keys: "party <command>".
+void function PartyUp_ConCommand( array<string> args = [] )
+{
+	string text = PartyUp_JoinList( args, " " )
+	if ( text == "" )
+		text = "menu"
+	file.fromChat = false
+	if ( !PartyUp_RunCommand( text ) )
+		PartyUp_Reply( "Unknown party command. Type \"party help\"." )
+}
+
+// Chat ("/p <command>") and the Party page's buttons.
 void function PartyUp_ChatCommand( string text )
 {
 	file.fromChat = true
@@ -67,15 +103,26 @@ void function PartyUp_ChatCommand( string text )
 	file.fromChat = false
 }
 
+// The push-to-talk key: "+partytalk" while held, "-partytalk" when let go.
+void function PartyUp_TalkStart( array<string> args )
+{
+	PU_Command( "TALK", "1" )
+}
+
+void function PartyUp_TalkStop( array<string> args )
+{
+	PU_Command( "TALK", "0" )
+}
+
 void function PartyUp_Reply( string text )
 {
 	if ( file.fromChat )
-		PUC_LocalNotice( text )
+		PU_LocalNotice( text )
 	else
-		printt( "[PartyUp] " + text )
+		printt( "[Party] " + text )
 }
 
-// Returns false if the command isn't one of these.
+// Returns false if there's no such command.
 bool function PartyUp_RunCommand( string text )
 {
 	array<string> words = split( strip( text ), " " )
@@ -83,7 +130,7 @@ bool function PartyUp_RunCommand( string text )
 		return false
 	string cmd = words[0].tolower()
 	words.remove( 0 )
-	string arg = PartyUp_JoinWords( words )
+	string arg = PartyUp_JoinList( words, " " )
 	string onOff = arg.tolower()
 
 	switch ( cmd )
@@ -94,35 +141,90 @@ bool function PartyUp_RunCommand( string text )
 				PartyUp_Reply( line )
 			return true
 
-		case "lead":
-		case "leader":
-			if ( arg == "" )
-				PartyUp_Reply( "Usage: /p lead <name>" )
-			else
-				PartyUp_Send( "LEAD", arg )
+		// ---- pages
+		case "menu":
+			PartyUp_OpenPage( "PartyUpHubMenu" )
 			return true
 
-		case "unready":
-		case "notready":
-			PartyUp_Send( "UNREADY", "" )
+		case "settings":
+			PartyUp_OpenPage( "PartyUpSettingsMenu" )
+			return true
+
+		case "invite":
+			PartyUp_OpenPage( "PartyUpInviteMenu" )
+			return true
+
+		case "wheel":
+			PartyUp_OpenWheel( false )
+			return true
+
+		case "chat":
+			PartyUp_OpenWheel( true )
+			return true
+
+		case "keys":
+		case "binds":
+			PartyUp_OpenPage( "MouseKeyboardBindingsMenu" )
+			return true
+
+		// ---- the party
+		case "create":
+			if ( !PU_Create() )
+				PartyUp_Reply( "You're already in a party, or Steam isn't connected." )
+			return true
+
+		case "accept":
+			if ( !PU_AcceptInvite() )
+				PartyUp_Reply( "You don't have a party invite right now." )
+			return true
+
+		case "leave":
+			PU_Leave()
+			return true
+
+		case "say":
+			if ( arg != "" && !PU_Say( arg ) )
+				PartyUp_Reply( "You're not in a party." )
+			return true
+
+		case "inviterecent":
+		case "invitelast":
+			PartyUp_Send( "INVITERECENT" )
+			return true
+
+		case "steaminvite":
+			PartyUp_Send( "STEAMINVITE" )
+			return true
+
+		case "rejoin":
+			PartyUp_Send( "REJOIN" )
 			return true
 
 		case "ready":
 		case "r":
-			PartyUp_Send( "READY", "" )
+			PartyUp_Send( "READY" )
 			return true
 
-		case "kick":
-			if ( arg == "" )
-				PartyUp_Reply( "Usage: /p kick <name>" )
-			else
-				PartyUp_Send( "KICK", arg )
+		case "unready":
+		case "notready":
+			PartyUp_Send( "UNREADY" )
+			return true
+
+		case "toggleready":
+			PartyUp_Send( PartyUp_GetStatus().meReady ? "UNREADY" : "READY" )
 			return true
 
 		case "name":
 			PartyUp_Send( "NAME", arg )
 			return true
 
+		case "jam":
+			PartyUp_Send( "JAM", arg )
+			return true
+
+		case "lead":
+		case "leader":
+		case "kick":
 		case "mute":
 		case "unmute":
 		case "block":
@@ -132,135 +234,53 @@ bool function PartyUp_RunCommand( string text )
 			if ( arg == "" )
 				PartyUp_Reply( "Usage: /p " + cmd + " <name>" )
 			else
-				PartyUp_Send( cmd.toupper(), arg )
+				PartyUp_Send( cmd == "leader" ? "LEAD" : cmd.toupper(), arg )
 			return true
-
-		case "dnd":
-		{
-			int mode
-			if ( onOff == "on" || onOff == "1" )
-				mode = 1
-			else if ( onOff == "off" || onOff == "0" )
-				mode = 0
-			else if ( onOff == "favorites" || onOff == "fav" || onOff == "favs" || onOff == "2" )
-				mode = 2
-			else
-				mode = GetConVarInt( "party_dnd" ) == 0 ? 1 : 0
-			SetConVarInt( "party_dnd", mode )
-			if ( mode == 1 )
-				PartyUp_Reply( "Do Not Disturb: ON (all party invites are ignored)." )
-			else if ( mode == 2 )
-				PartyUp_Reply( "Do Not Disturb: FAVORITES ONLY (only favorites can invite you). Add favorites with /p fav <name>." )
-			else
-				PartyUp_Reply( "Do Not Disturb: OFF." )
-			return true
-		}
-
-		case "private":
-			PartyUp_Toggle( "party_private", onOff, "Private party (invite only)" )
-			return true
-
-		case "open":
-			SetConVarBool( "party_private", false )
-			PartyUp_Reply( "Party is open to your Steam friends." )
-			return true
-
-		case "sounds":
-			PartyUp_Toggle( "party_sounds", onOff, "Party sounds" )
-			return true
-
-		case "compact":
-			PartyUp_Toggle( "party_compact", onOff, "Compact mode (party notices hidden from chat)" )
-			return true
-
-		case "streamer":
-			PartyUp_Toggle( "party_streamer", onOff, "Streamer mode (friends' names hidden)" )
-			return true
-
-		case "colorblind":
-			PartyUp_Toggle( "party_colorblind", onOff, "Colorblind-friendly party colors" )
-			return true
-
-		case "delay":
-		{
-			if ( arg == "" )
-			{
-				PartyUp_Reply( "Follow warning mid-match: " + GetConVarFloat( "party_follow_delay" ) + "s. Set it with /p delay <0-30>." )
-				return true
-			}
-			int seconds = PartyUp_ParseInt( arg, -1 )
-			if ( seconds < 0 )
-			{
-				PartyUp_Reply( "Usage: /p delay <0-30>" )
-				return true
-			}
-			if ( seconds > 30 )
-				seconds = 30
-			SetConVarInt( "party_follow_delay", seconds )
-			PartyUp_Reply( "Follow warning mid-match set to " + seconds + "s." )
-			return true
-		}
 
 		case "q":
 		case "quick":
 		{
 			array<string> quick = PartyUp_QuickChat()
 			int pick = PartyUp_ParseInt( arg, 0 )
-			if ( pick < 1 || pick > quick.len() )
+			if ( pick >= 1 && pick <= quick.len() )
 			{
-				string list = ""
-				foreach ( i, line in quick )
-					list += ( i > 0 ? " | " : "" ) + ( i + 1 ) + " " + line
-				PartyUp_Reply( "Quick chat: /p q <number>. " + list )
+				PartyUp_SayQuick( pick - 1 )
 				return true
 			}
-			if ( !PUC_Say( quick[ pick - 1 ] ) )
-				PartyUp_Reply( "You're not in a party." )
+			array<string> list
+			foreach ( i, line in quick )
+				list.append( ( i + 1 ) + " " + line )
+			PartyUp_Reply( "Quick chat: /p q <number>. " + PartyUp_JoinList( list, " | " ) )
 			return true
 		}
 
+		case "ping":
+			if ( PartyUp_InMatch() )
+				RunClientScript( "PartyUp_MarkAim" )
+			return true
+
+		// ---- matches
 		case "host":
 			if ( onOff == "stop" || onOff == "off" )
-			{
-				PartyUp_Send( "HOSTSTOP", "" )
-				return true
-			}
-			// "host rejoin" (Rejoin Last Match): who was in that match needn't ready up again.
-			if ( onOff == "rejoin" )
-			{
-				array<string> waiting = PartyUp_RejoinNotReady()
-				if ( waiting.len() > 0 )
-				{
-					PartyUp_ShowNotReadyList( waiting, true )
-					return true
-				}
-			}
+				PartyUp_Send( "HOSTSTOP" )
 			else
-			{
-				if ( PartyUp_WaitingForReady() )
-				{
-					PartyUp_ShowNotReady()
-					return true
-				}
-				PartyUp_ClearMatchMembers()
-			}
-			file.hostPending = true
-			file.hostPendingSince = Time()
-			PartyUp_Send( "HOST", "" )
-			return true
-
-		case "inviterecent":
-		case "invitelast":
-			PartyUp_Send( "INVITERECENT", "" )
-			return true
-
-		case "netcheck":
-		case "network":
-			PartyUp_Send( "NETCHECK", "" )
+				PartyUp_Host( onOff == "rejoin" )
 			return true
 
 		case "unhost":
-			PartyUp_Send( "HOSTSTOP", "" )
+			PartyUp_Send( "HOSTSTOP" )
+			return true
+
+		case "find":
+			PartyUp_FindServer( arg )
+			return true
+
+		case "servers":
+			PartyUp_OpenServers( arg )
+			return true
+
+		case "switch":
+			PartyUp_SwitchTeams( null )
 			return true
 
 		case "back":
@@ -268,23 +288,108 @@ bool function PartyUp_RunCommand( string text )
 			PartyUp_RejoinMatch()
 			return true
 
-		case "rejoin":
-			PartyUp_Send( "REJOIN", "" )
+		case "follow":
+			if ( onOff == "0" || onOff == "off" )
+				return PartyUp_RunCommand( "stay" )
+			SetConVarBool( "party_follow", true )
+			PartyUp_FollowAgain()
+			PartyUp_Reply( "Following the party leader." )
 			return true
 
-		case "keys":
-		case "binds":
-			foreach ( line in PartyUp_KeyLines() )
-				PartyUp_Reply( line )
+		case "stay":
+			SetConVarBool( "party_follow", false )
+			PartyUp_Reply( "You'll stay where you are when the leader moves. /p follow turns following back on." )
+			return true
+
+		case "delay":
+		{
+			int seconds = PartyUp_ParseInt( arg, -1 )
+			if ( seconds < 0 )
+			{
+				PartyUp_Reply( "Usage: /p delay <0-30> (seconds before you follow the leader out of a match)." )
+				return true
+			}
+			seconds = minint( seconds, 30 )
+			SetConVarInt( "party_follow_delay", seconds )
+			PartyUp_Reply( "Follow countdown: " + seconds + " seconds." )
+			return true
+		}
+
+		// ---- settings (the Party Settings page has all of them)
+		case "voice":
+		{
+			array<string> modes = [ "Off", "Push to Talk", "Open Mic" ]
+			int mode = ( GetConVarInt( "party_voice" ) + 1 ) % 3
+			if ( onOff == "off" || onOff == "0" )
+				mode = 0
+			else if ( onOff == "push" || onOff == "on" || onOff == "1" )
+				mode = 1
+			else if ( onOff == "open" || onOff == "2" )
+				mode = 2
+			SetConVarInt( "party_voice", mode )
+			PartyUp_Reply( "Voice chat: " + modes[ mode ] + "." )
+			return true
+		}
+
+		case "dnd":
+		{
+			array<string> modes = [ "Off", "On", "Favorites Only" ]
+			int mode = GetConVarInt( "party_dnd" ) == 0 ? 1 : 0
+			if ( onOff == "on" || onOff == "1" )
+				mode = 1
+			else if ( onOff == "off" || onOff == "0" )
+				mode = 0
+			else if ( onOff != "" )
+				mode = 2
+			SetConVarInt( "party_dnd", mode )
+			PartyUp_Reply( "Do Not Disturb: " + modes[ mode ] + "." )
+			return true
+		}
+
+		case "open":
+			return PartyUp_RunCommand( "private off" )
+
+		case "private":
+			PartyUp_Toggle( "party_private", onOff, "Private Party" )
+			return true
+
+		case "sounds":
+			PartyUp_Toggle( "party_sounds", onOff, "Sounds" )
+			return true
+
+		case "compact":
+			PartyUp_Toggle( "party_compact", onOff, "Compact Chat" )
+			return true
+
+		case "streamer":
+			PartyUp_Toggle( "party_streamer", onOff, "Streamer Mode" )
+			return true
+
+		case "colorblind":
+			PartyUp_Toggle( "party_colorblind", onOff, "Colorblind Colors" )
+			return true
+
+		case "afk":
+			PartyUp_Toggle( "party_afk", onOff, "AFK Detection" )
+			return true
+
+		// ---- help and problems
+		case "netcheck":
+		case "network":
+			PartyUp_Send( "NETCHECK" )
 			return true
 
 		case "diag":
 		case "status":
-			PartyUp_Diagnostics()
+			foreach ( line in PartyUp_DiagLines() )
+			{
+				printt( "[Party] " + line )
+				if ( file.fromChat )
+					PU_LocalNotice( line )
+			}
 			return true
 
 		case "update":
-			file.updateChecked = false
 			PartyUp_CheckForUpdate( true )
 			return true
 	}
@@ -302,84 +407,61 @@ void function PartyUp_Toggle( string convar, string value, string label )
 	else
 		on = !GetConVarBool( convar )
 	SetConVarBool( convar, on )
-	PartyUp_Reply( label + ": " + ( on ? "ON" : "OFF" ) )
+	PartyUp_Reply( label + ": " + ( on ? "On" : "Off" ) + "." )
 }
 
-void function PartyUp_Send( string name, string arg )
+void function PartyUp_Send( string name, string arg = "" )
 {
-	table st = PartyUp_StatusTable()
-	if ( !st.steam )
-	{
+	if ( !PartyUp_GetStatus().steam )
 		PartyUp_Reply( "Steam isn't connected yet." )
+	else
+		PU_Command( name, arg )
+}
+
+// Opens one of the menus. From chat the chat box is still closing, so give it a moment.
+void function PartyUp_OpenPage( string name )
+{
+	thread PartyUp_OpenPageThread( name )
+}
+
+void function PartyUp_OpenPageThread( string name )
+{
+	WaitFrame()
+	WaitFrame()
+	if ( !( name in uiGlobal.menus ) )
 		return
-	}
-	PUC_Command( name, arg )
-}
-
-void function PartyUp_Diagnostics()
-{
-	foreach ( line in PartyUp_DiagLines() )
-	{
-		printt( "[PartyUp] " + line )
-		if ( file.fromChat )
-			PUC_LocalNotice( line )
-	}
-	if ( file.fromChat )
-		PUC_LocalNotice( "The same report is in the console and your Northstar log, for bug reports." )
-}
-
-array<string> function PartyUp_KeyLines()
-{
-	return [
-		"Bind party commands to keys in the console (~), for example:",
-		"bind F5 \"party ready\"   (ready up)",
-		"bind F6 \"party ready\"   (I'm ready)",
-		"bind F7 \"party q 1\"   (quick chat: Ready!)",
-		"bind F8 \"party menu\"   (open this page)"
-	]
+	var menu = GetMenu( name )
+	if ( uiGlobal.activeMenu == menu || ( uiGlobal.activeMenu != null && IsDialog( uiGlobal.activeMenu ) ) )
+		return
+	AdvanceMenu( menu )
 }
 
 array<string> function PartyUp_DiagLines()
 {
-	table st = PartyUp_StatusTable()
+	table st = PartyUp_GetStatus()
 	array<string> lines
-	lines.append( "PartyUp scripts " + PARTYUP_VERSION + ( "helperVersion" in st ? ", helper " + st.helperVersion : "" ) )
-	if ( !st.steam )
+	lines.append( "PartyUp " + PARTYUP_VERSION + ", helper " + ( st.helperVersion == "" ? "not running" : expect string( st.helperVersion ) ) )
+	lines.append( st.steam ? "Steam: connected as " + st.me : "Steam: not connected (" + st.error + ")" )
+	if ( st.inParty )
 	{
-		lines.append( "Steam: not connected (" + ( "error" in st ? st.error : "unknown" ) + ")" )
+		lines.append( "Party: " + expect array( st.members ).len() + "/8, leader " + st.leaderName + ( st.leader ? " (you)" : "" ) )
+		lines.append( "Leader's server: " + ( st.server == "" ? "none (menus or lobby)" : st.server ) + ( st.serverId != "" ? " (exact server shared)" : "" ) )
 	}
 	else
 	{
-		lines.append( "Steam: connected as " + st.me )
-		if ( st.inParty )
-		{
-			array members = expect array( st.members )
-			lines.append( "Party: " + members.len() + "/8, leader " + st.leaderName + ( st.leader ? " (you)" : "" ) + ( st.partyName != "" ? ", name \"" + st.partyName + "\"" : "" ) )
-			lines.append( "Leader's server: " + ( st.server == "" ? "none (menus/lobby)" : st.server ) + ( st.serverId != "" ? " (exact server shared)" : "" ) )
-		}
-		else
-		{
-			lines.append( "Party: none" + ( st.invite != "" ? " (invite from " + st.invite + ")" : "" ) )
-		}
-		string dndText = st.dnd == "1" ? "on" : ( st.dnd == "2" ? "favorites only" : "off" )
-		lines.append( "Private: " + st.private + ", Do Not Disturb: " + dndText + ", streamer: " + st.streamer )
-		lines.append( "Blocked: " + PartyUp_CountIds( expect string( st.blocked ) ) + ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
+		lines.append( "Party: none" + ( st.invite != "" ? " (invited by " + st.invite + ")" : "" ) )
 	}
-	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", warning " + GetConVarFloat( "party_follow_delay" ) + "s, on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
-	lines.append( "Sounds " + GetConVarBool( "party_sounds" ) + ", compact " + GetConVarBool( "party_compact" ) + ", streamer " + GetConVarBool( "party_streamer" ) + ", colorblind " + GetConVarBool( "party_colorblind" ) )
-	if ( st.steam && "hostMode" in st )
-	{
-		string mode = expect string( st.hostMode )
-		string kind = expect string( st.hostKind )
-		lines.append( "Hosting: " + ( mode == "" ? "off" : "Steam relay" ) )
-		lines.append( "Leader's hosting: " + ( kind == "" ? "none" : kind ) + ", relay port " + st.tunnelPort + ", relay connected " + st.tunnelUp )
-		if ( "relayStats" in st && st.relayStats != "" )
-			lines.append( "Relay packets: " + st.relayStats )
-		lines.append( "Server: insecure auth " + PUC_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PUC_GetServerConVar( "ns_report_server_to_masterserver" ) )
-	}
+	lines.append( "Private: " + st.private + ", Do Not Disturb: " + GetConVarInt( "party_dnd" ) + ", blocked: " + PartyUp_CountIds( expect string( st.blocked ) )
+		+ ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
+	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", countdown " + GetConVarInt( "party_follow_delay" ) + "s, wait when full " + GetConVarBool( "party_wait" )
+		+ ", on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
+	lines.append( "Hosting: " + ( st.hostMode != "" ) + ", leader hosting: " + ( st.hostKind != "" ) + ", port " + st.tunnelPort + ", connected " + st.tunnelUp )
+	if ( st.relayStats != "" )
+		lines.append( "Packets: " + st.relayStats )
+	lines.append( "Server: insecure auth " + PU_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PU_GetServerConVar( "ns_report_server_to_masterserver" ) )
+	lines.append( "Voice: mode " + GetConVarInt( "party_voice" ) + ( st.voiceError != "" ? " (" + st.voiceError + ")" : "" ) + ", Discord: " + st.discord )
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
-
 	return lines
 }
 
@@ -389,25 +471,53 @@ array<string> function PartyUp_DiagLines()
 // Without a party you get Northstar's normal private match.
 bool function PartyUp_LeadsPartyNotHosting()
 {
-	table st = PartyUp_StatusTable()
-	if ( !st.steam || !st.inParty || !st.leader )
-		return false
-	if ( "hostMode" in st && st.hostMode != "" )
-		return false
-	return true
+	table st = PartyUp_GetStatus()
+	return st.inParty == true && st.leader == true && st.hostMode == ""
+}
+
+// Starts a private match for the party. Rejoining our last one: whoever was in it needn't ready
+// up again.
+void function PartyUp_Host( bool rejoining )
+{
+	if ( rejoining )
+	{
+		array<string> waiting = PartyUp_RejoinNotReady()
+		if ( waiting.len() > 0 )
+		{
+			PartyUp_ShowNotReadyList( waiting, true )
+			return
+		}
+	}
+	else
+	{
+		if ( PartyUp_IsFollower() )
+		{
+			PartyUp_ShowLeaderOnly()
+			return
+		}
+		if ( PartyUp_WaitingForReady() )
+		{
+			PartyUp_ShowNotReady()
+			return
+		}
+		PartyUp_ClearMatchMembers()
+	}
+	file.hostPending = true
+	file.hostPendingSince = Time()
+	PartyUp_Send( "HOST" )
 }
 
 void function PartyUp_HostKeep( string name, string value )
 {
-	if ( PUC_GetServerConVar( name ) != value )
-		PUC_SetServerConVar( name, value )
+	if ( PU_GetServerConVar( name ) != value )
+		PU_SetServerConVar( name, value )
 }
 
-// The helper runs the Steam relay. Here we set up the listen server to match and open the
+// The helper carries the members' connections. Here we set up the listen server to match and open the
 // private match once the relay is ready.
 void function PartyUp_HostThink( table st )
 {
-	string mode = "hostMode" in st ? expect string( st.hostMode ) : ""
+	string mode = expect string( st.hostMode )
 
 	// Crash safety: if the game closed while hosting through the relay, put the server
 	// settings back the first time we see we're not hosting.
@@ -416,10 +526,10 @@ void function PartyUp_HostThink( table st )
 		file.hostChecked = true
 		if ( mode == "" && GetConVarBool( "party_relay_hosting" ) )
 		{
-			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
-			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
+			PU_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PU_SetServerConVar( "ns_report_server_to_masterserver", "1" )
 			SetConVarBool( "party_relay_hosting", false )
-			printt( "[PartyUp] Restored server settings left over from relay hosting." )
+			printt( "[Party] Restored server settings left over from relay hosting." )
 		}
 	}
 
@@ -431,26 +541,26 @@ void function PartyUp_HostThink( table st )
 		{
 			// No password: only party members get through the relay. Clear any server password
 			// of your own for the match, and put it back afterwards.
-			file.savedServerPassword = PUC_GetServerConVar( "ns_server_password" )
-			PUC_SetServerConVar( "ns_server_password", "" )
+			file.savedServerPassword = PU_GetServerConVar( "ns_server_password" )
+			PU_SetServerConVar( "ns_server_password", "" )
 		}
 		else if ( !hosting && wasHosting )
 		{
-			PUC_SetServerConVar( "ns_server_password", file.savedServerPassword )
+			PU_SetServerConVar( "ns_server_password", file.savedServerPassword )
 		}
 
 		if ( mode == "relay" )
 		{
 			// Members connect straight to us through the relay, so skip master-server sign-in
 			// and keep the match out of the public server list.
-			PUC_SetServerConVar( "ns_auth_allow_insecure", "1" )
-			PUC_SetServerConVar( "ns_report_server_to_masterserver", "0" )
+			PU_SetServerConVar( "ns_auth_allow_insecure", "1" )
+			PU_SetServerConVar( "ns_report_server_to_masterserver", "0" )
 			SetConVarBool( "party_relay_hosting", true )
 		}
 		else if ( file.lastHostMode == "relay" )
 		{
-			PUC_SetServerConVar( "ns_auth_allow_insecure", "0" )
-			PUC_SetServerConVar( "ns_report_server_to_masterserver", "1" )
+			PU_SetServerConVar( "ns_auth_allow_insecure", "0" )
+			PU_SetServerConVar( "ns_report_server_to_masterserver", "1" )
 			SetConVarBool( "party_relay_hosting", false )
 		}
 		file.lastHostMode = mode
@@ -486,7 +596,7 @@ void function PartyUp_HostThink( table st )
 			file.hostedSeen = false
 			file.hostLeftSince = 0.0
 			file.hostPending = false
-			PUC_Command( "HOSTSTOP", "auto" )
+			PU_Command( "HOSTSTOP", "auto" )
 			return
 		}
 	}
@@ -511,12 +621,12 @@ void function PartyUp_HostThink( table st )
 		file.hostPending = false
 		if ( IsConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
 		{
-			PUC_LocalNotice( "Starting your private match. Party members will follow you in." )
+			PU_LocalNotice( "Starting your private match. Your party will follow you in." )
 			ClientCommand( "StartPrivateMatchSearch" )
 		}
 		else
 		{
-			PUC_LocalNotice( "Hosting is ready. Open Private Match from the lobby to start." )
+			PU_LocalNotice( "Hosting is ready. Open Private Match from the lobby to start." )
 		}
 	}
 	else if ( mode == "" && Time() - file.hostPendingSince > 2.0 )
@@ -538,31 +648,36 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 	PartyUp_HostThink( st )
 
 	// Keep the helper's settings in step with the saved ones.
-	string dnd = GetConVarInt( "party_dnd" ) <= 0 ? "0" : ( GetConVarInt( "party_dnd" ) == 1 ? "1" : "2" )
+	string dnd = string( GetConVarInt( "party_dnd" ) )
 	if ( st.dnd != dnd )
-		PUC_Command( "DND", dnd )
+		PU_Command( "DND", dnd )
 	if ( st.private != GetConVarBool( "party_private" ) )
-		PUC_Command( "PRIVATE", GetConVarBool( "party_private" ) ? "1" : "0" )
+		PU_Command( "PRIVATE", GetConVarBool( "party_private" ) ? "1" : "0" )
 	if ( st.streamer != GetConVarBool( "party_streamer" ) )
-		PUC_Command( "STREAMER", GetConVarBool( "party_streamer" ) ? "1" : "0" )
+		PU_Command( "STREAMER", GetConVarBool( "party_streamer" ) ? "1" : "0" )
+	PartyUp_Sync( "VOICE", string( GetConVarInt( "party_voice" ) ) )
+	PartyUp_Sync( "VOLUME", string( int( GetConVarFloat( "party_voice_volume" ) * 100.0 ) ) )
+	PartyUp_Sync( "AFK", GetConVarBool( "party_afk" ) ? "1" : "0" )
+	PartyUp_Sync( "SONG", GetConVarBool( "party_song" ) ? "1" : "0" )
+	PartyUp_Sync( "DISCORD", GetConVarBool( "party_discord" ) ? GetConVarString( "party_discord_app" ) : "" )
+	PartyUp_Sync( "PLACE", PartyUp_Place() )
+	string card = PartyUp_MyCard()
+	if ( card != "" )
+		PartyUp_Sync( "CARD", card )
 
-	// Saved lists of Steam IDs: send them once, then save changes made with /p block, mute and fav.
-	if ( file.blockSyncAt < 0.0 )
+	// Saved lists of Steam IDs: send them once, then save changes made with block, mute and fav.
+	if ( file.listSyncAt < 0.0 )
 	{
-		PUC_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
-		PUC_Command( "MUTELIST", GetConVarString( "party_muted" ) )
-		PUC_Command( "FAVLIST", GetConVarString( "party_favorites" ) )
-		// No automatic rejoin after a restart or crash: Rejoin Last Party does it when asked.
-		file.blockSyncAt = Time()
+		PU_Command( "BLOCKLIST", GetConVarString( "party_blocked" ) )
+		PU_Command( "MUTELIST", GetConVarString( "party_muted" ) )
+		PU_Command( "FAVLIST", GetConVarString( "party_favorites" ) )
+		file.listSyncAt = Time()
 	}
-	else if ( Time() - file.blockSyncAt > 3.0 )
+	else if ( Time() - file.listSyncAt > 3.0 )
 	{
-		if ( st.blocked != GetConVarString( "party_blocked" ) )
-			SetConVarString( "party_blocked", expect string( st.blocked ) )
-		if ( st.muted != GetConVarString( "party_muted" ) )
-			SetConVarString( "party_muted", expect string( st.muted ) )
-		if ( st.favorites != GetConVarString( "party_favorites" ) )
-			SetConVarString( "party_favorites", expect string( st.favorites ) )
+		PartyUp_SaveList( "party_blocked", expect string( st.blocked ) )
+		PartyUp_SaveList( "party_muted", expect string( st.muted ) )
+		PartyUp_SaveList( "party_favorites", expect string( st.favorites ) )
 	}
 
 	// Sound cues
@@ -573,6 +688,43 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 	else if ( hadNotice && sounds )
 		EmitUISound( "UI_Networks_Invitation_Accepted" )
 	file.lastChatCount = chatCount
+}
+
+// Tells the helper about something it doesn't report back, when it changed.
+void function PartyUp_Sync( string name, string value )
+{
+	if ( name in file.sent && file.sent[ name ] == value )
+		return
+	if ( PU_Command( name, value ) )
+		file.sent[ name ] <- value
+}
+
+void function PartyUp_SaveList( string convar, string ids )
+{
+	if ( GetConVarString( convar ) != ids )
+		SetConVarString( convar, ids )
+}
+
+// What we're doing, for Steam's and Discord's status: "Attrition on Kodai".
+string function PartyUp_Place()
+{
+	if ( !IsFullyConnected() )
+		return ""
+	if ( IsLobby() )
+		return GetMenuVarBool( "isPrivateMatch" ) ? "Private Match Lobby" : ""
+	if ( !IsLevelMultiplayer( GetActiveLevel() ) )
+		return "Campaign"
+	return Localize( GetGameModeDisplayName( GetCurrentPlaylistName() ) ) + " on " + Localize( GetMapDisplayName( GetActiveLevel() ) )
+}
+
+// Our callsign as "<banner>.<patch>.<gen>.<level>", so the party sees our card. Only read in our
+// own lobby: a private match host's copy of our profile isn't ours.
+string function PartyUp_MyCard()
+{
+	entity player = GetUIPlayer()
+	if ( player == null || !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) || !IsPersistenceAvailable() )
+		return ""
+	return PlayerCallingCard_GetActiveIndex( player ) + "." + PlayerCallsignIcon_GetActiveIndex( player ) + "." + GetGen() + "." + GetLevel()
 }
 
 // ---------------------------------------------------------------- update notice
@@ -594,8 +746,8 @@ void function PartyUp_CheckForUpdate( bool reportAlways )
 		if ( PartyUp_IsNewer( latest, PARTYUP_VERSION ) )
 		{
 			file.updateAvailable = latest
-			printt( "[PartyUp] PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "): " + RELEASES_URL )
-			PUC_LocalNotice( "PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "). Get it at " + RELEASES_URL )
+			printt( "[Party] PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "): " + RELEASES_URL )
+			PU_LocalNotice( "PartyUp " + latest + " is out (you have " + PARTYUP_VERSION + "). Update with PartyUp Manager." )
 		}
 		else if ( reportAlways )
 		{
@@ -614,7 +766,7 @@ void function PartyUp_CheckForUpdate( bool reportAlways )
 
 string function PartyUp_UpdateNotice()
 {
-	return file.updateAvailable == "" ? "" : "PartyUp " + file.updateAvailable + " is out: " + RELEASES_URL
+	return file.updateAvailable == "" ? "" : "PartyUp " + file.updateAvailable + " is out. Update with PartyUp Manager."
 }
 
 string function PartyUp_CleanVersion( string version )
@@ -671,73 +823,4 @@ string function PartyUp_JoinList( array<string> parts, string sep )
 	foreach ( i, part in parts )
 		out += ( i > 0 ? sep : "" ) + part
 	return out
-}
-
-string function PartyUp_JoinWords( array<string> words )
-{
-	string out = ""
-	foreach ( i, w in words )
-		out += ( i > 0 ? " " : "" ) + w
-	return out
-}
-
-table function PartyUp_StatusTable()
-{
-	table st = DecodeJSON( PUC_StatusText() )
-	if ( !( "steam" in st ) )
-		st.steam <- false
-	return st
-}
-
-string function PUC_StatusText()
-{
-	#if PARTYUP
-		return PartyUp_Status()
-	#else
-		return "{\"steam\":false,\"error\":\"PartyUp plugin not loaded\"}"
-	#endif
-}
-
-bool function PUC_Command( string name, string arg )
-{
-	#if PARTYUP
-		return PartyUp_Command( name, arg )
-	#else
-		return false
-	#endif
-}
-
-bool function PUC_Say( string message )
-{
-	#if PARTYUP
-		return PartyUp_Say( message )
-	#else
-		return false
-	#endif
-}
-
-// Server settings for hosting go straight into the engine through the plugin.
-void function PUC_SetServerConVar( string name, string value )
-{
-	#if PARTYUP
-		PartyUp_SetServerConVar( name, value )
-	#else
-	#endif
-}
-
-string function PUC_GetServerConVar( string name )
-{
-	#if PARTYUP
-		return PartyUp_GetServerConVar( name )
-	#else
-		return "?"
-	#endif
-}
-
-void function PUC_LocalNotice( string text )
-{
-	#if PARTYUP
-		PartyUp_LocalNotice( text )
-	#else
-	#endif
 }

@@ -1,0 +1,305 @@
+//! What this PC is up to, for the party (helper only): away from the keyboard, the Spotify song,
+//! and Discord's "playing" status with a join button.
+
+use std::ffi::c_void;
+use std::io::{Read, Write};
+use std::os::windows::io::AsRawHandle;
+use std::time::{Duration, Instant};
+use windows_sys::Win32::Foundation::{CloseHandle, BOOL, HWND, LPARAM};
+use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryA};
+use windows_sys::Win32::System::Pipes::PeekNamedPipe;
+use windows_sys::Win32::System::SystemInformation::GetTickCount;
+use windows_sys::Win32::System::Threading::{OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION};
+use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+use windows_sys::Win32::UI::WindowsAndMessaging::{EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible};
+
+// ---------------------------------------------------------------- away from the keyboard
+
+/// Seconds since the last key press, mouse move or controller input on this PC.
+pub struct Idle {
+    pad_state: Option<unsafe extern "system" fn(u32, *mut [u32; 4]) -> u32>,
+    packets: [u32; 4],
+    pad_at: Instant,
+}
+
+impl Default for Idle {
+    fn default() -> Idle {
+        // XInputGetState, loaded by hand so a PC without it still runs the helper.
+        let pad_state = unsafe {
+            let lib = LoadLibraryA(b"xinput1_4.dll\0".as_ptr());
+            if lib.is_null() { None } else { GetProcAddress(lib, b"XInputGetState\0".as_ptr()).map(|f| std::mem::transmute(f)) }
+        };
+        Idle { pad_state, packets: [0; 4], pad_at: Instant::now() }
+    }
+}
+
+impl Idle {
+    pub fn seconds(&mut self) -> u64 {
+        if let Some(get) = self.pad_state {
+            for i in 0..4 {
+                // XINPUT_STATE: a packet number that changes with any input, then the pad (12 bytes).
+                let mut state = [0u32; 4];
+                if unsafe { get(i as u32, &mut state) } == 0 && state[0] != self.packets[i] {
+                    self.packets[i] = state[0];
+                    self.pad_at = Instant::now();
+                }
+            }
+        }
+        let mut info = LASTINPUTINFO { cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+        let keys = if unsafe { GetLastInputInfo(&mut info) } != 0 { unsafe { GetTickCount() }.wrapping_sub(info.dwTime) as u64 / 1000 } else { 0 };
+        keys.min(self.pad_at.elapsed().as_secs())
+    }
+}
+
+// ---------------------------------------------------------------- Spotify
+
+/// "Artist - Song" from the Spotify app's window title, or "" when it's paused or closed.
+/// The title is all PartyUp reads: no Spotify sign-in, no account access.
+pub fn spotify_song() -> String {
+    unsafe extern "system" fn each(hwnd: HWND, out: LPARAM) -> BOOL {
+        let out = &mut *(out as *mut String);
+        if IsWindowVisible(hwnd) == 0 {
+            return 1;
+        }
+        let mut buf = [0u16; 256];
+        let n = GetWindowTextW(hwnd, buf.as_mut_ptr(), buf.len() as i32).max(0) as usize;
+        let title = String::from_utf16_lossy(&buf[..n]);
+        if !title.contains(" - ") {
+            return 1;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(hwnd, &mut pid);
+        if process_name(pid).eq_ignore_ascii_case("spotify.exe") {
+            *out = title;
+            return 0;
+        }
+        1
+    }
+    let mut song = String::new();
+    unsafe { EnumWindows(Some(each), &mut song as *mut String as LPARAM) };
+    song.chars().filter(|c| !c.is_control()).take(80).collect()
+}
+
+fn process_name(pid: u32) -> String {
+    unsafe {
+        let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if p.is_null() {
+            return String::new();
+        }
+        let mut buf = [0u16; 512];
+        let mut n = buf.len() as u32;
+        let ok = QueryFullProcessImageNameW(p, 0, buf.as_mut_ptr(), &mut n) != 0;
+        CloseHandle(p);
+        if !ok {
+            return String::new();
+        }
+        String::from_utf16_lossy(&buf[..n as usize]).rsplit('\\').next().unwrap_or("").to_string()
+    }
+}
+
+/// A Spotify Jam or Spotify link, and nothing else: it's opened in people's browsers.
+pub fn jam_link(text: &str) -> Option<String> {
+    let t = text.trim();
+    let ok = ["https://spotify.link/", "https://open.spotify.com/"].iter().any(|p| t.len() > p.len() && t.starts_with(p));
+    let clean = t.len() <= 200 && t.chars().all(|c| c.is_ascii_alphanumeric() || "/:.?=&-_%".contains(c));
+    (ok && clean).then(|| t.to_string())
+}
+
+// ---------------------------------------------------------------- Discord
+
+/// What Discord should show.
+#[derive(Clone, PartialEq, Default)]
+pub struct Activity {
+    pub details: String,
+    pub state: String,
+    /// (id, people, most)
+    pub party: Option<(String, usize, usize)>,
+    /// Lets friends join from Discord; None for a private or full party.
+    pub join: Option<u64>,
+}
+
+/// Talks to the Discord app on this PC over its local pipe. Needs a Discord application ID.
+#[derive(Default)]
+pub struct Discord {
+    app: String,
+    pipe: Option<std::fs::File>,
+    ready: bool,
+    next_try: Option<Instant>,
+    sent: Option<Activity>,
+    sent_at: Option<Instant>,
+    inbox: Vec<u8>,
+}
+
+impl Discord {
+    pub fn set_app(&mut self, app: &str) {
+        let app = if app.len() >= 15 && app.chars().all(|c| c.is_ascii_digit()) { app } else { "" };
+        if self.app != app {
+            self.app = app.to_string();
+            self.close();
+            self.next_try = None;
+        }
+    }
+
+    pub fn status(&self) -> &'static str {
+        if self.app.is_empty() {
+            "off"
+        } else if self.ready {
+            "connected"
+        } else {
+            "waiting"
+        }
+    }
+
+    fn close(&mut self) {
+        self.pipe = None;
+        self.ready = false;
+        self.sent = None;
+        self.inbox.clear();
+    }
+
+    fn write(&mut self, op: u32, json: &str) {
+        let mut frame = Vec::with_capacity(json.len() + 8);
+        frame.extend_from_slice(&op.to_le_bytes());
+        frame.extend_from_slice(&(json.len() as u32).to_le_bytes());
+        frame.extend_from_slice(json.as_bytes());
+        if self.pipe.as_mut().map(|p| p.write_all(&frame).is_err()).unwrap_or(false) {
+            self.close();
+        }
+    }
+
+    /// Every helper loop. Returns the lobby to join when the player accepted a Discord invite.
+    pub fn tick(&mut self, want: Option<&Activity>) -> Option<u64> {
+        if self.app.is_empty() {
+            return None;
+        }
+        if self.pipe.is_none() {
+            if self.next_try.map(|t| Instant::now() < t).unwrap_or(false) {
+                return None;
+            }
+            self.next_try = Some(Instant::now() + Duration::from_secs(15));
+            self.pipe = (0..4).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok());
+            if self.pipe.is_some() {
+                let hello = format!("{{\"v\":1,\"client_id\":\"{}\"}}", self.app);
+                self.write(0, &hello);
+            }
+            return None;
+        }
+        let join = self.read();
+        // Discord allows about one update every few seconds.
+        let due = self.sent_at.map(|t| t.elapsed() >= Duration::from_secs(5)).unwrap_or(true);
+        if self.ready && due && self.sent.as_ref() != want {
+            let body = activity_json(want);
+            self.write(1, &body);
+            self.sent = want.cloned();
+            self.sent_at = Some(Instant::now());
+        }
+        join
+    }
+
+    fn read(&mut self) -> Option<u64> {
+        let mut waiting = 0u32;
+        let pipe = self.pipe.as_mut()?;
+        // Only read what's already there: a blocking read would stall the helper.
+        let ok = unsafe { PeekNamedPipe(pipe.as_raw_handle() as *mut c_void as _, std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut waiting, std::ptr::null_mut()) };
+        if ok == 0 {
+            self.close();
+            return None;
+        }
+        if waiting > 0 {
+            let mut buf = vec![0u8; waiting as usize];
+            if pipe.read_exact(&mut buf).is_err() {
+                self.close();
+                return None;
+            }
+            self.inbox.extend(buf);
+        }
+        let mut join = None;
+        while let Some((op, body)) = take_frame(&mut self.inbox) {
+            match op {
+                2 => {
+                    self.close();
+                    return join;
+                }
+                3 => self.write(4, &body),
+                _ if body.contains("\"evt\":\"READY\"") => {
+                    self.ready = true;
+                    self.write(1, "{\"cmd\":\"SUBSCRIBE\",\"evt\":\"ACTIVITY_JOIN\",\"args\":{},\"nonce\":\"join\"}");
+                }
+                _ if body.contains("\"evt\":\"ACTIVITY_JOIN\"") => join = secret_lobby(&body),
+                _ => {}
+            }
+        }
+        join
+    }
+}
+
+/// The next whole frame (opcode, JSON) from the front of `inbox`.
+fn take_frame(inbox: &mut Vec<u8>) -> Option<(u32, String)> {
+    let op = u32::from_le_bytes(inbox.get(0..4)?.try_into().ok()?);
+    let len = u32::from_le_bytes(inbox.get(4..8)?.try_into().ok()?) as usize;
+    let body = String::from_utf8_lossy(inbox.get(8..8 + len)?).into_owned();
+    inbox.drain(..8 + len);
+    Some((op, body))
+}
+
+/// The lobby in a join secret made by `activity_json`.
+fn secret_lobby(body: &str) -> Option<u64> {
+    let rest = &body[body.find("partyup-join-")? + "partyup-join-".len()..];
+    rest[..rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len())].parse().ok()
+}
+
+fn activity_json(a: Option<&Activity>) -> String {
+    let q = crate::party::json_str;
+    let activity = match a {
+        None => "null".to_string(),
+        Some(a) => {
+            let mut parts = Vec::new();
+            // Discord refuses texts shorter than two characters.
+            for (key, text) in [("details", &a.details), ("state", &a.state)] {
+                if text.chars().count() >= 2 {
+                    parts.push(format!("\"{key}\":{}", q(&text.chars().take(120).collect::<String>())));
+                }
+            }
+            if let Some((id, n, most)) = &a.party {
+                parts.push(format!("\"party\":{{\"id\":{},\"size\":[{n},{most}]}}", q(id)));
+            }
+            if let Some(lobby) = a.join {
+                parts.push(format!("\"secrets\":{{\"join\":\"partyup-join-{lobby}\"}}"));
+            }
+            format!("{{{}}}", parts.join(","))
+        }
+    };
+    format!("{{\"cmd\":\"SET_ACTIVITY\",\"args\":{{\"pid\":{},\"activity\":{activity}}},\"nonce\":\"activity\"}}", std::process::id())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn jam_links_are_spotify_only() {
+        assert_eq!(jam_link(" https://spotify.link/abC123 ").as_deref(), Some("https://spotify.link/abC123"));
+        assert!(jam_link("https://open.spotify.com/socialsession/x?si=1").is_some());
+        for bad in ["https://spotify.link/", "http://spotify.link/a", "https://spotify.link.evil.com/a", "https://evil.com/?https://spotify.link/a", "https://spotify.link/a\" b", ""] {
+            assert!(jam_link(bad).is_none(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn discord_frames_and_secrets() {
+        let mut inbox = Vec::new();
+        for (op, body) in [(1u32, "{\"evt\":\"READY\"}"), (3, "x")] {
+            inbox.extend(op.to_le_bytes());
+            inbox.extend((body.len() as u32).to_le_bytes());
+            inbox.extend(body.as_bytes());
+        }
+        inbox.extend([1, 0, 0]); // the start of another
+        assert_eq!(take_frame(&mut inbox).unwrap().1, "{\"evt\":\"READY\"}");
+        assert_eq!(take_frame(&mut inbox).unwrap(), (3, "x".into()));
+        assert!(take_frame(&mut inbox).is_none());
+        let json = activity_json(Some(&Activity { details: "In a \"party\"".into(), state: "x".into(), party: Some(("p".into(), 2, 8)), join: Some(109775) }));
+        assert!(json.contains("\\\"party\\\"") && json.contains("\"size\":[2,8]") && !json.contains("\"state\""));
+        assert_eq!(secret_lobby(&json), Some(109775));
+        assert_eq!(secret_lobby("{}"), None);
+    }
+}

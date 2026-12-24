@@ -146,7 +146,7 @@ void function Lobby_UpdateInboxButtons()
 		return
 
 	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
-	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTYUP" )
+	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTY" )
 	file.partyLabelShown = PartyUp_LobbyPartyLabel()
 	ComboButton_SetText( file.inboxButton, file.partyLabelShown )
 	ComboButton_SetNewMail( file.inboxButton, false )
@@ -343,16 +343,16 @@ void function SetupComboButtonTest( var menu )
 
 	headerIndex++
 	buttonIndex = 0
-	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTYUP" )
+	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTY" )
 	file.inboxHeaderIndex = headerIndex
 	// PartyUp: Networks now drives Steam parties. The old Inbox button opens the Party page.
 	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
 	file.inboxButton = networksInbox
 	file.lobbyButtons.append( networksInbox )
-	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyDialog )
+	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyPage )
 	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Invite Friends" )
 	file.lobbyButtons.append( browseButton )
-	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_OpenInvite )
+	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_OpenInvitePage )
 	file.browseNetworkButton = browseButton
 	#if NETWORK_INVITE
 		file.inviteFriendsToNetworkButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "#INVITE_FRIENDS" )
@@ -1057,6 +1057,14 @@ void function UpdateMatchmakingStatus()
 
 			if ( !IsConnected() || !AreWeMatchmaking() )
 			{
+				// PartyUp: the status line at the top says what the party is doing, like it did for matchmaking.
+				string partyStatus = PartyUp_LobbyStatus()
+				if ( partyStatus != "" )
+				{
+					MatchmakingSetSearchText( partyStatus )
+					if ( PartyUp_JoinStatus() != "" )
+						ShowMatchmakingStatusIcons()
+				}
 				if ( uiGlobal.activeMenu == searchMenu )
 					CloseActiveMenu()
 			}

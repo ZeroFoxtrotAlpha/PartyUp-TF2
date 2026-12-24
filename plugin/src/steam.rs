@@ -111,6 +111,7 @@ pub struct Steam {
     member_by_index: unsafe extern "C" fn(P, u64, c_int) -> u64,
     get_data: unsafe extern "C" fn(P, u64, *const c_char) -> *const c_char,
     set_data: unsafe extern "C" fn(P, u64, *const c_char, *const c_char) -> bool,
+    request_data: unsafe extern "C" fn(P, u64) -> bool,
     send_chat: unsafe extern "C" fn(P, u64, *const c_void, c_int) -> bool,
     chat_entry: unsafe extern "C" fn(P, u64, c_int, *mut u64, *mut c_void, c_int, *mut c_int) -> c_int,
     get_owner: unsafe extern "C" fn(P, u64) -> u64,
@@ -259,6 +260,7 @@ impl Steam {
                 member_by_index: sym!(lib, b"SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex\0"),
                 get_data: sym!(lib, b"SteamAPI_ISteamMatchmaking_GetLobbyData\0"),
                 set_data: sym!(lib, b"SteamAPI_ISteamMatchmaking_SetLobbyData\0"),
+                request_data: sym!(lib, b"SteamAPI_ISteamMatchmaking_RequestLobbyData\0"),
                 send_chat: sym!(lib, b"SteamAPI_ISteamMatchmaking_SendLobbyChatMsg\0"),
                 chat_entry: sym!(lib, b"SteamAPI_ISteamMatchmaking_GetLobbyChatEntry\0"),
                 get_owner: sym!(lib, b"SteamAPI_ISteamMatchmaking_GetLobbyOwner\0"),
@@ -302,7 +304,38 @@ impl Steam {
                 close: *lib.get(b"SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser\0").ok()?,
                 release: *lib.get(b"SteamAPI_SteamNetworkingMessage_t_Release\0").ok()?,
                 init_relay: *lib.get(b"SteamAPI_ISteamNetworkingUtils_InitRelayNetworkAccess\0").ok()?,
+                session_info: lib.get(b"SteamAPI_ISteamNetworkingMessages_GetSessionConnectionInfo\0").ok().map(|f| *f),
             })
+        }
+    }
+
+    /// Steam's microphone recording and voice decoding, if this steam_api64.dll has them.
+    pub fn voice_api(&self) -> Option<crate::voice::VoiceApi> {
+        unsafe {
+            let lib = &self._lib;
+            Some(crate::voice::VoiceApi {
+                user: self.us,
+                start: *lib.get(b"SteamAPI_ISteamUser_StartVoiceRecording\0").ok()?,
+                stop: *lib.get(b"SteamAPI_ISteamUser_StopVoiceRecording\0").ok()?,
+                get: *lib.get(b"SteamAPI_ISteamUser_GetVoice\0").ok()?,
+                decompress: *lib.get(b"SteamAPI_ISteamUser_DecompressVoice\0").ok()?,
+                rate: *lib.get(b"SteamAPI_ISteamUser_GetVoiceOptimalSampleRate\0").ok()?,
+            })
+        }
+    }
+
+    /// True once Steam's overlay is running in this process.
+    pub fn overlay_enabled(&self) -> bool {
+        unsafe {
+            let utils: Option<libloading::Symbol<unsafe extern "C" fn() -> P>> = self._lib.get(b"SteamAPI_SteamUtils_v010\0").ok();
+            let enabled: Option<libloading::Symbol<unsafe extern "C" fn(P) -> bool>> = self._lib.get(b"SteamAPI_ISteamUtils_IsOverlayEnabled\0").ok();
+            match (utils, enabled) {
+                (Some(u), Some(e)) => {
+                    let utils = u();
+                    !utils.is_null() && e(utils)
+                }
+                _ => false,
+            }
         }
     }
 
@@ -362,6 +395,10 @@ impl Steam {
     pub fn set_data(&self, lobby: u64, key: &str, value: &str) -> bool {
         let (k, v) = (CString::new(key).unwrap_or_default(), CString::new(value).unwrap_or_default());
         unsafe { (self.set_data)(self.mm, lobby, k.as_ptr(), v.as_ptr()) }
+    }
+    /// Asks for the data of a lobby we're not in (one we're invited to).
+    pub fn request_data(&self, lobby: u64) {
+        unsafe { (self.request_data)(self.mm, lobby) };
     }
     pub fn set_owner(&self, lobby: u64, user: u64) -> bool {
         unsafe { (self.set_owner)(self.mm, lobby, user) }

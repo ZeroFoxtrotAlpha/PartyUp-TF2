@@ -1,0 +1,1202 @@
+resource/ui/menus/partyup_servers.menu
+{
+	// PartyUp: servers with room for the whole party.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+		Title
+		{
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"Servers"
+		}
+
+		ImgTopBar
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
+		}
+
+		MatchmakingStatus
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
+		}
+
+		LblSearch
+		{
+			ControlName				Label
+			xpos					118
+			ypos					160
+			wide					110
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				"Search"
+			textAlignment			"west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		TxtSearch
+		{
+			ControlName				TextEntry
+			tabPosition				1
+			xpos					228
+			ypos					162
+			wide					380
+			tall					36
+			zpos					3
+			visible					1
+			enabled					1
+			textHidden				0
+			editable				1
+			font					Default_27
+			allowRightClickMenu		0
+			allowSpecialCharacters	1
+			unicode					1
+			navDown					BtnServer0
+		}
+
+		BtnRoom
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					300
+			xpos					30
+			navDown					BtnServer0
+			navRight				BtnEmpty
+			pin_to_sibling			TxtSearch
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		BtnEmpty
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					300
+			xpos					10
+			navDown					BtnServer0
+			navLeft					BtnRoom
+			pin_to_sibling			BtnRoom
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		LblHeadName
+		{
+			ControlName				Label
+			xpos					118
+			ypos					208
+			wide					560
+			tall					34
+			visible					1
+			font					Default_21
+			allcaps					1
+			labelText				"Server"
+			textAlignment			"west"
+			fgcolor_override		"160 160 160 255"
+		}
+
+		LblHeadPlayers
+		{
+			ControlName				Label
+			xpos					690
+			ypos					208
+			wide					110
+			tall					34
+			visible					1
+			font					Default_21
+			allcaps					1
+			labelText				"Players"
+			textAlignment			"center"
+			fgcolor_override		"160 160 160 255"
+		}
+
+		LblHeadMap
+		{
+			ControlName				Label
+			xpos					810
+			ypos					208
+			wide					220
+			tall					34
+			visible					1
+			font					Default_21
+			allcaps					1
+			labelText				"Map"
+			textAlignment			"west"
+			fgcolor_override		"160 160 160 255"
+		}
+
+		LblHeadMode
+		{
+			ControlName				Label
+			xpos					1040
+			ypos					208
+			wide					220
+			tall					34
+			visible					1
+			font					Default_21
+			allcaps					1
+			labelText				"Mode"
+			textAlignment			"west"
+			fgcolor_override		"160 160 160 255"
+		}
+
+		// The columns sit just behind their button, so clicks go to the button.
+
+		ListBack
+		{
+			ControlName				RuiPanel
+			xpos					96
+			ypos					242
+			wide					1184
+			tall					584
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		BtnServer0
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				0
+			visible					0
+			navUp					BtnRoom
+			navDown					BtnServer1
+			xpos					108
+			ypos					254
+		}
+
+		LblPlayers0
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap0
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode0
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer1
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				1
+			visible					0
+			navUp					BtnServer0
+			navDown					BtnServer2
+			pin_to_sibling			BtnServer0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers1
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap1
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode1
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer2
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				2
+			visible					0
+			navUp					BtnServer1
+			navDown					BtnServer3
+			pin_to_sibling			BtnServer1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers2
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap2
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode2
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer3
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				3
+			visible					0
+			navUp					BtnServer2
+			navDown					BtnServer4
+			pin_to_sibling			BtnServer2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers3
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap3
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode3
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer4
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				4
+			visible					0
+			navUp					BtnServer3
+			navDown					BtnServer5
+			pin_to_sibling			BtnServer3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers4
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap4
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode4
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer5
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				5
+			visible					0
+			navUp					BtnServer4
+			navDown					BtnServer6
+			pin_to_sibling			BtnServer4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers5
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap5
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode5
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer6
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				6
+			visible					0
+			navUp					BtnServer5
+			navDown					BtnServer7
+			pin_to_sibling			BtnServer5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers6
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap6
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode6
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer7
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				7
+			visible					0
+			navUp					BtnServer6
+			navDown					BtnServer8
+			pin_to_sibling			BtnServer6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers7
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap7
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode7
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer8
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				8
+			visible					0
+			navUp					BtnServer7
+			navDown					BtnServer9
+			pin_to_sibling			BtnServer7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers8
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap8
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode8
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer9
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				9
+			visible					0
+			navUp					BtnServer8
+			navDown					BtnServer10
+			pin_to_sibling			BtnServer8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers9
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap9
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode9
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer10
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				10
+			visible					0
+			navUp					BtnServer9
+			navDown					BtnServer11
+			pin_to_sibling			BtnServer9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers10
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap10
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode10
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer11
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				11
+			visible					0
+			navUp					BtnServer10
+			navDown					BtnServer12
+			pin_to_sibling			BtnServer10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers11
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap11
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode11
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer12
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				12
+			visible					0
+			navUp					BtnServer11
+			navDown					BtnServer13
+			pin_to_sibling			BtnServer11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers12
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap12
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode12
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnServer13
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					1160
+			scriptID				13
+			visible					0
+			navUp					BtnServer12
+			navDown					BtnServer13
+			pin_to_sibling			BtnServer12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblPlayers13
+		{
+			ControlName				Label
+			xpos					-582
+			wide					110
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer13
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMap13
+		{
+			ControlName				Label
+			xpos					-702
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer13
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblMode13
+		{
+			ControlName				Label
+			xpos					-932
+			wide					220
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnServer13
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblCount
+		{
+			ControlName				Label
+			xpos					108
+			ypos					832
+			wide					1160
+			tall					36
+			visible					1
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"160 160 160 255"
+		}
+
+		// The server you're on, the way the server browser shows it.
+
+		DetailsBack
+		{
+			ControlName				RuiPanel
+			xpos					1300
+			ypos					242
+			wide					516
+			tall					584
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		MapImage
+		{
+			ControlName				RuiPanel
+			xpos					1300
+			ypos					242
+			wide					516
+			tall					297
+			visible					0
+			scaleImage				1
+			zpos					1
+			rui						"ui/basic_menu_image.rpak"
+		}
+
+		LblMap
+		{
+			ControlName				Label
+			xpos					1316
+			ypos					486
+			wide					484
+			tall					50
+			visible					1
+			zpos					2
+			font					Default_43_DropShadow
+			allcaps					1
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"255 255 255 255"
+		}
+
+		LblMode
+		{
+			ControlName				Label
+			xpos					1316
+			ypos					452
+			wide					484
+			tall					36
+			visible					1
+			zpos					2
+			font					Default_28_DropShadow
+			allcaps					1
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"255 255 255 255"
+		}
+
+		LblName
+		{
+			ControlName				Label
+			xpos					1316
+			ypos					552
+			wide					484
+			tall					70
+			visible					1
+			zpos					2
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		LblDetails
+		{
+			ControlName				Label
+			xpos					1316
+			ypos					626
+			wide					484
+			tall					190
+			visible					1
+			zpos					2
+			wrap					1
+			font					Default_21
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"192 192 192 255"
+		}
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			InheritProperties		FooterButtons
+		}
+	}
+}

@@ -2,13 +2,13 @@
 
 # PartyUp
 
-**Steam parties for Titanfall 2 Northstar.** Invite your Steam friends from inside the game, and your party follows you to whatever server you join. The lobby's NETWORK chat box becomes party chat, and `/p` sends party chat from a match.
+**Steam parties for Titanfall 2 Northstar.** Invite your Steam friends from inside the game, and stay together from match to match: the party follows its leader, chats, talks, and plays private matches together.
 
 Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Right now it's the same as stable 1.6.1; the next playtest is 1.7 ([roadmap](ROADMAP.md)). For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** This is 1.7.0-labs.1: everything on the [roadmap](ROADMAP.md) up to 2.0 in one build, not tested in the game yet. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -27,8 +27,11 @@ Client-side only: servers don't need it. The party leader can also host a privat
 ## Features
 
 - **Invite Friends screen.** Your Steam friends list in the game, with a search box. Titanfall 2 players are listed first.
-- **Follow the leader.** When the party leader joins a server, everyone in the party joins it too.
-- **Party chat.** The lobby chat box is party chat, and `/p` works in matches. Only your party sees it.
+- **Follow the leader.** When the party leader joins a server, everyone in the party joins it too, or waits for a slot when it's full.
+- **Find a server** with room for the whole party.
+- **Private matches** on the leader's PC, with no port forwarding and everyone's own loadouts.
+- **Party chat and voice chat,** in the lobby, in matches and across servers.
+- **In a match:** a party list, markers and pings for party members on your team, and highlighted names on the scoreboard.
 - **Steam invites.** Friends accept from the Steam notification or your name in their friends list.
 - Up to **8 players** per party.
 
@@ -47,7 +50,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.1) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.6.2-alpha.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-alpha.1): keeps loadout changes from private matches |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.1) until the next playtest (1.7) |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | 1.7.0-labs.1: new menus, server finder, party HUD, voice chat. Not released yet |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.2.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now: 0.2.0 is stable |
 

@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.7.0-labs.1 (labs)
+
+Everything on the roadmap up to 2.0, for playtesting. Everyone in the party needs this version.
+
+**Menus**
+- New Party page: the party as callsign cards with ready status, free places you click to invite, and help for every button.
+- Party Settings is its own page, laid out like the game's Controls page.
+- Invite Friends and Servers scroll, search as you type, and show each friend's or server's details.
+- Party invites come up in the lobby in the game's own invite pop-up, with a Join button.
+- The bar at the bottom of the lobby lists the party the way it used to list a network, and the status line at the top shows what the party is waiting for or joining.
+
+**Servers**
+- Find a Server joins the busiest server with room for the whole party. Browse Servers lists all of them.
+- Wait When Full: if the leader's server is full, members wait and join as slots open.
+
+**Private matches**
+- Party chat shows in the private match lobby, and on its map, mode and settings screens.
+- Party and Invite Friends are at the bottom of the private match lobby.
+- Switch Teams says why when the mode has no teams to switch.
+- The Party page shows each member's ping to the host.
+
+**In a match**
+- Party HUD: who's alive, whose Titan is ready, and who's talking.
+- Markers over party members on your team, party pings, and a marker where a party member's Titan lands.
+- Party members are highlighted on the scoreboard.
+- Quick chat wheel, and a box for party messages.
+- The countdown before you follow the leader shows on screen.
+
+**Voice, status and sharing**
+- Party voice chat, in menus and across servers: push to talk, open mic or off. Set the key in Key Bindings.
+- AFK detection: after five minutes without input, the party doesn't wait for you, and you join when you're back.
+- Steam shows your party and match to friends. Discord status is ready but not switched on yet.
+- Share your Spotify song or a Jam link with the party.
+- Steam's own invite window, under Help and Tools. Experimental.
+
+**Keys:** the game's Key Bindings page has a Party section.
+
+## 1.6.2-alpha.1 (alpha)
+
+- **Loadout changes made in a private match are kept.** The host's server only has a stand-in copy of your data, so edits made there used to vanish when you left. They're now saved to your own loadouts when you're back in your own lobby, and carried into your next private match if you go straight to another one. Anything you haven't unlocked yourself is reported instead of saved.
+- **Loadouts no longer revert on public servers.** PartyUp only re-sends your loadouts in a private match you joined through the relay, after that join has actually happened, never on a public server, even if the leader's hosting was left on or you joined another server from the browser.
+
+## 1.6.2-beta.1 (beta)
+
+- **Fixed: "the Steam relay didn't open" when following the leader to a public server.** If the leader's private match hosting was still on when they joined a public server straight from the server browser, members tried to reach that server through the Steam relay and failed three times. The leader now turns hosting off as soon as they're in a match that didn't start from their own private lobby, and members join any server that's in the server list the normal way, even if the leader's hosting was left on.
+
 ## 1.6.1
 
 Fixes for following the leader, joining private matches and loadouts, plus Invite Recents and clearer ready status. Install it on every PC in the party.

@@ -1,0 +1,22 @@
+resource/ui/menus/custom_match_settings_categories.menu
+{
+	menu
+	{
+		// PartyUp: the match lobby's chat, on this screen too.
+
+		PartyUpChat
+		{
+			ControlName				CBaseHudChat
+			InheritProperties		ChatBox
+			xpos					96
+			ypos					828
+			wide					1000
+			tall					140
+			zpos					5
+			visible					1
+			enabled					1
+			destination				"match"
+			messageModeAlwaysOn		1
+		}
+	}
+}

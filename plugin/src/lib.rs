@@ -24,6 +24,7 @@ struct Bridge {
     state: String,
     error: String,
     chat: VecDeque<String>,
+    events: VecDeque<String>,
     notices: VecDeque<String>,
     friends: String,
 }
@@ -36,6 +37,7 @@ static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     state: String::new(),
     error: String::new(),
     chat: VecDeque::new(),
+    events: VecDeque::new(),
     notices: VecDeque::new(),
     friends: String::new(),
 });
@@ -151,6 +153,7 @@ fn read_helper(stdout: std::process::ChildStdout) {
                 push(&mut b.notices, body.to_string());
             }
             "CHAT" => push(&mut b.chat, body.to_string()),
+            "EVENT" => push(&mut b.events, body.to_string()),
             "FRIENDS" => b.friends = body.to_string(),
             _ => {}
         }
@@ -197,7 +200,6 @@ impl Plugin for PartyUpPlugin {
     fn new(_reloaded: bool) -> Self {
         register_sq_functions(partyup_status);
         register_sq_functions(partyup_create);
-        register_sq_functions(partyup_invite);
         register_sq_functions(partyup_leave);
         register_sq_functions(partyup_command);
         register_sq_functions(partyup_request_friends);
@@ -207,6 +209,7 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_set_server);
         register_sq_functions(partyup_say);
         register_sq_functions(partyup_poll_chat);
+        register_sq_functions(partyup_poll_event);
         register_sq_functions(partyup_poll_notice);
         register_sq_functions(partyup_local_notice);
         register_sq_functions(partyup_set_server_convar);
@@ -237,12 +240,6 @@ fn partyup_status() -> Result<String, String> {
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Create")]
 fn partyup_create() -> Result<bool, String> {
     Ok(!state_has("\"inParty\":true") && send("CREATE", &[]))
-}
-
-/// Starts a party if needed; friends are invited from the Steam friends list.
-#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_InviteFriends")]
-fn partyup_invite() -> Result<bool, String> {
-    Ok(send("INVITE", &[]))
 }
 
 /// Asks Steam for the friends list; PartyUp_GetFriends returns it once it arrives.
@@ -281,8 +278,7 @@ fn partyup_set_server(server: String, password: String) -> Result<bool, String> 
     Ok(state_has("\"leader\":true") && send("SERVER", &[&server, &password]))
 }
 
-/// Party commands that need no reply: LEAD, READY, KICK, NAME, MUTE, UNMUTE,
-/// BLOCK, UNBLOCK, BLOCKLIST, DND, PRIVATE. Results come back as notices.
+/// Party commands that need no reply (listed in src/bin/PartyUpSteam.rs). Results come back as notices.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Command")]
 fn partyup_command(name: String, argument: String) -> Result<bool, String> {
     Ok(send("CMD", &[name.trim(), &argument]))
@@ -297,6 +293,12 @@ fn partyup_say(message: String) -> Result<bool, String> {
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_PollChat")]
 fn partyup_poll_chat() -> Result<String, String> {
     Ok(BRIDGE.lock().chat.pop_front().unwrap_or_default())
+}
+
+/// Next party ping or callout as JSON, or "" when empty. Polled by the CLIENT vm.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_PollEvent")]
+fn partyup_poll_event() -> Result<String, String> {
+    Ok(BRIDGE.lock().events.pop_front().unwrap_or_default())
 }
 
 /// Next party notice as plain text, or "" when empty. Polled by the UI vm.
