@@ -165,6 +165,46 @@
 			"Name": "party_discord_app",
 			"DefaultValue": "1585771273873653923",
 			"HelpString": "Internal: PartyUp's Discord application ID"
+		},
+		{
+			"Name": "party_sync_at",
+			"DefaultValue": "0",
+			"HelpString": "Internal: when mods were loaded on the way to a server"
+		},
+		{
+			"Name": "party_sync_server",
+			"DefaultValue": "",
+			"HelpString": "Internal: the server we were on the way to"
+		},
+		{
+			"Name": "party_sync_ask",
+			"DefaultValue": "",
+			"HelpString": "Internal: the PartyUp Manager's request it was for"
+		},
+		{
+			"Name": "party_sync_relay",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 if it is a private match in the party"
+		},
+		{
+			"Name": "party_sync_skip",
+			"DefaultValue": "",
+			"HelpString": "Internal: mods to play private matches without"
+		},
+		{
+			"Name": "party_display_check",
+			"DefaultValue": "",
+			"HelpString": "Internal: the display mode before the last change, and the new one"
+		},
+		{
+			"Name": "party_display_wanted",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 if borderless is waiting for the main menu"
+		},
+		{
+			"Name": "party_display_tried",
+			"DefaultValue": "",
+			"HelpString": "Internal: the size borderless was last set to"
 		}
 	],
 	"ConCommands": [
@@ -220,6 +260,17 @@
 		{
 			"Path": "ui/partyup_manager.nut",
 			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_sync.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_options.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_OptionsInit"
+			}
 		},
 		{
 			"Path": "ui/partyup_settings.nut",

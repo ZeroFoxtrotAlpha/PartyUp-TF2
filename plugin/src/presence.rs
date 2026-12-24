@@ -150,6 +150,12 @@ pub fn jam_link(text: &str) -> Option<String> {
 
 // ---------------------------------------------------------------- Discord
 
+/// The kinds of status Discord knows. It shows only one game at a time, and Northstar's own status
+/// is one ("Playing Titanfall 2 Northstar"), so the party would be hidden behind it. The other kind
+/// is shown next to it, and first: "Competing in PartyUp Northstar".
+const PLAYING: u32 = 0;
+const COMPETING: u32 = 5;
+
 /// What Discord should show.
 #[derive(Clone, PartialEq, Default)]
 pub struct Activity {
@@ -171,6 +177,10 @@ pub struct Discord {
     sent: Option<Activity>,
     sent_at: Option<Instant>,
     inbox: Vec<u8>,
+    /// This Discord refused the kind of status we'd like, so it gets the ordinary one.
+    plain: bool,
+    /// When the shown party started, in seconds since 1970: (its ID, when).
+    since: (String, u64),
 }
 
 impl Discord {
@@ -231,7 +241,13 @@ impl Discord {
         // Discord allows about one update every few seconds.
         let due = self.sent_at.map(|t| t.elapsed() >= Duration::from_secs(5)).unwrap_or(true);
         if self.ready && due && self.sent.as_ref() != want {
-            let body = activity_json(want);
+            let id = want.and_then(|w| w.party.as_ref()).map(|p| p.0.clone()).unwrap_or_default();
+            if self.since.0 != id {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_secs()).unwrap_or(0);
+                self.since = (id, now);
+            }
+            let kind = if self.plain { PLAYING } else { COMPETING };
+            let body = activity_json(want, kind, self.since.1);
             self.write(1, &body);
             self.sent = want.cloned();
             self.sent_at = Some(Instant::now());
@@ -260,15 +276,24 @@ impl Discord {
         while let Some((op, body)) = take_frame(&mut self.inbox) {
             match op {
                 2 => {
+                    log::info!("[discord] closed: {}", body.chars().take(300).collect::<String>());
                     self.close();
                     return join;
                 }
                 3 => self.write(4, &body),
                 _ if body.contains("\"evt\":\"READY\"") => {
                     self.ready = true;
+                    log::info!("[discord] connected");
                     self.write(1, "{\"cmd\":\"SUBSCRIBE\",\"evt\":\"ACTIVITY_JOIN\",\"args\":{},\"nonce\":\"join\"}");
                 }
                 _ if body.contains("\"evt\":\"ACTIVITY_JOIN\"") => join = secret_lobby(&body),
+                _ if body.contains("\"evt\":\"ERROR\"") => {
+                    log::info!("[discord] refused: {}", body.chars().take(300).collect::<String>());
+                    if body.contains("\"nonce\":\"activity\"") && !self.plain {
+                        self.plain = true;
+                        self.sent = None;
+                    }
+                }
                 _ => {}
             }
         }
@@ -291,12 +316,15 @@ fn secret_lobby(body: &str) -> Option<u64> {
     rest[..rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len())].parse().ok()
 }
 
-fn activity_json(a: Option<&Activity>) -> String {
+fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
     let q = crate::party::json_str;
     let activity = match a {
         None => "null".to_string(),
         Some(a) => {
-            let mut parts = Vec::new();
+            let mut parts = vec![format!("\"type\":{kind}")];
+            if since > 0 {
+                parts.push(format!("\"timestamps\":{{\"start\":{since}}}"));
+            }
             // Discord refuses texts shorter than two characters.
             for (key, text) in [("details", &a.details), ("state", &a.state)] {
                 if text.chars().count() >= 2 {
@@ -347,8 +375,8 @@ mod tests {
         assert_eq!(take_frame(&mut inbox).unwrap().1, "{\"evt\":\"READY\"}");
         assert_eq!(take_frame(&mut inbox).unwrap(), (3, "x".into()));
         assert!(take_frame(&mut inbox).is_none());
-        let json = activity_json(Some(&Activity { details: "In a \"party\"".into(), state: "x".into(), party: Some(("p".into(), 2, 8)), join: Some(109775) }));
-        assert!(json.contains("\\\"party\\\"") && json.contains("\"size\":[2,8]") && !json.contains("\"state\""));
+        let json = activity_json(Some(&Activity { details: "In a \"party\"".into(), state: "x".into(), party: Some(("p".into(), 2, 8)), join: Some(109775) }), COMPETING, 1798150000);
+        assert!(json.contains("\\\"party\\\"") && json.contains("\"size\":[2,8]") && json.contains("\"type\":5") && json.contains("\"start\":1798150000") && !json.contains("\"state\""));
         assert_eq!(secret_lobby(&json), Some(109775));
         assert_eq!(secret_lobby("{}"), None);
     }

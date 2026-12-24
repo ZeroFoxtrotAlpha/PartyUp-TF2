@@ -4,6 +4,9 @@ untyped
 // takes it and writes the state. The manager looks for this script to know it can do that.
 
 global function PartyUp_ManagerThink
+global function PartyUp_ManagerAsk
+global function PartyUp_ManagerOnTheWay
+global function PartyUp_ManagerArrived
 
 const string JOIN_FILE = "manager-join.json"
 const string STATE_FILE = "manager-state.json"
@@ -23,6 +26,7 @@ struct
 	string shown = ""
 	bool cancelled = false
 	bool leave = false
+	bool sync = false // get the mods it needs without asking
 } file
 
 // Called twice a second; once is enough here.
@@ -66,6 +70,7 @@ void function PartyUp_ManagerAsked( table request )
 	file.ask = ask
 	file.cancelled = false
 	file.shown = PartyUp_StripColors( expect string( request.name ) )
+	file.sync = "sync" in request && request.sync == true
 	PartyUp_ManagerStep( "joining" )
 	thread PartyUp_ManagerJoin( expect string( request.id ), expect string( request.name ), expect string( request.password ) )
 }
@@ -92,6 +97,9 @@ void function PartyUp_ManagerJoin( string id, string name, string password )
 
 	PartyUp_ManagerStep( "joining" )
 	PartyUp_ManagerConnecting()
+	// The manager showed which mods this one needs, so that isn't asked again.
+	if ( file.sync )
+		PartyUp_SyncChoose( name )
 	if ( !PartyUp_JoinServerWith( name, id, password, PartyUp_ManagerCancelled, PartyUp_ManagerDone ) )
 		PartyUp_ManagerFailed( "PartyUp is already joining a server." )
 }
@@ -215,6 +223,25 @@ void function PartyUp_ManagerDone( string shown, string problem, bool told )
 		PartyUp_ManagerStep( "failed", problem )
 	else
 		PartyUp_ManagerFailed( problem )
+}
+
+// The request that's going on right now, or "".
+string function PartyUp_ManagerAsk()
+{
+	return file.step == "joining" ? file.ask : ""
+}
+
+// Mods were loaded for it, which started the menu scripts over.
+void function PartyUp_ManagerOnTheWay( string ask, string shown )
+{
+	file.ask = ask
+	file.shown = shown
+	PartyUp_ManagerStep( "joining" )
+}
+
+void function PartyUp_ManagerArrived( string problem )
+{
+	PartyUp_ManagerDone( file.shown, problem, true )
 }
 
 void function PartyUp_ManagerFailed( string problem )

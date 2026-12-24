@@ -1,0 +1,30 @@
+resource/ui/menus/audio.menu
+{
+	menu
+	{
+		// PartyUp: which speakers the game plays on, above the speaker setup it goes with.
+
+		SwchPartyUpOutput
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					120
+			ypos					600
+			navUp					SwchSoundClassicMusic
+			navDown					SldMasterVolume
+		}
+		SwchSpeakerConfig
+		{
+			ypos					80
+		}
+		SwchSoundClassicMusic
+		{
+			navDown					SwchPartyUpOutput
+		}
+		SldMasterVolume
+		{
+			navUp					SwchPartyUpOutput
+		}
+	}
+}

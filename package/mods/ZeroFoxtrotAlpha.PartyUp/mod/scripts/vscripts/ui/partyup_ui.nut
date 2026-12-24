@@ -26,7 +26,9 @@ global function PartyUp_LobbyPartyLabel
 global function PartyUp_LobbyStatus
 global function PartyUp_JoinStatus
 global function PartyUp_RequestServers
-global function PartyUp_MissingMods
+global function PartyUp_IsJoining
+global function PartyUp_IsBehind
+global function PartyUp_Arrive
 global function PartyUp_JoinServer
 global function PartyUp_JoinServerWith
 global function PartyUp_ShowJoinProblem
@@ -133,6 +135,7 @@ void function PartyUp_UIInit()
 	}
 
 	PU_Command( "WAIT", "0" ) // in case the menus restarted while we were waiting
+	PartyUp_SyncResume()
 	thread PartyUp_Think()
 }
 
@@ -366,7 +369,17 @@ void function PartyUp_ClearMatchMembers()
 // Member, the leader is on a server, and we're not on it (nor on our way).
 bool function PartyUp_CanRejoinLeader( table st )
 {
-	if ( !st.inParty || st.leader || file.joining != "" )
+	return file.joining == "" && PartyUp_IsBehind( st )
+}
+
+bool function PartyUp_IsJoining()
+{
+	return file.joining != ""
+}
+
+bool function PartyUp_IsBehind( table st )
+{
+	if ( !st.inParty || st.leader )
 		return false
 	string target = expect string( st.server )
 	if ( target == "" )
@@ -500,56 +513,102 @@ void function PartyUp_JoinServerThread( string name, string id, string password,
 	} )
 
 	string problem = ""
-	if ( !PartyUp_RequestServers() )
+	bool told = false
+	ServerInfo ornull found = null
+	array<RequiredModInfo> fresh
+	for ( ;; )
 	{
-		problem = "The Northstar server list can't be reached right now."
-	}
-	else
-	{
-		ServerInfo ornull found = PartyUp_ServerInList( name, id )
+		if ( !PartyUp_RequestServers() )
+		{
+			problem = "The Northstar server list can't be reached right now."
+			break
+		}
+		found = PartyUp_ServerInList( name, id )
 		if ( found == null )
 		{
 			problem = "It isn't in the server list any more."
+			break
 		}
-		else
+		ServerInfo listed = expect ServerInfo( found )
+		name = listed.name
+		if ( listed.playerCount >= listed.maxPlayerCount )
 		{
-			ServerInfo server = expect ServerInfo( found )
-			name = server.name
-			array<string> missing = PartyUp_MissingMods( server )
-			if ( server.playerCount >= server.maxPlayerCount )
-			{
-				problem = "It's full."
-			}
-			else if ( server.requiresPassword && password == "" )
-			{
-				problem = "It has a password. Join it from the server browser or the PartyUp Manager."
-			}
-			else if ( missing.len() > 0 )
-			{
-				problem = "You need " + PartyUp_JoinList( missing, ", " ) + ". The PartyUp Manager gets a server's mods when you join from there, and the server browser can download verified ones."
-			}
-			else if ( stopped == null || !stopped() )
-			{
-				NSTryAuthWithServer( server.index, password )
-				while ( NSIsAuthenticatingWithServer() )
-					WaitFrame()
-				if ( !NSWasAuthSuccessful() )
-					problem = NSGetAuthFailReason()
-			}
+			problem = "It's full."
+			break
 		}
+		if ( listed.requiresPassword && password == "" )
+		{
+			problem = "It has a password. Join it from the server browser or the PartyUp Manager."
+			break
+		}
+		array<RequiredModInfo> missing = PartyUp_MissingMods( listed.requiredMods )
+		if ( missing.len() == 0 || fresh.len() > 0 || ( stopped != null && stopped() ) )
+			break
+		if ( !PartyUp_SyncAsk( name, missing ) )
+		{
+			problem = "It needs mods you don't have."
+			told = true
+			break
+		}
+		problem = PartyUp_SyncGet( missing )
+		if ( problem != "" )
+		{
+			told = problem == "Cancelled."
+			break
+		}
+		fresh = missing // and look again: getting them took a while
+	}
+	if ( stopped != null && stopped() )
+		return
+	if ( problem == "" )
+	{
+		NSTryAuthWithServer( ( expect ServerInfo( found ) ).index, password )
+		while ( NSIsAuthenticatingWithServer() )
+			WaitFrame()
+		if ( !NSWasAuthSuccessful() )
+			problem = NSGetAuthFailReason()
 	}
 	if ( stopped != null && stopped() )
 		return
 	if ( problem != "" )
 	{
-		ended( shown, problem, false )
+		ended( shown, problem, told )
 		return
 	}
 	CloseAllDialogs()
 	PartyUp_LoadoutsLeftRelay()
-	NSConnectToAuthedServer()
+	PartyUp_GoWithMods( name, ( expect ServerInfo( found ) ).requiredMods, fresh, "", true, PartyUp_ManagerAsk() )
 	string err = PartyUp_WaitUntilIn( name )
 	ended( shown, err == "timeout" ? "The connection timed out." : err, true )
+}
+
+// Loading mods started the menu scripts over while we were on our way somewhere: this is the rest
+// of the way. `ask` is the PartyUp Manager's request, if it was one.
+void function PartyUp_Arrive( string serverName, bool relay, string ask )
+{
+	string shown = PartyUp_StripColors( serverName )
+	file.joining = serverName
+	file.joinStatus = "Joining " + shown + "..."
+	OnThreadEnd( function() : ()
+	{
+		file.joining = ""
+		file.joinStatus = ""
+	} )
+	if ( ask != "" )
+		PartyUp_ManagerOnTheWay( ask, shown )
+
+	string err = relay ? PartyUp_WaitUntilInMatch() : PartyUp_WaitUntilIn( serverName )
+	if ( ask != "" )
+		PartyUp_ManagerArrived( err == "timeout" ? "The connection timed out." : err )
+	if ( err == "" )
+		return
+	table st = PartyUp_GetStatus()
+	if ( !st.inParty || st.leader || st.server != serverName )
+		return // the game shows its own box
+	if ( err == "timeout" )
+		PartyUp_FollowFailed( serverName, "the connection timed out", 10.0 )
+	else
+		PartyUp_HandleDrop( serverName, err, relay )
 }
 
 void function PartyUp_JoinEnded( string shown, string problem, bool told )
@@ -598,6 +657,8 @@ void function PartyUp_Think()
 		PartyUp_LobbyThink( st )
 		PartyUp_QuickInviteThink( st )
 		PartyUp_ManagerThink( st )
+		PartyUp_SyncThink( st )
+		PartyUp_OptionsThink()
 		PartyUp_KeysThink()
 		if ( !st.steam )
 		{
@@ -860,26 +921,6 @@ void function PartyUp_ResolveServerId( string serverName )
 		file.resolvedId = matches[0].id
 }
 
-// Mods the server needs that this player doesn't have enabled (core Northstar mods are ignored).
-array<string> function PartyUp_MissingMods( ServerInfo server )
-{
-	array<string> missing
-	foreach ( RequiredModInfo mod in server.requiredMods )
-	{
-		if ( mod.name.find( "Northstar." ) == 0 )
-			continue
-		bool have = false
-		foreach ( ModInfo info in NSGetModInformation( mod.name ) )
-		{
-			if ( info.enabled && info.version == mod.version )
-				have = true
-		}
-		if ( !have )
-			missing.append( mod.name + " " + mod.version )
-	}
-	return missing
-}
-
 void function PartyUp_Pause( string server )
 {
 	file.hasPause = true
@@ -910,7 +951,8 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		file.waitingForSlot = false
 	} )
 
-	if ( PartyUp_InMatch() )
+	// Picking Sync and Join is an answer already.
+	if ( PartyUp_InMatch() && !PartyUp_SyncChosen( serverName ) )
 	{
 		int delay = minint( maxint( GetConVarInt( "party_follow_delay" ), 0 ), 30 )
 		if ( delay > 0 )
@@ -930,6 +972,17 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 	table relaySt = PartyUp_GetStatus()
 	if ( PartyUp_LeaderHosts( relaySt ) )
 	{
+		// It runs with the leader's mods.
+		array<RequiredModInfo> needs = PartyUp_LeaderMods( relaySt )
+		array<RequiredModInfo> fresh = PartyUp_MissingMods( needs )
+		if ( fresh.len() > 0 && !PartyUp_SyncChosen( serverName ) && PartyUp_SyncSkipped( fresh ) )
+		{
+			needs = PartyUp_ModsWithout( needs, fresh )
+			fresh = []
+		}
+		if ( fresh.len() > 0 && !PartyUp_FollowSync( serverName, fresh, true ) )
+			return
+
 		// A fresh connection each time, so a rejoin after a kick or crash isn't ignored by the game
 		// as the old, dropped one. Then wait for the host to answer before connecting: the game
 		// gives up after about 10 seconds, and a first connection can take a few.
@@ -960,7 +1013,7 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		PU_LocalNotice( "Joining " + shown + ". Your loadouts come with you." )
 		PartyUp_LoadoutsRelayJoined( serverName )
 		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
-		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
+		PartyUp_GoWithMods( serverName, needs, fresh, "127.0.0.2:" + relaySt.tunnelPort, false )
 		// The game itself gives up after about 10 seconds ("Connection to server timed out").
 		float until = Time() + 15.0
 		while ( Time() < until )
@@ -1015,19 +1068,25 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		return
 	}
 	ServerInfo target = expect ServerInfo( found )
-
-	array<string> missing = PartyUp_MissingMods( target )
-	if ( missing.len() > 0 )
-	{
-		// Retrying won't help until the mods are installed.
-		PartyUp_Pause( serverName )
-		PU_LocalNotice( "Can't follow the leader to " + serverName + ": you're missing " + PartyUp_JoinList( missing, ", " ) + ". Join it once from the server browser to download verified mods, or install them, then pick Rejoin on the Party page." )
-		return
-	}
 	if ( target.requiresPassword && password == "" )
 	{
 		PartyUp_FollowFailed( serverName, "it has a password (PartyUp doesn't share server passwords)" )
 		return
+	}
+
+	array<RequiredModInfo> fresh = PartyUp_MissingMods( target.requiredMods )
+	if ( fresh.len() > 0 )
+	{
+		if ( !PartyUp_FollowSync( serverName, fresh, false ) )
+			return
+		// That took a while: the list's numbering can be a different one by now.
+		found = PartyUp_RequestServers() ? PartyUp_ServerInList( serverName, serverId ) : null
+		if ( found == null )
+		{
+			PartyUp_FollowFailed( serverName, "it isn't in the server list", 10.0 )
+			return
+		}
+		target = expect ServerInfo( found )
 	}
 
 	PU_LocalNotice( "Joining " + shown + "..." )
@@ -1044,12 +1103,37 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 		return
 
 	PartyUp_LoadoutsLeftRelay()
-	NSConnectToAuthedServer()
+	PartyUp_GoWithMods( serverName, target.requiredMods, fresh, "", true )
 	string err = PartyUp_WaitUntilIn( serverName )
 	if ( err == "timeout" )
 		PartyUp_FollowFailed( serverName, "the connection timed out", 10.0 )
 	else if ( err != "" )
 		PartyUp_HandleDrop( serverName, err, false ) // refused: wait (or stop) before trying again
+}
+
+// Following needs mods we don't have. Gets them if Sync and Join was picked, or else offers that and
+// waits. False if we can't go on right now.
+bool function PartyUp_FollowSync( string serverName, array<RequiredModInfo> missing, bool optional )
+{
+	if ( !PartyUp_SyncChosen( serverName ) )
+	{
+		PartyUp_Pause( serverName )
+		PartyUp_SyncOffer( serverName, missing, optional )
+		return false
+	}
+	string shown = PartyUp_StripColors( serverName )
+	file.joinStatus = "Getting Mods for " + shown
+	string problem = PartyUp_SyncGet( missing )
+	if ( problem != "" )
+	{
+		PartyUp_Pause( serverName )
+		PartyUp_SyncOffer( serverName, missing, optional, true )
+		if ( problem != "Cancelled." )
+			PartyUp_ShowJoinProblem( shown, problem )
+		return false
+	}
+	file.joinStatus = "Joining " + shown + "..."
+	return PartyUp_StillFollowing( serverName )
 }
 
 // The leader's server is full: wait for a free slot, after anyone in the party who waited first.
@@ -1100,6 +1184,23 @@ string function PartyUp_WaitUntilIn( string serverName )
 	{
 		wait 0.5
 		if ( IsConnected() && PartyUp_CurrentServer() == serverName )
+			return ""
+		string err = PartyUp_ErrorDialogText()
+		if ( err != "" )
+			return err
+	}
+	return "timeout"
+}
+
+// The same for a private match, which we reach through the party. There it's the only game we can
+// be in.
+string function PartyUp_WaitUntilInMatch()
+{
+	float until = Time() + 45.0
+	while ( Time() < until )
+	{
+		wait 0.5
+		if ( PartyUp_InRemoteGame() )
 			return ""
 		string err = PartyUp_ErrorDialogText()
 		if ( err != "" )

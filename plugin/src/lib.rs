@@ -5,6 +5,8 @@
 //! game's input. It starts the PartyUpSteam helper (bin/PartyUpSteam.exe) and relays
 //! the PartyUp_* script functions to it over a pipe. See src/bin/PartyUpSteam.rs.
 
+mod window;
+
 use parking_lot::Mutex;
 use rrplug::prelude::*;
 use std::collections::VecDeque;
@@ -172,6 +174,7 @@ fn read_helper(stdout: std::process::ChildStdout) {
             "CHAT" => push(&mut b.chat, body.to_string()),
             "EVENT" => push(&mut b.events, body.to_string()),
             "FRIENDS" => b.friends = body.to_string(),
+            "LOG" => log::info!("{body}"),
             "LEVEL" => b.level = body.trim().parse().unwrap_or(0),
             _ => {}
         }
@@ -243,6 +246,8 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_local_notice);
         register_sq_functions(partyup_set_server_convar);
         register_sq_functions(partyup_get_server_convar);
+        register_sq_functions(partyup_window);
+        window::start();
         Self
     }
 
@@ -348,6 +353,20 @@ fn partyup_mic_level() -> Result<i32, String> {
 fn partyup_local_notice(text: String) -> Result<(), String> {
     local_notice(&mut BRIDGE.lock(), &text);
     Ok(())
+}
+
+/// The display mode the game doesn't offer itself (see window.rs): "borderless", "windowed" or
+/// "fullscreen" to change it, "fit <width> <height>" once the picture has its size. Always answers
+/// "<mode> <monitor width> <monitor height> <scaled>".
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Window")]
+fn partyup_window(change: String) -> Result<String, String> {
+    let words: Vec<&str> = change.split_whitespace().collect();
+    match words[..] {
+        [mode @ ("borderless" | "windowed" | "fullscreen")] => window::set(mode),
+        ["fit", w, h] => window::fit(w.parse().unwrap_or(0), h.parse().unwrap_or(0)),
+        _ => {}
+    }
+    Ok(window::status())
 }
 
 /// The server settings PartyUp may change while hosting a private match.

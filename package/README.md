@@ -26,6 +26,8 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Finding a server.** **Find a Server** joins the busiest one with room for the whole party. **Browse Servers** lists them all.
 
+**Servers with mods.** If the leader's server needs mods you don't have, **Sync and Join** gets them from Thunderstore, turns them on and joins, without a restart. The Party page shows who's missing some.
+
 **Ready up.** The leader can start once everyone is ready. Members who are AFK don't hold up the party.
 
 **Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
@@ -33,6 +35,8 @@ Client-side only: servers don't need it. The party leader can host a private mat
 **Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
 **Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match and party size. Friends who have the game open with PartyUp can join from there, unless the party is private. **Discord Status** in Party Settings turns it off.
+
+**Display and sound.** The game's Video page has **Borderless** in Display Mode, and its Audio page has **Audio Output**, to choose where you hear the game.
 
 **In a match.** A small list shows your party. Teammates from your party have a marker, and you can ping things for each other. All of it can be turned off in **Party Settings**.
 
@@ -44,6 +48,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 | `/p help` | List every command |
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
+| `/p sync` | Get the mods the leader's match needs, then join |
 | `/p ready` / `/p unready` | Mark yourself ready / take it back. The leader can only open the server browser or start a private match once everyone is ready |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |
@@ -87,7 +92,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **Party** section: 
 - Markers, pings and Titan status are only shown between party members on the same team.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
 - Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
-- If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
+- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
 - Up to 8 people per party.
 
 ## Install

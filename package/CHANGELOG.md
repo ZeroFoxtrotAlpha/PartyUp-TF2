@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.7.0-labs.3 (labs)
+
+**Servers that need mods**
+- **Sync and Join.** When the leader's server needs mods you don't have, PartyUp gets them from Thunderstore, turns them on and joins, without restarting the game, so you stay in the party. It asks first, and it's also on the Party page and under `/p sync`.
+- The party sees who's missing which mods, and when they're getting them.
+- Private matches use the leader's mods. If you don't have them all, you can sync them or join without them.
+- Find a Server looks for one that everybody has the mods for. Browse Servers shows who would need what.
+- A mod with a plugin only loads when the game starts, so for those you're told what to do instead.
+
+**The game's settings**
+- **Borderless** in Display Mode, on the Video page: fills the screen, and switching to other programs is instant.
+- **Audio Output** on the Audio page: choose which speakers or headset the game plays on. It's the same setting as in Windows' Volume Mixer.
+
+**Fixed**
+- The menus didn't load with 1.7.0-labs.2 (a compile error in PartyUp Manager's script).
+- Discord hid the party behind Northstar's own status. The party now shows next to it.
+- Reasons why Discord or Steam refused something are in the Northstar log.
+
 ## 1.7.0-labs.2 (labs)
 
 Everyone in the party needs this version for voice chat.

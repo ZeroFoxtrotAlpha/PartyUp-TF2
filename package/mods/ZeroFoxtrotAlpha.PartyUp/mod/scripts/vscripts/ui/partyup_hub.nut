@@ -289,7 +289,9 @@ void function PartyUp_HubMainActions( table st )
 		}
 		else
 		{
-			if ( PartyUp_CanRejoinLeader( st ) )
+			if ( PartyUp_SyncOffered() != "" && PartyUp_CanRejoinLeader( st ) )
+				PartyUp_HubAdd( "sync", "Sync and Join", "Gets the mods the leader's match uses, turns them on and takes you there. You stay in the party.\n\n" + PartyUp_SyncOffered() )
+			else if ( PartyUp_CanRejoinLeader( st ) )
 				PartyUp_HubAdd( "back", "Rejoin the Leader's Match", "Go to the match your party leader is in." )
 			if ( st.meReady )
 				PartyUp_HubAdd( "unready", "Not Ready", "Take back your ready. The leader has to wait until you're ready again." )
@@ -507,6 +509,12 @@ string function PartyUp_HubState( table st, int index, array<int> color )
 		color[ 0 ] = 255; color[ 1 ] = 255; color[ 2 ] = 255
 		return "Talking"
 	}
+	string needs = PartyUp_ListText( st, "needsList", index )
+	if ( needs != "" )
+	{
+		color[ 0 ] = 254; color[ 1 ] = 184; color[ 2 ] = 0
+		return needs == "+" ? "Getting Mods" : "Missing Mods"
+	}
 	if ( PartyUp_ListFlag( st, "waitList", index ) )
 		return "Waiting for a Slot"
 	if ( PartyUp_ListFlag( st, "afkList", index ) )
@@ -615,7 +623,9 @@ void function PartyUp_HubSlotFocused( var button )
 	else
 	{
 		string song = PartyUp_ListText( st, "songs", index )
+		string needs = PartyUp_ListText( st, "needsList", index )
 		PartyUp_HubHelp( ( members[ index ] == st.me ? "That's you." : "Click " + PartyUp_ShownMember( st, index ) + " for more." )
+			+ ( needs == "" ? "" : ( needs == "+" ? "\n\nGetting mods for the leader's match, then joining." : "\n\nCan't join the leader's match yet. Missing: " + needs ) )
 			+ ( song != "" ? "\n\nListening to " + song : "" ) )
 	}
 }

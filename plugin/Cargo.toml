@@ -10,6 +10,16 @@ libloading = "0.8"
 log = "0.4"
 # Voice chat. Builds libopus itself, which needs CMake and a C compiler, and links it in.
 opus = "=0.4.0"
+# Sync and Join: Thunderstore's list, downloads and their packages.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+ureq = { version = "2", default-features = false, features = ["tls", "gzip"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[features]
+# For tests only: downloads come from a server on this PC (see src/mods.rs).
+local-downloads = []
 
 [lib]
 name = "PartyUp"

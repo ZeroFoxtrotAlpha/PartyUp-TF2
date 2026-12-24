@@ -52,6 +52,10 @@ Known issues set aside for later; not scheduled for a release.
 - [x] **Party voice chat:** voice chat that works across servers, through Steam networking. *(1.7.0-labs.1)*
 - [x] **Voice Chat page:** choose the microphone and output, gain, volume, activation threshold with a live level, and Push to Talk, Always On, Muted or Off. *(1.7.0-labs.2)*
 
+## Also in 1.7.0 Labs
+- [x] **Sync and Join:** gets the mods the leader's server needs and joins without a restart, and the party sees who's missing what. *(1.7.0-labs.3)*
+- [x] **Borderless** in the game's Video settings and **Audio Output** in its Audio settings. *(1.7.0-labs.3)*
+
 ## VR support (planned, not scheduled)
 For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.
 - [ ] **PartyUp in VR:** parties, invites, following the leader and party chat working in Titanfall 2 VR, with the Party page and Invite Friends usable in a headset.
@@ -67,7 +71,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Self-update cleanup:** removes older copies of the manager from its folder on every start *(manager 0.2.0)*
 - [x] Title Case across the manager's menus *(manager 0.2.0)*
 - [x] **Check for Updates** on Home, and test builds no longer show as OK *(manager 0.2.1)*
-- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*
+- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*. Servers that need mods don't restart the game *(with 1.7.0-labs.3)*
 - [ ] **Player counts:** the current number of Northstar players online (and servers up) on Home, and how many of your Steam friends are playing.
 - [ ] **Servers tab:** a list of populated Northstar servers (players, map, mode, ping), with a way to start the game and join one. Each server shows the mods it needs, and once the Mods tab can install mods (from Thunderstore), joining installs or updates any you're missing first, so you're in sync with the server.
 - [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.

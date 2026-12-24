@@ -44,6 +44,7 @@ struct
 	float hostLeftSince = 0.0
 	string savedServerPassword = ""
 	bool hostChecked = false
+	string modList = ""
 } file
 
 // Eight lines: the quick chat wheel has eight places, and number keys 1 to 8 pick one.
@@ -77,7 +78,7 @@ array<string> function PartyUp_HelpLines()
 		"/p invite | /p inviterecent (your last party) | /p accept | /p leave | /p rejoin (last party)",
 		"/p lead <name> | /p kick <name> | /p name <party name> | /p private on|off",
 		"/p host (private match) | /p host stop | /p find [map or mode] | /p servers | /p switch (teams)",
-		"/p follow | /p stay | /p back (rejoin the match) | /p delay <0-30>",
+		"/p follow | /p stay | /p back (rejoin the match) | /p sync (get its mods and join) | /p delay <0-30>",
 		"/p voice (settings) | /p voice off|push|always|mute | /p jam <Spotify link> | /p settings (everything else)",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p diag"
 	]
@@ -292,6 +293,10 @@ bool function PartyUp_RunCommand( string text )
 		case "back":
 		case "rejoinmatch":
 			PartyUp_RejoinMatch()
+			return true
+
+		case "sync":
+			PartyUp_SyncAndJoin()
 			return true
 
 		case "follow":
@@ -695,6 +700,9 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 	PartyUp_Sync( "SONG", GetConVarBool( "party_song" ) ? "1" : "0" )
 	PartyUp_Sync( "DISCORD", GetConVarBool( "party_discord" ) ? GetConVarString( "party_discord_app" ) : "" )
 	PartyUp_Sync( "PLACE", PartyUp_Place() )
+	if ( file.modList == "" ) // it only changes when mods are loaded, and that starts this over
+		file.modList = PartyUp_MyModList()
+	PartyUp_Sync( "MODLIST", file.modList )
 	string card = PartyUp_MyCard()
 	if ( card != "" )
 		PartyUp_Sync( "CARD", card )

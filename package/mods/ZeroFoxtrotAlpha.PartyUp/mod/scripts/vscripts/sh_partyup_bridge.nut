@@ -26,6 +26,7 @@ global function PU_LocalNotice
 global function PU_SetServerConVar
 global function PU_GetServerConVar
 global function PU_MicLevel
+global function PU_Window
 
 struct
 {
@@ -59,11 +60,13 @@ void function PartyUp_FillDefaults()
 {
 	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk" ]
 	array<string> texts = [ "error", "me", "leaderName", "server", "serverId", "pass", "invite", "partyName", "helperVersion",
-		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord" ]
-	array<string> numbers = [ "helperId", "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount" ]
+		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord",
+		"sync", "syncText", "gameOutput", "outputError" ]
+	array<string> numbers = [ "helperId", "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount",
+		"syncRuns", "outputRuns" ]
 	array<string> lists = [ "members", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",
 		"pings", "notReady", "blockedNames", "mutedNames", "favoriteNames", "people", "netLines", "invitePatches",
-		"mics", "speakers" ]
+		"mics", "speakers", "needsList", "modLists", "outputs" ]
 	foreach ( key in flags )
 		file.defaults[ key ] <- false
 	foreach ( key in texts )
@@ -142,7 +145,7 @@ bool function PartyUp_IsCommand( string text )
 	string first = words[ 0 ].tolower()
 	array<string> alone = [ "invite", "accept", "leave", "stay", "follow", "back", "open", "keys", "update", "settings", "menu", "ping", "wheel" ]
 	array<string> always = [ "help", "?", "ready", "r", "unready", "notready", "lead", "leader", "kick", "name", "mute", "unmute",
-		"block", "unblock", "fav", "unfav", "q", "quick", "host", "unhost", "find", "servers", "switch", "rejoin", "rejoinmatch",
+		"block", "unblock", "fav", "unfav", "q", "quick", "host", "unhost", "find", "servers", "switch", "rejoin", "rejoinmatch", "sync",
 		"inviterecent", "invitelast", "steaminvite", "jam", "dnd", "private", "sounds", "compact", "streamer", "colorblind", "delay",
 		"voice", "afk", "netcheck", "network", "diag", "status" ]
 	return always.contains( first ) || ( words.len() == 1 && alone.contains( first ) )
@@ -301,5 +304,17 @@ int function PU_MicLevel()
 		return PartyUp_MicLevel()
 	#else
 		return 0
+	#endif
+}
+
+// The display mode the game doesn't have itself: "borderless", "windowed" or "fullscreen" changes
+// it, "fit <width> <height>" says how big the picture is. Always returns
+// "<borderless or game> <monitor width> <monitor height> <1 if Windows scales it>".
+string function PU_Window( string change = "" )
+{
+	#if PARTYUP && UI
+		return PartyUp_Window( change )
+	#else
+		return ""
 	#endif
 }

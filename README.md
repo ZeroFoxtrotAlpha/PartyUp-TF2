@@ -163,6 +163,7 @@ If you drop (connection lost, a crash to the menu), PartyUp puts you back on the
 | `/p rejoin` | Rejoin your last party (PartyUp never rejoins by itself) |
 | `/p inviterecent` | Invite everyone from your last party (also `/p invitelast`) |
 | `/p back` | Rejoin the match: members go to the leader's server; the leader goes back to the last match (within 15 minutes) and the party follows |
+| `/p sync` | Get the mods the leader's match needs, then join |
 | `/p keys` | How to bind party commands to keys |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
 | `/p host` / `/p host stop` | Host a private match for the party through the Steam relay / stop hosting |
@@ -214,7 +215,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 | Opening the Scoreboard tab after a match drops you to the main menu | A Northstar scoreboard bug after free-for-all modes (Gun Game, Sticks and Stones) in a private match; as host it ends the match for everyone. Skip that tab after those modes. |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
-| Members don't follow the leader | If PartyUp says you're missing mods, install them (or join the server once from the browser), then type `/p follow`. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The leader's server must not need mods the member lacks, and its name must be unique. |
+| Members don't follow the leader | If PartyUp says you're missing mods, pick **Sync and Join** on the Party page. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The server's name must be unique. |
 | Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
@@ -222,7 +223,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
 - Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
-- If the leader's server needs mods a member doesn't have, joining fails. Install those mods first, through FlightCore or the server browser.
+- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
 - Up to 8 people per party.
 
 ## Roadmap
@@ -256,7 +257,7 @@ Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup tar
 
 | Folder | What's in it |
 |---|---|
-| [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings; `src/voice.rs` and `src/audio.rs` are voice chat. |
+| [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings; `src/voice.rs` and `src/audio.rs` are voice chat; `src/mods.rs` gets mods for Sync and Join; `src/window.rs` and `src/output.rs` are Borderless and Audio Output. |
 | [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
 | [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 

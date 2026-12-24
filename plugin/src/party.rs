@@ -1,11 +1,13 @@
 //! Party logic. Runs inside the PartyUpSteam helper process, never inside the game.
 #![allow(dead_code)]
 
+use crate::mods;
 use crate::net;
+use crate::output::{self, Outputs};
 use crate::presence::{self, Activity, Discord, Idle};
 use crate::steam::*;
 use crate::voice::Voice;
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -80,6 +82,12 @@ pub struct Party {
     pub voice: Voice,
     /// Our name in the game (it can differ from the Steam name), so the others' HUD finds us.
     ign: String,
+    /// The mods we have that matter to a server, "name/version/1|..." (1: switched on), so the
+    /// others see what we'd be missing.
+    mod_list: String,
+    /// What each member still needs for the leader's server, as last announced.
+    needs: HashMap<u64, String>,
+    pub sync: mods::Sync,
     /// Our callsign, "<banner>.<patch>.<gen>.<level>", so the others see our card.
     card: String,
     idle: Idle,
@@ -96,6 +104,14 @@ pub struct Party {
     slow_at: Option<Instant>,
     /// Steam's own invite window, while it's open.
     invite_window: Option<std::process::Child>,
+    /// The game's process.
+    pub game: u32,
+    /// The speakers the game can play on, for its Audio settings.
+    outputs: Outputs,
+    output_wait: Option<std::sync::mpsc::Receiver<Outputs>>,
+    /// Asked for while the last answer was still on its way. Some(None): only look.
+    output_next: Option<Option<String>>,
+    output_runs: u32,
 }
 
 /// No key, mouse or controller for this long: marked AFK.
@@ -127,7 +143,6 @@ fn push(q: &mut VecDeque<String>, item: String) {
 
 impl Party {
     pub fn notice(&mut self, text: &str) {
-        log::info!("{text}");
         push(&mut self.notices, text.to_string());
         push(&mut self.chat, format!("{{\"system\":true,\"name\":\"\",\"msg\":{}}}", json_str(text)));
     }
@@ -469,7 +484,10 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             p.ready.clear();
             p.ready_known = false;
             p.ready_server.clear();
+            p.needs.clear();
             s.set_member_data(e.lobby, "ver", VERSION);
+            s.set_member_data(e.lobby, "needs", "");
+            s.set_member_data(e.lobby, "mods", &p.mod_list);
             s.set_member_data(e.lobby, "ready", "");
             s.set_member_data(e.lobby, "wait", "");
             s.set_member_data(e.lobby, "afk", if p.afk { "1" } else { "" });
@@ -827,6 +845,23 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                 }
             }
         }
+        "MODLIST" => {
+            // Steam takes up to 8 KB for this. Half a list would only mislead.
+            p.mod_list = if arg.len() < 8000 { arg.to_string() } else { String::new() };
+            if p.lobby != 0 {
+                s.set_member_data(p.lobby, "mods", &p.mod_list);
+            }
+        }
+        // The mods we're missing for the leader's server, "+" while we get them, "" when all's well.
+        "NEEDS" => {
+            let text = short(arg);
+            if p.lobby != 0 && s.member_data(p.lobby, s.me(), "needs") != text {
+                s.set_member_data(p.lobby, "needs", &text);
+            }
+        }
+        "SYNC" => p.sync.start(mods::parse_needs(arg)),
+        "SYNCCANCEL" => p.sync.cancel(),
+        "MODSWITCHED" => mods::remember_switched(arg),
         "PLACE" => p.place = arg.chars().filter(|c| !c.is_control()).take(80).collect(),
         // Ping or callout: goes to the whole party (us too) as a control message.
         "MARK" => {
@@ -843,6 +878,8 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         "MIC" => p.voice.set_mic(arg),
         "SPEAKER" => p.voice.set_speaker(arg),
         "VOICETEST" => p.voice.set_test(arg),
+        "OUTPUTS" => p.output_next = Some(p.output_next.take().flatten()),
+        "OUTPUT" => p.output_next = Some(Some(arg.to_string())),
         "TALK" => p.voice.talk(arg == "1"),
         "AFK" => p.afk_on = arg == "1",
         "SONG" => {
@@ -1103,6 +1140,29 @@ fn update_ready(s: &Steam, p: &mut Party) {
     p.ready_all = all;
 }
 
+/// A list of mods from another PC, fit for a line of text.
+fn short(text: &str) -> String {
+    let text: String = text.chars().filter(|c| !c.is_control()).collect();
+    if text.chars().count() <= 200 { text } else { text.chars().take(197).collect::<String>() + "..." }
+}
+
+/// Tells the party who can't follow the leader yet because of missing mods.
+fn update_needs(s: &Steam, p: &mut Party) {
+    let me = s.me();
+    p.needs.retain(|m, _| p.members.contains(m));
+    for m in p.members.clone() {
+        let now = short(&s.member_data(p.lobby, m, "needs"));
+        if now == p.needs.get(&m).map(String::as_str).unwrap_or("") {
+            continue;
+        }
+        if m != me && !now.is_empty() {
+            let n = who(s, p, m, true);
+            p.notice(&if now == "+" { format!("{n} is getting the mods, then joins.") } else { format!("{n} can't join yet. Missing: {now}") });
+        }
+        p.needs.insert(m, now);
+    }
+}
+
 /// Once a second: away from the keyboard, Spotify, Steam's status text, Steam's invite window.
 fn slow_tick(s: &Steam, p: &mut Party) {
     if p.slow_at.map(|t| t.elapsed() < Duration::from_secs(1)).unwrap_or(false) {
@@ -1201,6 +1261,22 @@ fn update_pings(s: &Steam, p: &mut Party) {
     p.pings = targets.into_iter().map(|id| (id, api.ping(id))).collect();
 }
 
+/// The game's Audio settings: one question to Windows at a time, the newest choice last.
+fn output_tick(p: &mut Party) {
+    if let Some(rx) = &p.output_wait {
+        match rx.try_recv() {
+            Ok(o) => p.outputs = o,
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            Err(_) => {}
+        }
+        p.output_wait = None;
+        p.output_runs += 1;
+    }
+    if let Some(pick) = p.output_next.take() {
+        p.output_wait = Some(output::ask(p.game, pick));
+    }
+}
+
 /// Called every helper loop: finishes the network check and keeps the relay tunnel in step with the party.
 pub fn tick(s: &Steam, p: &mut Party) {
     if let Some(rx) = &p.net_wait {
@@ -1219,6 +1295,7 @@ pub fn tick(s: &Steam, p: &mut Party) {
 
     slow_tick(s, p);
     discord_tick(s, p);
+    output_tick(p);
     if p.lobby == 0 {
         // The Voice Chat page works without a party, too.
         p.voice.tick(None, &HashSet::new(), &HashSet::new());
@@ -1226,6 +1303,7 @@ pub fn tick(s: &Steam, p: &mut Party) {
     }
     let me = s.me();
     update_ready(s, p);
+    update_needs(s, p);
     update_pings(s, p);
 
     let peers = others(s, p);
@@ -1393,7 +1471,9 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         .join(",");
     let text = |key: &str| p.members.iter().map(|m| json_str(&s.member_data(p.lobby, *m, key))).collect::<Vec<_>>().join(",");
     let flags = |f: &dyn Fn(u64) -> bool| p.members.iter().map(|m| f(*m).to_string()).collect::<Vec<_>>().join(",");
-    let (igns, songs) = (text("ign"), text("song"));
+    let (igns, songs, mod_lists) = (text("ign"), text("song"), text("mods"));
+    let needs = p.members.iter().map(|m| json_str(&short(&s.member_data(p.lobby, *m, "needs")))).collect::<Vec<_>>().join(",");
+    let (sync, sync_text) = p.sync.status();
     // Only real Spotify links: the game opens them in a browser.
     let jams = p.members.iter().map(|m| json_str(&presence::jam_link(&s.member_data(p.lobby, *m, "jam")).unwrap_or_default())).collect::<Vec<_>>().join(",");
     let afk = flags(&|m| s.member_data(p.lobby, m, "afk") == "1");
@@ -1405,11 +1485,12 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     };
     let (mics, speakers) = p.voice.devices();
     let (mics, speakers) = (listed(mics), listed(speakers));
+    let outputs = listed(p.outputs.devices.clone());
     let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}],\"needsList\":[{}],\"modLists\":[{}],\"sync\":\"{}\",\"syncText\":{},\"syncRuns\":{},\"outputs\":[{}],\"gameOutput\":{},\"outputError\":{},\"outputRuns\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1463,7 +1544,16 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         p.discord.status(),
         cards,
         p.invite_count,
-        invite_patches
+        invite_patches,
+        needs,
+        mod_lists,
+        sync,
+        json_str(&sync_text),
+        p.sync.runs,
+        outputs,
+        json_str(&p.outputs.picked),
+        json_str(&p.outputs.error),
+        p.output_runs
     )
 }
 

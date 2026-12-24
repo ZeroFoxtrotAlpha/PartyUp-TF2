@@ -107,13 +107,29 @@ void function PartyUp_FindServerThread( string filter )
 	}
 
 	int size = PartyUp_PartySize()
-	array<ServerInfo> fits = PartyUp_ListServers( filter, true, true )
-	foreach ( ServerInfo server in fits )
+	array<ServerInfo> fits
+	foreach ( ServerInfo server in PartyUp_ListServers( filter, true, true ) )
 	{
 		if ( server.id in file.tried && Time() - file.tried[ server.id ] < TRIED_FOR )
 			continue
-		if ( server.requiresPassword || server.name == PartyUp_CurrentServer() || PartyUp_MissingMods( server ).len() > 0 )
+		if ( !server.requiresPassword && server.name != PartyUp_CurrentServer() )
+			fits.append( server )
+	}
+	// One that everybody has the mods for, if there is any. Or else the busiest, and whoever
+	// misses something gets Sync and Join.
+	ServerInfo ornull pick = null
+	foreach ( ServerInfo server in fits )
+	{
+		if ( PartyUp_MissingMods( server.requiredMods ).len() > 0 || PartyUp_PartyLacks( PartyUp_GetStatus(), server.requiredMods ).len() > 0 )
 			continue
+		pick = server
+		break
+	}
+	if ( pick == null && fits.len() > 0 )
+		pick = fits[ 0 ]
+	if ( pick != null )
+	{
+		ServerInfo server = expect ServerInfo( pick )
 		file.tried[ server.id ] <- Time()
 		PU_LocalNotice( "Found " + server.name + " (" + server.playerCount + "/" + server.maxPlayerCount + ")." )
 		PartyUp_JoinServer( server.name, server.id )
@@ -369,9 +385,14 @@ void function PartyUp_ServersShowDetails( int index )
 	string details = server.playerCount + " playing, " + open + ( open == 1 ? " open slot" : " open slots" )
 	if ( server.region != "" )
 		details += "\n" + server.region
-	array<string> missing = PartyUp_MissingMods( server )
+	array<RequiredModInfo> missing = PartyUp_MissingMods( server.requiredMods )
+	array<string> lacks = PartyUp_PartyLacks( PartyUp_GetStatus(), server.requiredMods )
 	if ( missing.len() > 0 )
-		details += "\n\nYou need: " + PartyUp_JoinList( missing, ", " )
+		details += "\n\nYou need " + PartyUp_ModNames( missing ) + "."
+	if ( lacks.len() > 0 )
+		details += ( missing.len() > 0 ? "\n" : "\n\n" ) + PartyUp_JoinList( lacks, ".\n" ) + "."
+	if ( missing.len() + lacks.len() > 0 )
+		details += "\nSync and Join gets them on the way."
 	if ( server.requiresPassword )
 		details += "\n\nHas a password. Join it from the server browser or the PartyUp Manager."
 	Hud_SetText( Hud_GetChild( file.menu, "LblDetails" ), details )
