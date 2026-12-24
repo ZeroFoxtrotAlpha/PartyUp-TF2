@@ -45,7 +45,7 @@ impl ModProfile {
         self.northstar.parent().map(Path::to_path_buf).unwrap_or_else(|| self.northstar.clone())
     }
     pub fn partyup_version(&self) -> Option<String> {
-        installed_version(&self.root())
+        installed_label(&self.root())
     }
 }
 
