@@ -6,7 +6,7 @@
 
 Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
-**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
 > **You're on `alpha`, the less aggressive test branch.** It has newer features with light testing. Right now it's the same as stable 1.6.1. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
@@ -48,10 +48,10 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | Same as stable (1.6.1) until the next alpha |
 | [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.1) until the next playtest (1.7) |
-| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.2.0 Testing 7](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.7) |
+| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.2.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now: 0.2.0 is stable |
 
-Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager (**Versions → PartyUp Channel** in Manager 0.2.0, **Home → Channel** in 0.1.0). The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
+Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
@@ -59,11 +59,11 @@ Since 1.6.1, every change goes to beta before stable. Pick your mod channel in t
 
 ### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-<version>.exe`: the stable [Manager 0.1.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.1.0), or the testing [Manager 0.2.0 Testing 7](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0-testing.7) described here.
+1. Download `PartyUp-Manager-0.2.0.exe` from [Manager 0.2.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0).
 2. Run it. On first run it installs what's missing: Northstar and PartyUp (the newest build on your channel, Stable unless you change it). It offers to close Titanfall 2 first if it's open.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable/installer) and [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing/installer) branches.
 
-Manager 0.2.0 (testing) is one window with tabs:
+The manager is one window with tabs:
 - **Home**: a checklist of what PartyUp needs (**Steam**, **EA App**, **Titanfall 2**, **Northstar**, **PartyUp**, **PartyUp Manager**), each OK, Missing or Update.
   - **Install Everything / Update Everything** installs or updates Northstar and PartyUp in one click, and updates the manager last.
   - **Play** starts Steam and the EA app if they're closed, then the game with Northstar.
@@ -74,7 +74,7 @@ Manager 0.2.0 (testing) is one window with tabs:
 - **Tools**: **Folders** (Titanfall 2, and `steam.exe` / `EADesktop.exe` if the manager can't find them), Northstar on its own, PartyUp and log folders, **Install from a Zip File**, restore the previous version, **Manager Updates** (Stable or Testing), uninstall
 - **Labs & Bug Reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
-Manager 0.1.0 (stable) has the older Home (folder, version, channel, **Install / Update / Repair**, **Launch Northstar**) and doesn't install Northstar. Either way, installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
+Installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
