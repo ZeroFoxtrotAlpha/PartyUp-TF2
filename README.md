@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `alpha`, the less aggressive test branch.** It has newer features with light testing. Right now it's the same as stable 1.6.1. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `alpha`, the less aggressive test branch.** It has newer features with light testing. Right now it has [1.6.2-alpha.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-alpha.1): loadout changes from private matches are kept, plus the beta's relay follow fix. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
