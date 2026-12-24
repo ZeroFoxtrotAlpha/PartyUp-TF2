@@ -7,6 +7,7 @@ Everything on the roadmap up to 2.0, for playtesting. Everyone in the party need
 **Menus**
 - New Party page: the party as callsign cards with ready status, free places you click to invite, and help for every button.
 - Party Settings is its own page, laid out like the game's Controls page.
+- Key Bindings and the private match screens are darker, so they're readable over the snowy holiday lobby.
 - Invite Friends and Servers scroll, search as you type, and show each friend's or server's details.
 - Party invites come up in the lobby in the game's own invite pop-up, with a Join button.
 - The bar at the bottom of the lobby lists the party the way it used to list a network, and the status line at the top shows what the party is waiting for or joining.

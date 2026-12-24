@@ -142,7 +142,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend0
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -173,7 +173,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend1
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -204,7 +204,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend2
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -235,7 +235,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend3
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -266,7 +266,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend4
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -297,7 +297,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend5
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -328,7 +328,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend6
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -359,7 +359,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend7
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -390,7 +390,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend8
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -421,7 +421,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend9
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -452,7 +452,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend10
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -483,7 +483,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend11
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -514,7 +514,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend12
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -545,7 +545,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"east"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 			pin_to_sibling			BtnFriend13
 			pin_corner_to_sibling	RIGHT
 			pin_to_sibling_corner	RIGHT
@@ -562,7 +562,7 @@ resource/ui/menus/partyup_invite.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		DescriptionBack

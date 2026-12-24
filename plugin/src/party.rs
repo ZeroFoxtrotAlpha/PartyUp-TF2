@@ -851,7 +851,7 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             match link {
                 Some(link) => {
                     s.set_member_data(p.lobby, "jam", &link);
-                    say(s, p, &format!("Join my Spotify Jam: {link}"));
+                    say(s, p, "I'm sharing my Spotify Jam. Join it from the Party page.");
                 }
                 None if arg.is_empty() => {
                     s.set_member_data(p.lobby, "jam", "");

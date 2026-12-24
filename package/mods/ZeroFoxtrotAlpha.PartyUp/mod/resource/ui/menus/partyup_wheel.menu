@@ -35,12 +35,24 @@ resource/ui/menus/partyup_wheel.menu
 			InheritProperties		MenuVignette
 		}
 
+		TitleBack
+		{
+			ControlName				RuiPanel
+			xpos					c-220
+			ypos					478
+			wide					440
+			tall					100
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
 		LblTitle
 		{
 			ControlName				Label
-			xpos					c-300
+			zpos					1
+			xpos					c-210
 			ypos					486
-			wide					600
+			wide					420
 			tall					50
 			visible					1
 			font					DefaultBold_43
@@ -53,15 +65,16 @@ resource/ui/menus/partyup_wheel.menu
 		LblHint
 		{
 			ControlName				Label
-			xpos					c-300
+			zpos					1
+			xpos					c-210
 			ypos					534
-			wide					600
+			wide					420
 			tall					36
 			visible					1
 			font					Default_21
 			labelText				""
 			textAlignment			"center"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"230 230 230 255"
 		}
 
 		LineBack0

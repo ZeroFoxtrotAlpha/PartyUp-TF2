@@ -113,9 +113,9 @@ void function PartyUp_LobbyThink( table st )
 			Hud_SetText( chat.members[ i ], text )
 			// The game's colors for this list: gold for you, white for the rest, brighter while talking.
 			if ( me )
-				Hud_SetColor( chat.members[ i ], 254, 184, 0, talking ? 255 : 200 )
+				Hud_SetColor( chat.members[ i ], 254, 184, 0, talking ? 255 : 220 )
 			else
-				Hud_SetColor( chat.members[ i ], 240, 240, 240, talking ? 255 : 160 )
+				Hud_SetColor( chat.members[ i ], 240, 240, 240, talking ? 255 : 210 )
 		}
 	}
 }

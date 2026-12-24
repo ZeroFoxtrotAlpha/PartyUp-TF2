@@ -25,7 +25,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 128"
+		fgcolor_override		"240 240 240 190"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -43,7 +43,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 128"
+		fgcolor_override		"240 240 240 190"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -61,7 +61,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -79,7 +79,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -97,7 +97,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -115,7 +115,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -133,7 +133,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -151,7 +151,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -169,7 +169,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT
@@ -187,7 +187,7 @@ resource/ui/menus/panels/chatroom.res
 		font					Default_27
 		labelText				""
 		textAlignment			"west"
-		fgcolor_override		"240 240 240 160"
+		fgcolor_override		"240 240 240 210"
 		pin_to_sibling			PartyUpAnchor
 		pin_corner_to_sibling	TOP_LEFT
 		pin_to_sibling_corner	TOP_LEFT

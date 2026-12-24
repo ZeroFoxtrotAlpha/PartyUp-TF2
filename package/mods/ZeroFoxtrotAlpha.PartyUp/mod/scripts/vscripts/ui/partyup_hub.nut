@@ -327,6 +327,17 @@ void function PartyUp_HubJamAction( table st )
 		PartyUp_HubAdd( "joinjam", "Join " + PartyUp_ShownMember( st, sharer ) + "'s Jam", "Opens their Spotify Jam, so you hear the same music." )
 }
 
+string function PartyUp_HubJamInfo( table st )
+{
+	if ( PartyUp_ListText( st, "jams", PartyUp_HubMyIndex( st ) ) != "" )
+	{
+		return expect array( st.members ).len() == 1 ? "You're sharing your Spotify Jam. Whoever joins the party gets a Join button."
+			: "You're sharing your Spotify Jam. The others have a Join button on this page."
+	}
+	int sharer = PartyUp_HubJamSharer( st )
+	return sharer == -1 ? "" : PartyUp_ShownMember( st, sharer ) + " is sharing a Spotify Jam. Join it from the list on the left."
+}
+
 int function PartyUp_HubMyIndex( table st )
 {
 	return PartyUp_HubMemberIndex( st, expect string( st.me ) )
@@ -467,7 +478,7 @@ void function PartyUp_HubDrawCard( HubSlot slot, table st, int index, bool here 
 
 	Hud_SetVisible( slot.card, card != "" )
 	Hud_SetVisible( slot.name, card == "" )
-	Hud_SetText( slot.name, name )
+	Hud_SetText( slot.name, name.len() > 24 ? name.slice( 0, 23 ) + "..." : name )
 	if ( card == "" )
 		return
 
@@ -514,7 +525,7 @@ string function PartyUp_HubState( table st, int index, array<int> color )
 		color[ 0 ] = 90; color[ 1 ] = 220; color[ 2 ] = 110
 		return "Ready"
 	}
-	color[ 0 ] = 235; color[ 1 ] = 75; color[ 2 ] = 75
+	color[ 0 ] = 255; color[ 1 ] = 112; color[ 2 ] = 104
 	return "Not Ready"
 }
 
@@ -562,6 +573,9 @@ array<string> function PartyUp_HubInfo( table st )
 			info.append( status )
 		if ( !st.leader && !GetConVarBool( "party_follow" ) )
 			info.append( "Follow Leader is off, so you'll stay where you are." )
+		string jam = PartyUp_HubJamInfo( st )
+		if ( jam != "" )
+			info.append( jam )
 		if ( st.voiceError != "" && GetConVarInt( "party_voice" ) != 0 )
 			info.append( "Voice chat: " + st.voiceError + "." )
 	}

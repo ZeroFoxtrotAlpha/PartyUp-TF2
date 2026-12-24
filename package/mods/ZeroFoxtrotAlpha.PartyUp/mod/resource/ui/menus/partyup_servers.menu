@@ -131,7 +131,7 @@ resource/ui/menus/partyup_servers.menu
 			allcaps					1
 			labelText				"Server"
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		LblHeadPlayers
@@ -146,7 +146,7 @@ resource/ui/menus/partyup_servers.menu
 			allcaps					1
 			labelText				"Players"
 			textAlignment			"center"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		LblHeadMap
@@ -161,7 +161,7 @@ resource/ui/menus/partyup_servers.menu
 			allcaps					1
 			labelText				"Map"
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		LblHeadMode
@@ -176,7 +176,7 @@ resource/ui/menus/partyup_servers.menu
 			allcaps					1
 			labelText				"Mode"
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		// The columns sit just behind their button, so clicks go to the button.
@@ -1112,7 +1112,7 @@ resource/ui/menus/partyup_servers.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		// The server you're on, the way the server browser shows it.
@@ -1202,7 +1202,7 @@ resource/ui/menus/partyup_servers.menu
 			font					Default_21
 			labelText				""
 			textAlignment			"north-west"
-			fgcolor_override		"192 192 192 255"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		FooterButtons

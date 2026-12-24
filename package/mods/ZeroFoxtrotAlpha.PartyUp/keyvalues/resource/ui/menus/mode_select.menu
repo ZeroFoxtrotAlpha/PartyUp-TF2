@@ -2,7 +2,21 @@ resource/ui/menus/mode_select.menu
 {
 	menu
 	{
-		// PartyUp: the match lobby's chat, on this screen too.
+		// PartyUp: dark enough to read on any lobby, snow included.
+
+		PartyUpShade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			zpos					-1
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		// The match lobby's chat, on this screen too.
 
 		PartyUpChat
 		{
