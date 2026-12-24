@@ -2,6 +2,12 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.4
+
+Works together with PartyUp 1.7.0-labs.3.
+
+- **Servers that need mods don't restart the game anymore.** With PartyUp 1.7.0-labs.3 or newer, Titanfall 2 gets the mods, turns them on and joins while it runs, so you stay in your party. A mod with a plugin still needs a restart.
+
 ## 0.3.0-testing.3
 
 Works together with PartyUp 1.7.0-labs.2.

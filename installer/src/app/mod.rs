@@ -74,7 +74,7 @@ pub enum Action {
     /// Gets in sync with a server, then starts the game and joins it.
     Join { server: Server, password: String, catalog: Option<Arc<Catalog>> },
     /// The game is running with everything the server needs: PartyUp joins from where you are.
-    JoinNow { server: Server, password: String, link: Link },
+    JoinNow { server: Server, password: String, link: Link, sync: bool },
     Play,
 }
 
@@ -1454,9 +1454,9 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
             });
             Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: format!("It joins {} by itself once Northstar has signed in.", server.name), then: Then::Launched(ask), ..Default::default() })
         }
-        Action::JoinNow { server, password, link } => {
+        Action::JoinNow { server, password, link, sync } => {
             w.step("Asking Titanfall 2 to join");
-            let ask = link.ask(&server, &password)?;
+            let ask = link.ask(&server, &password, sync)?;
             sys::show_game();
             let since = Instant::now();
             loop {
@@ -1502,7 +1502,7 @@ fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, 
     let ask = match Link::find(r2, &modman::installed(r2)) {
         Some(link) => {
             link.forget_state();
-            Some(link.ask(server, password)?)
+            Some(link.ask(server, password, false)?)
         }
         None => {
             live::prepare_join(r2, server, password)?;

@@ -369,18 +369,28 @@ fn a_new_partyup_joins_by_itself() {
     let link = find(&r).unwrap();
 
     let saves = r.join("save_data/ZeroFoxtrotAlpha.PartyUp");
-    let ask = link.ask(&server(&[]), "p\"w").unwrap();
+    let ask = link.ask(&server(&[]), "p\"w", false).unwrap();
     let request: serde_json::Value = serde_json::from_slice(&fs::read(saves.join("manager-join.json")).unwrap()).unwrap();
     // The name keeps its colors: that's how the game has it.
     assert_eq!((request["ask"].as_str(), request["id"].as_str(), request["name"].as_str(), request["password"].as_str()), (Some(ask.as_str()), Some("x"), Some("^FF000000Test"), Some("p\"w")));
-    assert!(request["at"].is_u64());
+    assert!(request["at"].is_u64() && request["sync"] == false);
     assert_eq!(fs::read_dir(&saves).unwrap().count(), 1, "nothing half-written left behind");
-    assert_ne!(ask, link.ask(&server(&[]), "").unwrap());
+    assert_ne!(ask, link.ask(&server(&[]), "", false).unwrap());
     assert!(link.take_back());
     assert!(!link.take_back(), "PartyUp has it, or it's gone");
-    link.ask(&server(&[]), "").unwrap();
+    link.ask(&server(&[]), "", false).unwrap();
     servers::clear_join(&r);
     assert!(!link.take_back());
+
+    // Only one with Sync and Join is asked to load mods while the game runs.
+    assert!(!link.syncs);
+    let entry = installed(&r).into_iter().find(|e| e.is_partyup()).unwrap();
+    fs::write(entry.mods[0].dir.join("mod/scripts/vscripts/ui/partyup_sync.nut"), "code").unwrap();
+    let link = find(&r).unwrap();
+    assert!(link.syncs);
+    link.ask(&server(&[]), "", true).unwrap();
+    let request: serde_json::Value = serde_json::from_slice(&fs::read(saves.join("manager-join.json")).unwrap()).unwrap();
+    assert_eq!(request["sync"], true);
 
     // Switched off, it can't be asked.
     let entry = installed(&r).into_iter().find(|e| e.is_partyup()).unwrap();
@@ -393,8 +403,8 @@ fn a_request_expires_without_touching_a_newer_one() {
     let r = r2("expire");
     install_package(&r, &id("zerofoxtrotalpha-PartyUp-1.7.0"), &partyup("1.7.0", true), true).unwrap();
     let link = Link::find(&r, &installed(&r)).unwrap();
-    let first = link.ask(&server(&[]), "secret").unwrap();
-    let second = link.ask(&server(&[]), "secret").unwrap();
+    let first = link.ask(&server(&[]), "secret", false).unwrap();
+    let second = link.ask(&server(&[]), "secret", false).unwrap();
     link.expire(&first);
     assert!(r.join("save_data/ZeroFoxtrotAlpha.PartyUp/manager-join.json").is_file());
     link.expire(&second);

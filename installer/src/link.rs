@@ -12,11 +12,15 @@ const JOIN_FILE: &str = "manager-join.json";
 const STATE_FILE: &str = "manager-state.json";
 /// The script that does PartyUp's half. A PartyUp without it can't be asked.
 const SCRIPT: &str = "mod/scripts/vscripts/ui/partyup_manager.nut";
+/// The one that gets and loads mods without restarting the game.
+const SYNC_SCRIPT: &str = "mod/scripts/vscripts/ui/partyup_sync.nut";
 
 /// The way to a PartyUp that's switched on and new enough.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Link {
     dir: PathBuf,
+    /// This PartyUp can get a server's mods and load them while the game runs.
+    pub syncs: bool,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -84,15 +88,16 @@ impl Link {
     pub fn find(r2: &Path, installed: &[Entry]) -> Option<Link> {
         let part = installed.iter().flat_map(|e| &e.mods).find(|m| m.enabled && m.info.name == crate::core::MOD_NAME && m.dir.join(SCRIPT).is_file())?;
         // Northstar names a mod's save folder after the folder the mod is in.
-        Some(Link { dir: r2.join("save_data").join(part.dir.file_name()?) })
+        Some(Link { dir: r2.join("save_data").join(part.dir.file_name()?), syncs: part.dir.join(SYNC_SCRIPT).is_file() })
     }
 
-    /// Leaves a request to join. Returns its number, which PartyUp puts in its state once it has it.
-    pub fn ask(&self, server: &Server, password: &str) -> Result<String, String> {
+    /// Leaves a request to join, with `sync` if PartyUp should get and switch mods for it. Returns
+    /// its number, which PartyUp puts in its state once it has it.
+    pub fn ask(&self, server: &Server, password: &str, sync: bool) -> Result<String, String> {
         static COUNT: AtomicU32 = AtomicU32::new(0);
         let now = crate::sys::unix_time();
         let ask = format!("{now}-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed));
-        let request = serde_json::json!({ "ask": ask, "at": now, "id": server.id, "name": server.full_name, "password": password });
+        let request = serde_json::json!({ "ask": ask, "at": now, "id": server.id, "name": server.full_name, "password": password, "sync": sync });
         fs::create_dir_all(&self.dir).map_err(|e| crate::core::denied(&self.dir, e))?;
         // Written under another name first, so the game never reads half of it.
         let (file, tmp) = (self.dir.join(JOIN_FILE), self.dir.join("manager-join.tmp"));
