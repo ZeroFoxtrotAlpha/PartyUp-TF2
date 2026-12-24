@@ -1,6 +1,6 @@
 # Changelog
 
-## Next (on alpha, not released yet)
+## 1.6.2-alpha.1 (alpha)
 
 - **Loadout changes made in a private match are kept.** The host's server only has a stand-in copy of your data, so edits made there used to vanish when you left. They're now saved to your own loadouts when you're back in your own lobby, and carried into your next private match if you go straight to another one. Anything you haven't unlocked yourself is reported instead of saved.
 - **Loadouts no longer revert on public servers.** PartyUp only re-sends your loadouts in a private match you joined through the relay, after that join has actually happened, never on a public server, even if the leader's hosting was left on or you joined another server from the browser.
