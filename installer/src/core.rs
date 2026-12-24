@@ -12,7 +12,7 @@ pub const MANAGER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const AUTHOR: &str = "zerofoxtrotalpha";
 pub const MOD_NAME: &str = "PartyUp";
 pub const TITANFALL_APPID: &str = "1237970";
-pub const RELEASES_API: &str = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases?per_page=30";
+pub const RELEASES_API: &str = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases?per_page=100";
 pub const RELEASES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases";
 pub const SETTINGS_KEY: &str = "Software\\ZeroFoxtrotAlpha\\PartyUp";
 
@@ -170,7 +170,7 @@ pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, 
     let northstar = game.join("R2Northstar");
     let mut report = String::new();
     report.push_str(&format!("PartyUp Manager {MANAGER_VERSION}\n"));
-    report.push_str(&format!("Installed: {} (label {})\n", installed.unwrap_or("none"), saved_label().unwrap_or_default()));
+    report.push_str(&format!("Installed: {} (last installed by the manager: {})\n", installed.unwrap_or("none"), saved_label().unwrap_or_default()));
     report.push_str(&format!("Game folder: {}\n", game.display()));
     report.push_str(&format!("Running: {}\n", running_game_processes().join(", ")));
     report.push_str(&format!("PartyUp disabled in Northstar: {}\n", is_disabled(&northstar)));
@@ -259,6 +259,17 @@ impl Release {
     }
 }
 
+/// How the installed PartyUp build relates to GitHub's releases and the picked channel.
+#[derive(Debug, PartialEq, Clone, Copy)]
+pub enum Standing {
+    /// A stable release, or a build of the picked channel.
+    Fine,
+    /// A pre-release of a channel that wasn't picked.
+    OtherChannel,
+    /// GitHub has no release with this label.
+    Unreleased,
+}
+
 /// The newest release of each channel. Pre-releases only count if they're newer than stable:
 /// tags with "alpha" are the alpha channel, other pre-releases are beta.
 pub struct Channels {
@@ -344,6 +355,23 @@ impl Channels {
             // No current playtest: Labs users get the newest build that has what Labs tested.
             "labs" => self.labs.clone().or_else(|| self.alpha.clone()).or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
             other => self.others.iter().find(|r| r.channel() == other).cloned().or_else(|| self.stable.clone()),
+        }
+    }
+
+    /// Whether the installed build is one GitHub has, and one you'd expect on the channel you picked.
+    /// `list` is GitHub's answer, or None if it couldn't be reached.
+    pub fn standing(label: &str, picked: &str, list: Option<&[Release]>) -> Standing {
+        let release = list.and_then(|l| l.iter().find(|r| !r.is_manager && r.label.eq_ignore_ascii_case(label)));
+        if list.is_some() && release.is_none() {
+            return Standing::Unreleased;
+        }
+        let channel = release.map(|r| r.channel()).unwrap_or_else(|| channel_of(label));
+        // With no build of its own right now, a channel gives you the next safer one's.
+        let offered = list.and_then(|l| Channels::from(l).newest_on(picked)).map(|r| r.label.eq_ignore_ascii_case(label)).unwrap_or(false);
+        if channel == "stable" || channel == picked || offered {
+            Standing::Fine
+        } else {
+            Standing::OtherChannel
         }
     }
 
@@ -622,11 +650,11 @@ pub fn default_channel() -> String {
     "stable".into()
 }
 
-/// Reads a PartyUp package zip from disk (for offline installs).
+/// Reads a PartyUp package zip from disk (for offline installs), with its full label.
 pub fn read_package_zip(path: &Path) -> Result<(Vec<u8>, String), String> {
     let data = fs::read(path).map_err(|e| format!("Can't read {}: {e}", path.display()))?;
-    let version = zip_version(&data).map_err(|e| format!("That zip isn't a PartyUp package ({e})."))?;
-    Ok((data, version))
+    let label = zip_label(&data).map_err(|e| format!("That zip isn't a PartyUp package ({e})."))?;
+    Ok((data, label))
 }
 
 pub fn find_titanfall() -> Option<PathBuf> {
@@ -839,6 +867,60 @@ pub fn zip_version(zip_bytes: &[u8]) -> Result<String, String> {
     manifest["version_number"].as_str().map(str::to_string).ok_or_else(|| "manifest.json has no version_number".into())
 }
 
+/// The full build label ("1.7.0-labs.1") from a package's changelog. manifest.json can only hold
+/// "1.7.0" (Thunderstore's format), so the first "## " heading is what tells a Labs, alpha or beta
+/// build from the release. None if that heading is for another version.
+pub fn changelog_label(version: &str, changelog: &str) -> Option<String> {
+    let heading = changelog.lines().find_map(|l| l.trim_start_matches('\u{feff}').strip_prefix("## "))?.trim();
+    let (label, rest) = heading.split_once(char::is_whitespace).unwrap_or((heading, ""));
+    let label = label.trim_start_matches(['v', 'V']);
+    if label == version {
+        // Older builds: "1.4.0 (alpha)", tagged 1.4.0-alpha.
+        let word: String = rest.trim_start().strip_prefix('(').unwrap_or("").chars().take_while(|c| c.is_ascii_alphabetic()).collect();
+        let word = word.to_ascii_lowercase();
+        return Some(if ["alpha", "beta", "labs", "rc"].contains(&word.as_str()) { format!("{version}-{word}") } else { version.to_string() });
+    }
+    same_version(label, version).then(|| label.to_string())
+}
+
+/// True if `label` is a build of `version`: "1.7.0-labs.1" and "1.7.0" are builds of "1.7.0".
+pub fn same_version(label: &str, version: &str) -> bool {
+    label.strip_prefix(version).map(|rest| rest.is_empty() || rest.starts_with('-')).unwrap_or(false)
+}
+
+/// The full label of a package zip, or its plain version if the changelog doesn't say.
+pub fn zip_label(zip_bytes: &[u8]) -> Result<String, String> {
+    let version = zip_version(zip_bytes)?;
+    let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
+    let mut text = String::new();
+    let read = zip.by_name("CHANGELOG.md").ok().and_then(|mut f| f.read_to_string(&mut text).ok());
+    Ok(read.and_then(|_| changelog_label(&version, &text)).unwrap_or(version))
+}
+
+/// Version and full label of the PartyUp package in a folder of packages.
+fn package_label(packages: &Path) -> Option<(String, Option<String>)> {
+    installed_packages(packages).into_iter().find_map(|dir| {
+        let text = fs::read_to_string(dir.join("manifest.json")).ok()?;
+        let manifest: serde_json::Value = serde_json::from_str(&text).ok()?;
+        let version = manifest["version_number"].as_str()?.to_string();
+        let label = fs::read_to_string(dir.join("CHANGELOG.md")).ok().and_then(|t| changelog_label(&version, &t));
+        Some((version, label))
+    })
+}
+
+/// The full label of the installed PartyUp ("1.7.0-labs.1"), read from its files, so it's right
+/// however it was installed. Falls back to the label this manager last installed, then the version.
+pub fn installed_label(game: &Path) -> Option<String> {
+    let (version, label) = package_label(&game.join("R2Northstar").join("packages"))?;
+    Some(label.or_else(|| saved_label().filter(|l| same_version(l, &version))).unwrap_or(version))
+}
+
+/// The full label of the backed-up PartyUp.
+pub fn backup_label(game: &Path) -> Option<String> {
+    let (version, label) = package_label(&backup_dir(game))?;
+    Some(label.unwrap_or(version))
+}
+
 /// Existing PartyUp package folders, any version.
 pub fn installed_packages(packages: &Path) -> Vec<PathBuf> {
     let prefix = format!("{AUTHOR}-{MOD_NAME}-").to_lowercase();
@@ -904,6 +986,7 @@ pub fn undo_backup(game: &Path, moved: &[PathBuf]) {
 
 pub fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
     let version = zip_version(zip_bytes)?;
+    let label = zip_label(zip_bytes)?;
     let northstar = game.join("R2Northstar");
     let packages = northstar.join("packages");
     fs::create_dir_all(&packages).map_err(|e| format!("Can't create {}: {e}", packages.display()))?;
@@ -916,7 +999,7 @@ pub fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
         return Err(format!("{e}\n\nYour previous PartyUp was put back."));
     }
     Ok(format!(
-        "PartyUp {version} is installed in:\n{}\n\nStart Titanfall 2 with Northstar as usual (FlightCore works), then open PartyUp > Party in the lobby.",
+        "PartyUp {label} is installed in:\n{}\n\nStart Titanfall 2 with Northstar as usual (FlightCore works), then open PartyUp > Party in the lobby.",
         target.display()
     ))
 }
@@ -941,11 +1024,12 @@ pub fn extract(zip_bytes: &[u8], target: &Path) -> Result<(), String> {
     Ok(())
 }
 
-/// Swaps the backup and the installed version. Returns the restored version.
+/// Swaps the backup and the installed version. Returns the restored build's label.
 pub fn restore_backup(game: &Path) -> Result<String, String> {
     let backup = backup_dir(game);
     let saved: Vec<PathBuf> = installed_packages(&backup);
     let Some(version) = backup_version(game) else { return Err("There's no previous version to restore.".into()) };
+    let label = backup_label(game).unwrap_or_else(|| version.clone());
     let packages = game.join("R2Northstar").join("packages");
     // Park the backup, move the current install into the backup slot, then bring the old one in.
     let parked = game.join("R2Northstar").join("partyup-restore");
@@ -961,7 +1045,7 @@ pub fn restore_backup(game: &Path) -> Result<String, String> {
     }
     let _ = fs::remove_dir_all(&parked);
     set_enabled(&game.join("R2Northstar"), Some(&version))?;
-    Ok(version)
+    Ok(label)
 }
 
 pub fn uninstall(game: &Path) -> Result<String, String> {
@@ -1123,3 +1207,58 @@ pub fn set_enabled(northstar: &Path, version: Option<&str>) -> Result<(), String
     fs::write(&path, text).map_err(|e| format!("Can't update {}: {e}", path.display()))
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn release(label: &str, prerelease: bool) -> Release {
+        Release {
+            name: label.into(),
+            label: label.into(),
+            version: label.into(),
+            prerelease,
+            zip_url: "zip".into(),
+            notes: String::new(),
+            manager_url: String::new(),
+            manager_version: String::new(),
+            is_manager: false,
+        }
+    }
+
+    #[test]
+    fn labels_come_from_the_changelog() {
+        let label = |v: &str, heading: &str| changelog_label(v, &format!("# Changelog\n\n{heading}\n\n- text\n\n## 1.0.0\n"));
+        assert_eq!(label("1.7.0", "## 1.7.0-labs.1 (labs)").as_deref(), Some("1.7.0-labs.1"));
+        assert_eq!(label("1.6.2", "## 1.6.2-beta.1 (beta)").as_deref(), Some("1.6.2-beta.1"));
+        assert_eq!(label("1.4.0", "## 1.4.0 (alpha)").as_deref(), Some("1.4.0-alpha"));
+        assert_eq!(label("1.6.1", "## 1.6.1").as_deref(), Some("1.6.1"));
+        // The changelog wasn't updated for this build: don't guess.
+        assert_eq!(label("1.7.0", "## 1.6.1"), None);
+        assert_eq!(label("1.1.1", "## 1.1.10"), None);
+        assert_eq!(changelog_label("1.7.0", ""), None);
+    }
+
+    #[test]
+    fn only_released_builds_of_your_channel_are_fine() {
+        let list = [release("1.6.2-beta.1", true), release("1.6.2-alpha.1", true), release("1.6.1", false), release("1.6.0", false)];
+        let on = |label: &str, picked: &str| Channels::standing(label, picked, Some(&list));
+        assert_eq!(on("1.7.0-labs.1", "stable"), Standing::Unreleased);
+        assert_eq!(on("1.7.0-labs.1", "labs"), Standing::Unreleased);
+        assert_eq!(on("1.7.0", "stable"), Standing::Unreleased);
+        assert_eq!(on("1.6.1", "stable"), Standing::Fine);
+        assert_eq!(on("1.6.1", "beta"), Standing::Fine);
+        assert_eq!(on("1.6.2-beta.1", "beta"), Standing::Fine);
+        assert_eq!(on("1.6.2-beta.1", "stable"), Standing::OtherChannel);
+        assert_eq!(on("1.6.2-alpha.1", "labs"), Standing::Fine); // no Labs build out: Labs gets alpha
+        // GitHub can't be reached: go by the label.
+        assert_eq!(Channels::standing("1.7.0-labs.1", "stable", None), Standing::OtherChannel);
+        assert_eq!(Channels::standing("1.6.1", "stable", None), Standing::Fine);
+    }
+
+    #[test]
+    fn a_labs_build_is_older_than_its_release() {
+        let list = [release("1.7.0", false), release("1.6.1", false)];
+        let newest = Channels::from(&list).newest_on("stable").unwrap();
+        assert!(version_cmp(&newest.label, "1.7.0-labs.1").is_gt());
+    }
+}
