@@ -30,6 +30,8 @@ struct
 	float listSyncAt = -1.0
 	bool updateChecked = false
 	string updateAvailable = ""
+	// Which helper we're talking to: it's started again if it stops, and then knows nothing.
+	var helperId = 0
 	// What the helper was last told, for settings it doesn't report back.
 	table<string, string> sent
 	// Hosting a private match: waiting for the helper to open the way in for members.
@@ -76,7 +78,7 @@ array<string> function PartyUp_HelpLines()
 		"/p lead <name> | /p kick <name> | /p name <party name> | /p private on|off",
 		"/p host (private match) | /p host stop | /p find [map or mode] | /p servers | /p switch (teams)",
 		"/p follow | /p stay | /p back (rejoin the match) | /p delay <0-30>",
-		"/p voice off|push|open | /p jam <Spotify link> | /p settings (everything else)",
+		"/p voice (settings) | /p voice off|push|always|mute | /p jam <Spotify link> | /p settings (everything else)",
 		"/p mute|unmute <name> | /p block|unblock <name> | /p fav|unfav <name> | /p dnd on|off|favorites | /p diag"
 	]
 }
@@ -152,6 +154,10 @@ bool function PartyUp_RunCommand( string text )
 
 		case "invite":
 			PartyUp_OpenPage( "PartyUpInviteMenu" )
+			return true
+
+		case "togglemic":
+			PartyUp_ToggleMic()
 			return true
 
 		case "wheel":
@@ -318,16 +324,24 @@ bool function PartyUp_RunCommand( string text )
 		// ---- settings (the Party Settings page has all of them)
 		case "voice":
 		{
-			array<string> modes = [ "Off", "Push to Talk", "Open Mic" ]
-			int mode = ( GetConVarInt( "party_voice" ) + 1 ) % 3
+			int mode = -1
 			if ( onOff == "off" || onOff == "0" )
 				mode = 0
-			else if ( onOff == "push" || onOff == "on" || onOff == "1" )
+			else if ( onOff == "push" || onOff == "ptt" || onOff == "1" )
 				mode = 1
-			else if ( onOff == "open" || onOff == "2" )
+			else if ( onOff == "always" || onOff == "open" || onOff == "2" )
 				mode = 2
+			else if ( onOff == "mute" || onOff == "muted" || onOff == "3" )
+				mode = 3
+			else if ( onOff == "on" || onOff == "unmute" )
+				mode = GetConVarInt( "party_voice_last" )
+			if ( mode == -1 )
+			{
+				PartyUp_OpenPage( "PartyUpVoiceMenu" )
+				return true
+			}
 			SetConVarInt( "party_voice", mode )
-			PartyUp_Reply( "Voice chat: " + modes[ mode ] + "." )
+			PartyUp_Reply( "Voice chat: " + PartyUp_VoiceMode() + "." )
 			return true
 		}
 
@@ -459,7 +473,11 @@ array<string> function PartyUp_DiagLines()
 	if ( st.relayStats != "" )
 		lines.append( "Packets: " + st.relayStats )
 	lines.append( "Server: insecure auth " + PU_GetServerConVar( "ns_auth_allow_insecure" ) + ", listed " + PU_GetServerConVar( "ns_report_server_to_masterserver" ) )
-	lines.append( "Voice: mode " + GetConVarInt( "party_voice" ) + ( st.voiceError != "" ? " (" + st.voiceError + ")" : "" ) + ", Discord: " + st.discord )
+	lines.append( "Voice: " + PartyUp_VoiceMode() + ( PartyUp_HasTalkKey() ? ", talk key set" : ", no talk key" ) + ", gain " + GetConVarString( "party_voice_gain" )
+		+ ", threshold " + GetConVarString( "party_voice_threshold" ) + ", volume " + GetConVarString( "party_voice_volume" )
+		+ ", microphone " + ( GetConVarString( "party_voice_input" ) == "" ? "default" : "picked" ) + ", output " + ( GetConVarString( "party_voice_output" ) == "" ? "default" : "picked" )
+		+ ( st.voiceError != "" ? " (" + st.voiceError + ")" : "" ) )
+	lines.append( "Discord: " + st.discord )
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
 	return lines
@@ -644,6 +662,15 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 
 	if ( !st.steam )
 		return
+	// A new helper: tell it everything again, the saved lists first, or its empty ones would be
+	// saved over them.
+	if ( st.helperId != file.helperId )
+	{
+		file.helperId = st.helperId
+		file.sent = {}
+		file.listSyncAt = -1.0
+		file.lastChatCount = null
+	}
 
 	PartyUp_HostThink( st )
 
@@ -655,8 +682,15 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 		PU_Command( "PRIVATE", GetConVarBool( "party_private" ) ? "1" : "0" )
 	if ( st.streamer != GetConVarBool( "party_streamer" ) )
 		PU_Command( "STREAMER", GetConVarBool( "party_streamer" ) ? "1" : "0" )
-	PartyUp_Sync( "VOICE", string( GetConVarInt( "party_voice" ) ) )
-	PartyUp_Sync( "VOLUME", string( int( GetConVarFloat( "party_voice_volume" ) * 100.0 ) ) )
+	PartyUp_Sync( "MIC", GetConVarString( "party_voice_input" ) )
+	PartyUp_Sync( "SPEAKER", GetConVarString( "party_voice_output" ) )
+	PartyUp_Sync( "GAIN", string( int( GetConVarFloat( "party_voice_gain" ) * 100.0 + 0.5 ) ) )
+	PartyUp_Sync( "THRESHOLD", string( int( GetConVarFloat( "party_voice_threshold" ) ) ) )
+	PartyUp_Sync( "VOLUME", string( int( GetConVarFloat( "party_voice_volume" ) * 100.0 + 0.5 ) ) )
+	int voice = GetConVarInt( "party_voice" )
+	PartyUp_Sync( "VOICE", string( voice ) )
+	if ( ( voice == 1 || voice == 2 ) && voice != GetConVarInt( "party_voice_last" ) )
+		SetConVarInt( "party_voice_last", voice ) // what unmuting goes back to
 	PartyUp_Sync( "AFK", GetConVarBool( "party_afk" ) ? "1" : "0" )
 	PartyUp_Sync( "SONG", GetConVarBool( "party_song" ) ? "1" : "0" )
 	PartyUp_Sync( "DISCORD", GetConVarBool( "party_discord" ) ? GetConVarString( "party_discord_app" ) : "" )

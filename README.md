@@ -252,11 +252,11 @@ Squirrel scripts (menus, chat)  <->  PartyUp.dll (Northstar plugin)  <->  PartyU
 
 ## Building from source
 
-Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add x86_64-pc-windows-gnu`).
+Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup target add x86_64-pc-windows-gnu`).
 
 | Folder | What's in it |
 |---|---|
-| [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings. |
+| [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings; `src/voice.rs` and `src/audio.rs` are voice chat. |
 | [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
 | [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 
@@ -278,6 +278,6 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 
 ## Credits and license
 
-MIT License, © 2026 David Vernon. See [LICENSE](LICENSE).
+MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt).
 
 `package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar). Built with [rrplug](https://crates.io/crates/rrplug) and Valve's Steamworks SDK. Not affiliated with Respawn, EA, Valve or the Northstar team.

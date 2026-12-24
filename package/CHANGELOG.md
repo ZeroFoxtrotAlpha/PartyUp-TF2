@@ -2,9 +2,27 @@
 
 ## 1.7.0-labs.2 (labs)
 
+Everyone in the party needs this version for voice chat.
+
+**Voice chat**
+- New Voice Chat page, on the Party page and in Party Settings: pick your microphone and your output, and set microphone gain, party volume and activation threshold, with a live level.
+- Four modes: Push to Talk, Always On, Muted and Off. Always On only sends you when you're louder than the threshold.
+- Test Microphone lets you hear yourself the way the party would.
+- A key to mute your microphone, next to Party Push to Talk in Key Bindings. The party list in a match shows when you're muted or talking.
+- Unplug a headset and voice chat moves to the Windows default, then back when it returns.
+
+**Keys**
+- Push to talk and the other party keys now work in the lobby and in menus. They only worked in matches before. While you type, they stay letters.
+
+**PartyUp Manager**
 - **Join from the PartyUp Manager.** Pick a server in the manager (0.3.0-testing.3 or newer) and the game goes there, whether it's just starting or already open, and the party follows. In a match it asks before you leave. The usual rules apply: only the leader picks, once everyone is ready.
 - The manager shows where you are and who's in your party. Streamer Mode leaves the names out.
 - When a server needs mods you don't have, or a password, the message says where you can join it from.
+
+**More reliable**
+- If the connection to Steam stops, PartyUp starts it again by itself. If Steam wasn't open yet, it connects once it is.
+- Inviting someone to a full party, or who's already in it, says so. Rejoin says why when there's nothing to rejoin.
+- Names with accents and symbols are no longer cut in the middle of a letter.
 
 ## 1.7.0-labs.1 (labs)
 

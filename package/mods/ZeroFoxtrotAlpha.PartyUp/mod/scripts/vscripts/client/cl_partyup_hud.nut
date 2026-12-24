@@ -37,7 +37,7 @@ struct
 	array<HudRow> rows
 	array<HudMarker> markers
 	table<string, float> pinged // in-game name -> when their last ping goes away
-	bool sentName = false
+	var sentNameTo = 0 // the helper that knows our in-game name
 	bool titanfall = false // our own Titan is on its way down
 	bool hadTitan = false
 } file
@@ -70,10 +70,10 @@ void function PartyUp_HudThink()
 		entity player = GetLocalClientPlayer()
 		if ( !IsValid( player ) )
 			continue
-		if ( !file.sentName )
-			file.sentName = PU_Command( "IGN", player.GetPlayerName() )
 
 		table st = PartyUp_GetStatus()
+		if ( st.steam == true && st.helperId != file.sentNameTo && PU_Command( "IGN", player.GetPlayerName() ) )
+			file.sentNameTo = st.helperId
 		array<entity> team
 		PartyUp_DrawRows( st, player, team )
 		PartyUp_DrawMarkers( team )
@@ -131,9 +131,22 @@ void function PartyUp_DrawRows( table st, entity me, array<entity> team )
 		PartyUp_SetRow( used, name + "   " + status, color )
 	}
 	if ( used > 0 )
-		PartyUp_SetRow( 0, "PARTY", <1.0, 1.0, 1.0> )
+		PartyUp_SetRow( 0, "PARTY" + PartyUp_MyVoice( st ), <1.0, 1.0, 1.0> )
 	for ( int i = used == 0 ? 0 : used + 1; i < file.rows.len(); i++ )
 		PartyUp_HideRow( file.rows[ i ] )
+}
+
+// Next to the heading: whether the party hears you right now.
+string function PartyUp_MyVoice( table st )
+{
+	if ( GetConVarInt( "party_voice" ) == 3 )
+		return "   Your Microphone Is Muted"
+	foreach ( i, member in expect array( st.members ) )
+	{
+		if ( member == st.me && PartyUp_ListFlag( st, "talking", i ) )
+			return "   You're Talking"
+	}
+	return ""
 }
 
 string function PartyUp_PilotStatus( entity player )

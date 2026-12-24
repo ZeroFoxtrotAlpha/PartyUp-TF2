@@ -9,14 +9,17 @@
 //!   (CMD names: LEAD, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
 //!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN, UNREADY, WAIT,
 //!    INVITERECENT, STEAMINVITE, NETCHECK, RELAYRESET, HOST (Steam relay), HOSTSTOP, IGN,
-//!    PLACE, MARK, VOICE 0/1/2, VOLUME, TALK, AFK, SONG, JAM, DISCORD)
+//!    PLACE, MARK, VOICE 0/1/2/3, VOLUME, GAIN, THRESHOLD, MIC, SPEAKER, VOICETEST 0/1/2, TALK, AFK,
+//!    SONG, JAM, DISCORD)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   EVENT\t<json> (pings and callouts)
-//!   FRIENDS\t<json>
+//!   FRIENDS\t<json> | LEVEL\t<microphone level 0-100, 1000 more if it would be sent>
 //! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
 #![windows_subsystem = "windows"]
 
+#[path = "../audio.rs"]
+mod audio;
 #[path = "../net.rs"]
 mod net;
 #[path = "../overlay.rs"]
@@ -105,13 +108,25 @@ fn main() {
         // EOF: dropping tx tells the main loop the game is gone.
     });
 
-    let steam = match steam::Steam::init() {
-        Ok(s) => s,
-        Err(e) => {
-            out.send("ERROR", &e);
-            // Stay alive until the game goes away so it can keep showing the error.
-            while rx.recv().is_ok() {}
-            return;
+    // Steam can be started, or finish signing in, after the game: keep trying.
+    let mut told = String::new();
+    let steam = loop {
+        match steam::Steam::init() {
+            Ok(s) => break s,
+            Err(e) => {
+                if e != told && !out.send("ERROR", &e) {
+                    return;
+                }
+                told = e;
+            }
+        }
+        let next = Instant::now() + Duration::from_secs(5);
+        while let Some(left) = next.checked_duration_since(Instant::now()) {
+            // Whatever the game asks for meanwhile can't be done. It says everything again later.
+            match rx.recv_timeout(left) {
+                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Ok(_) | Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
         }
     };
     out.send("READY", &steam.my_name());
@@ -131,6 +146,7 @@ fn main() {
     let mut last_state = String::new();
     let mut last_key = String::new();
     let mut sent_at = Instant::now();
+    let mut last_level = None;
     loop {
         if parent.as_ref().map(|w| w.gone()).unwrap_or(false) {
             party::leave(&steam, &mut p);
@@ -187,6 +203,15 @@ fn main() {
             out.send("EVENT", &e);
         }
 
+        // For the Voice Chat page's meter. On its own, so the state isn't sent again for it.
+        let level = p.voice.level();
+        if level != last_level {
+            if let Some((l, open)) = level {
+                out.send("LEVEL", &(l + if open { 1000 } else { 0 }).to_string());
+            }
+            last_level = level;
+        }
+
         // The relay's packet counts change on every pass during a match. On their own they're
         // only worth sending once a second, so the game isn't handed the whole state 20 times.
         let state = party::status_json(&steam, &p);
@@ -202,7 +227,7 @@ fn main() {
             sent_at = Instant::now();
         }
 
-        // Voice chat needs a steady supply of short packets; everything else is fine at 50 ms.
-        std::thread::sleep(Duration::from_millis(if p.voice.busy() { 15 } else { 50 }));
+        // Voice chat and the relay have their own threads; everything here is fine at 50 ms.
+        std::thread::sleep(Duration::from_millis(50));
     }
 }

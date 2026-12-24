@@ -1,0 +1,969 @@
+resource/ui/menus/partyup_voice.menu
+{
+	// PartyUp: Voice Chat. Settings on the left, the devices to pick from on the right.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+		Title
+		{
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"Voice Chat"
+		}
+
+		ImgTopBar
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
+		}
+
+		MatchmakingStatus
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
+		}
+
+		ImgVoiceHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					160
+		}
+
+		LblVoiceHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Voice Chat"
+			pin_to_sibling			ImgVoiceHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchMode
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					SldVolume
+			navDown					BtnKeys
+			pin_to_sibling			ImgVoiceHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_voice"
+			tabPosition				1
+			list
+			{
+				"#SETTING_OFF"	0
+				"Push to Talk"	1
+				"Always On"	2
+				"Muted"	3
+			}
+		}
+
+		BtnKeys
+		{
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			navRight				BtnMic0
+			navUp					SwchMode
+			navDown					SldGain
+			pin_to_sibling			SwchMode
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		ImgGainHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					310
+		}
+
+		LblGainHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Your Microphone"
+			pin_to_sibling			ImgGainHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SldGain
+		{
+			ControlName				SliderControl
+			InheritProperties		SliderControl
+			conCommand				"party_voice_gain"
+			minValue				0.0
+			maxValue				3.0
+			stepSize				0.05
+			inverseFill				0
+			xpos					-22
+			navUp					BtnKeys
+			navDown					SldThreshold
+			pin_to_sibling			ImgGainHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			BtnDropButton
+			{
+				ControlName				RuiButton
+				InheritProperties		WideButton
+				clip 					0
+				autoResize				1
+				pinCorner				0
+				visible					1
+				enabled					1
+				style					SliderButton
+				command					""
+			}
+		}
+
+		LblGain
+		{
+			ControlName				Label
+			xpos					8
+			wide					84
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SldGain
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SldThreshold
+		{
+			ControlName				SliderControl
+			InheritProperties		SliderControl
+			conCommand				"party_voice_threshold"
+			minValue				0.0
+			maxValue				100.0
+			stepSize				1.0
+			inverseFill				0
+			navUp					SldGain
+			navDown					BtnTest
+			pin_to_sibling			SldGain
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			BtnDropButton
+			{
+				ControlName				RuiButton
+				InheritProperties		WideButton
+				clip 					0
+				autoResize				1
+				pinCorner				0
+				visible					1
+				enabled					1
+				style					SliderButton
+				command					""
+			}
+		}
+
+		LblThreshold
+		{
+			ControlName				Label
+			xpos					8
+			wide					84
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SldThreshold
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		// The live level, right under the threshold's slider and on the same scale. The lighter part isn't loud enough to be sent.
+
+		LblLevel
+		{
+			ControlName				Label
+			xpos					-12
+			wide					420
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				"Microphone Level"
+			textAlignment			"west"
+			fgcolor_override		"216 216 216 255"
+			pin_to_sibling			SldThreshold
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		MeterBack
+		{
+			ControlName				ImagePanel
+			xpos					556
+			ypos					446
+			wide					293
+			tall					18
+			zpos					0
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"255 255 255 36"
+		}
+
+		MeterGate
+		{
+			ControlName				ImagePanel
+			xpos					556
+			ypos					446
+			wide					73
+			tall					18
+			zpos					1
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"255 255 255 44"
+		}
+
+		MeterHeard
+		{
+			ControlName				ImagePanel
+			xpos					556
+			ypos					450
+			wide					10
+			tall					10
+			zpos					2
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"90 220 110 255"
+		}
+
+		MeterQuiet
+		{
+			ControlName				ImagePanel
+			xpos					556
+			ypos					450
+			wide					10
+			tall					10
+			zpos					2
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"176 176 176 255"
+		}
+
+		BtnTest
+		{
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			ypos					40
+			navRight				BtnMic0
+			navUp					SldThreshold
+			navDown					SldVolume
+			pin_to_sibling			SldThreshold
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		ImgVolumeHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					540
+		}
+
+		LblVolumeHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Your Party"
+			pin_to_sibling			ImgVolumeHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SldVolume
+		{
+			ControlName				SliderControl
+			InheritProperties		SliderControl
+			conCommand				"party_voice_volume"
+			minValue				0.0
+			maxValue				2.0
+			stepSize				0.05
+			inverseFill				0
+			xpos					-22
+			navUp					BtnTest
+			navDown					SwchMode
+			pin_to_sibling			ImgVolumeHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			BtnDropButton
+			{
+				ControlName				RuiButton
+				InheritProperties		WideButton
+				clip 					0
+				autoResize				1
+				pinCorner				0
+				visible					1
+				enabled					1
+				style					SliderButton
+				command					""
+			}
+		}
+
+		LblVolume
+		{
+			ControlName				Label
+			xpos					8
+			wide					84
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SldVolume
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		DescriptionBack
+		{
+			ControlName				RuiPanel
+			xpos					96
+			ypos					650
+			wide					791
+			tall					240
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					120
+			ypos					666
+			wide					743
+			tall					208
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		LblStatus
+		{
+			ControlName				Label
+			xpos					96
+			ypos					898
+			wide					791
+			tall					70
+			visible					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"255 200 110 255"
+		}
+
+		ImgMicHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					160
+		}
+
+		LblMicHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Microphone"
+			pin_to_sibling			ImgMicHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		BtnMic0
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				0
+			visible					1
+			navUp					BtnMic0
+			navDown					BtnMic1
+			navLeft					BtnKeys
+			xpos					-22
+			pin_to_sibling			ImgMicHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic0
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic0
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic1
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				1
+			visible					0
+			navUp					BtnMic0
+			navDown					BtnMic2
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic1
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic1
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic2
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				2
+			visible					0
+			navUp					BtnMic1
+			navDown					BtnMic3
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic2
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic2
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic3
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				3
+			visible					0
+			navUp					BtnMic2
+			navDown					BtnMic4
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic3
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic3
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic4
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				4
+			visible					0
+			navUp					BtnMic3
+			navDown					BtnMic5
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic4
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic4
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic5
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				5
+			visible					0
+			navUp					BtnMic4
+			navDown					BtnMic6
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic5
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic5
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic6
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				6
+			visible					0
+			navUp					BtnMic5
+			navDown					BtnMic7
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic6
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic6
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnMic7
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				7
+			visible					0
+			navUp					BtnMic6
+			navDown					BtnOut0
+			navLeft					BtnKeys
+			pin_to_sibling			BtnMic6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblMic7
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnMic7
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		ImgOutHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					550
+		}
+
+		LblOutHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Output"
+			pin_to_sibling			ImgOutHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		BtnOut0
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				0
+			visible					1
+			navUp					BtnMic7
+			navDown					BtnOut1
+			navLeft					BtnKeys
+			xpos					-22
+			pin_to_sibling			ImgOutHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut0
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut0
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut1
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				1
+			visible					0
+			navUp					BtnOut0
+			navDown					BtnOut2
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut1
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut1
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut2
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				2
+			visible					0
+			navUp					BtnOut1
+			navDown					BtnOut3
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut2
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut2
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut3
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				3
+			visible					0
+			navUp					BtnOut2
+			navDown					BtnOut4
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut3
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut3
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut4
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				4
+			visible					0
+			navUp					BtnOut3
+			navDown					BtnOut5
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut4
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut4
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut5
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				5
+			visible					0
+			navUp					BtnOut4
+			navDown					BtnOut6
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut5
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut5
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut6
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				6
+			visible					0
+			navUp					BtnOut5
+			navDown					BtnOut7
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut6
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut6
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnOut7
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					740
+			scriptID				7
+			visible					0
+			navUp					BtnOut6
+			navDown					BtnOut7
+			navLeft					BtnKeys
+			pin_to_sibling			BtnOut6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		LblOut7
+		{
+			ControlName				Label
+			xpos					-16
+			wide					140
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnOut7
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			InheritProperties		FooterButtons
+		}
+	}
+}

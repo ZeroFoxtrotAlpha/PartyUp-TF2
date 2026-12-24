@@ -1,5 +1,5 @@
 untyped
-// Party Settings. The switches and the slider change their setting by themselves, the way the
+// Party Settings. The switches change their setting by themselves, the way the
 // game's own options do; this only labels them and explains the one you're on.
 
 global function PartyUp_AddSettingsMenu
@@ -34,9 +34,8 @@ void function PartyUp_InitSettingsMenu()
 	PartyUp_Setting( "SwchSounds", "Party Sounds", "Sounds for invites, party chat and pings." )
 	PartyUp_Setting( "SwchCompact", "Compact Chat", "Keeps notices like \"Thunder is Ready\" out of the chat. The Party page still shows them." )
 	PartyUp_Setting( "SwchColorblind", "Colorblind Colors", "Yellow and white for party chat instead of purple and blue." )
-	PartyUp_Setting( "SwchVoice", "Party Voice Chat", "Talk to your party anywhere, in menus and in matches. Push to Talk needs a key: set Party Push to Talk in Key Bindings. The game's own voice chat isn't changed." )
-	PartyUp_SettingSlider( "SldVolume", "Party Voice Volume", "How loud your party is." )
-	PartyUp_Setting( "BtnKeys", "Key Bindings", "Push to talk, quick chat, ping, ready up and the Party page. They're under Party at the bottom of the list." )
+	PartyUp_Setting( "BtnVoice", "Voice Chat", "Talk to your party anywhere, in menus and in matches. Pick your microphone and output, set how loud everyone is, and when the party hears you." )
+	PartyUp_Setting( "BtnKeys", "Key Bindings", "Push to talk, mute, quick chat, ping, ready up and the Party page. They're under Party at the bottom of the list." )
 	PartyUp_Setting( "SwchPrivate", "Private Party", "While you lead, only people you invite can join. Otherwise your Steam friends can join you from Steam." )
 	PartyUp_Setting( "SwchDnd", "Do Not Disturb", "Ignores party invites, or lets only your favorites invite you." )
 	PartyUp_Setting( "SwchStreamer", "Streamer Mode", "Hides everyone else's names on the party screens and in party chat." )
@@ -52,6 +51,7 @@ void function PartyUp_InitSettingsMenu()
 	AddButtonEventHandler( file.nameBox, UIE_GET_FOCUS, PartyUp_SettingFocused )
 	AddButtonEventHandler( file.nameBox, UIE_CHANGE, PartyUp_SettingsNameTyped )
 
+	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnVoice" ), UIE_CLICK, PartyUp_SettingsVoice )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnKeys" ), UIE_CLICK, PartyUp_SettingsKeys )
 	AddButtonEventHandler( file.nameButton, UIE_CLICK, PartyUp_SettingsName )
 
@@ -64,11 +64,6 @@ void function PartyUp_InitSettingsMenu()
 void function PartyUp_Setting( string name, string label, string help )
 {
 	PartyUp_SettingButton( Hud_GetChild( file.menu, name ), label, help )
-}
-
-void function PartyUp_SettingSlider( string name, string label, string help )
-{
-	PartyUp_SettingButton( Hud_GetChild( Hud_GetChild( file.menu, name ), "BtnDropButton" ), label, help )
 }
 
 void function PartyUp_SettingButton( var button, string label, string help )
@@ -86,6 +81,7 @@ void function PartyUp_SettingFocused( var button )
 void function PartyUp_SettingsOpened()
 {
 	UI_SetPresentationType( ePresentationType.NO_MODELS )
+	SetButtonRuiText( Hud_GetChild( file.menu, "BtnVoice" ), "Voice Chat: " + PartyUp_VoiceMode() )
 	table st = PartyUp_GetStatus()
 	bool leader = st.inParty == true && st.leader == true
 	array<string> nameParts = [ "ImgNameHeader", "LblNameHeader", "TxtName", "BtnName" ]
@@ -107,6 +103,12 @@ void function PartyUp_SettingsClosed()
 {
 	PartyUp_SettingsName( null )
 	SavePlayerSettings()
+}
+
+void function PartyUp_SettingsVoice( var button )
+{
+	PartyUp_SettingsName( null )
+	AdvanceMenu( GetMenu( "PartyUpVoiceMenu" ) )
 }
 
 void function PartyUp_SettingsKeys( var button )

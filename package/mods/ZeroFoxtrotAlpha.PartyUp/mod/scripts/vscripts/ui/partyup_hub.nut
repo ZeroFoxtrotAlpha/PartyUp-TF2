@@ -305,7 +305,8 @@ void function PartyUp_HubMainActions( table st )
 	}
 	if ( st.steam )
 		PartyUp_HubAdd( "people", "Recent Players", "People you've partied with. Invite them again, or favorite, mute and block." )
-	PartyUp_HubAdd( "settings", "Party Settings", "Following, voice chat, the in-match party display, privacy and more." )
+	PartyUp_HubAdd( "voice", "Voice Chat: " + PartyUp_VoiceMode(), "Your microphone and output, how loud everyone is, and when the party hears you." )
+	PartyUp_HubAdd( "settings", "Party Settings", "Following, the in-match party display, privacy and more." )
 	PartyUp_HubAdd( "tools", "Help and Tools", "Key bindings, chat commands, and what to check when something isn't working." )
 	if ( st.inParty )
 		PartyUp_HubAdd( "leave", "Leave Party", st.leader ? "Leave the party. Someone else becomes the leader." : "Leave the party. You stay where you are." )
@@ -478,7 +479,7 @@ void function PartyUp_HubDrawCard( HubSlot slot, table st, int index, bool here 
 
 	Hud_SetVisible( slot.card, card != "" )
 	Hud_SetVisible( slot.name, card == "" )
-	Hud_SetText( slot.name, name.len() > 24 ? name.slice( 0, 23 ) + "..." : name )
+	Hud_SetText( slot.name, PartyUp_Cut( name, 24 ) )
 	if ( card == "" )
 		return
 

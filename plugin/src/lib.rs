@@ -12,12 +12,19 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::time::{Duration, Instant};
 
 const QUEUE_CAP: usize = 64;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+/// A helper that stops is started again this many times, after a short wait.
+const MAX_RESTARTS: u32 = 3;
+const RESTART_WAIT: Duration = Duration::from_secs(3);
 
 struct Bridge {
     started: bool,
+    restarts: u32,
+    restart_at: Option<Instant>,
+    ready_at: Option<Instant>,
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     ready: bool,
@@ -27,10 +34,14 @@ struct Bridge {
     events: VecDeque<String>,
     notices: VecDeque<String>,
     friends: String,
+    level: i32,
 }
 
 static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     started: false,
+    restarts: 0,
+    restart_at: None,
+    ready_at: None,
     child: None,
     stdin: None,
     ready: false,
@@ -40,6 +51,7 @@ static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     events: VecDeque::new(),
     notices: VecDeque::new(),
     friends: String::new(),
+    level: 0,
 });
 
 fn json_str(s: &str) -> String {
@@ -86,10 +98,12 @@ fn plugin_dir() -> Option<PathBuf> {
 }
 
 fn start_helper(b: &mut Bridge) {
-    if b.started {
+    let again = b.restart_at.map(|t| Instant::now() >= t).unwrap_or(false);
+    if b.started && !again {
         return;
     }
     b.started = true;
+    b.restart_at = None;
 
     let Some(exe) = plugin_dir().map(|d| d.join("..").join("bin").join("PartyUpSteam.exe")) else {
         b.error = "Couldn't find the PartyUp folder.".into();
@@ -108,9 +122,10 @@ fn start_helper(b: &mut Bridge) {
     }
     // Lets the helper notice if the game dies without closing the pipe.
     cmd.arg("--parent").arg(std::process::id().to_string());
-    // Hand over a lobby from a Steam invite that launched the game.
+    // Hand over a lobby from a Steam invite that launched the game. Only once: after that, going
+    // back to a party is up to the player.
     let args: Vec<String> = std::env::args().collect();
-    if let Some(i) = args.iter().position(|a| a == "+connect_lobby" || a == "+partyup_lobby") {
+    if let Some(i) = args.iter().position(|a| a == "+connect_lobby" || a == "+partyup_lobby").filter(|_| !again) {
         if let Some(lobby) = args.get(i + 1) {
             cmd.arg("+partyup_lobby").arg(lobby);
         }
@@ -141,6 +156,8 @@ fn read_helper(stdout: std::process::ChildStdout) {
         match kind {
             "READY" => {
                 b.ready = true;
+                b.ready_at = Some(Instant::now());
+                b.error.clear();
                 log::info!("Steam ready as {body}");
             }
             "ERROR" => {
@@ -155,6 +172,7 @@ fn read_helper(stdout: std::process::ChildStdout) {
             "CHAT" => push(&mut b.chat, body.to_string()),
             "EVENT" => push(&mut b.events, body.to_string()),
             "FRIENDS" => b.friends = body.to_string(),
+            "LEVEL" => b.level = body.trim().parse().unwrap_or(0),
             _ => {}
         }
     }
@@ -162,10 +180,20 @@ fn read_helper(stdout: std::process::ChildStdout) {
     b.ready = false;
     b.state.clear();
     b.stdin = None;
-    if b.error.is_empty() {
-        b.error = "The Steam helper stopped. Restart the game to reconnect.".into();
+    let how = b.child.take().and_then(|mut c| c.wait().ok()).map(|s| s.to_string()).unwrap_or_default();
+    log::warn!("Steam helper exited ({how})");
+    // It ran fine for a good while: that's a new problem, not the same one again.
+    if b.ready_at.take().map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(false) {
+        b.restarts = 0;
     }
-    log::warn!("Steam helper exited");
+    if b.restarts < MAX_RESTARTS {
+        b.restarts += 1;
+        b.restart_at = Some(Instant::now() + RESTART_WAIT);
+        b.error = "Reconnecting to Steam...".into();
+        local_notice(&mut b, "PartyUp lost its Steam connection and is reconnecting. If you were in a party, Rejoin Last Party on the Party page gets you back in.");
+    } else {
+        b.error = "PartyUp lost its Steam connection. Restart the game to reconnect.".into();
+    }
 }
 
 /// Sends one command line to the helper. False if it isn't running.
@@ -211,6 +239,7 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_poll_chat);
         register_sq_functions(partyup_poll_event);
         register_sq_functions(partyup_poll_notice);
+        register_sq_functions(partyup_mic_level);
         register_sq_functions(partyup_local_notice);
         register_sq_functions(partyup_set_server_convar);
         register_sq_functions(partyup_get_server_convar);
@@ -305,6 +334,13 @@ fn partyup_poll_event() -> Result<String, String> {
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_PollNotice")]
 fn partyup_poll_notice() -> Result<String, String> {
     Ok(BRIDGE.lock().notices.pop_front().unwrap_or_default())
+}
+
+/// The microphone's level while the Voice Chat page is open: 0 to 100, and 1000 more if it's loud
+/// enough to be sent.
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_MicLevel")]
+fn partyup_mic_level() -> Result<i32, String> {
+    Ok(BRIDGE.lock().level)
 }
 
 /// Lets scripts post a party notice (shown in console and in game chat).

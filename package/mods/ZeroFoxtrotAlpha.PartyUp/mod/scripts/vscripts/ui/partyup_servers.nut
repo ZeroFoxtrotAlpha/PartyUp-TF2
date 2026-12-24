@@ -292,8 +292,7 @@ string function PartyUp_OnOff( bool on )
 string function PartyUp_ServerName( ServerInfo server, int most )
 {
 	string name = strip( StringReplace( PartyUp_StripColors( server.name ), "\n", " ", true ) )
-	if ( name.len() > most )
-		name = name.slice( 0, most ) + "..."
+	name = PartyUp_Cut( name, most )
 	return name.find( "#" ) == 0 ? " " + name : name
 }
 

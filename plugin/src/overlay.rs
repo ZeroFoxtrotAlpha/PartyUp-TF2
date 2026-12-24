@@ -290,6 +290,10 @@ pub fn invite_window(lobby: u64) -> i32 {
             }
             present(chain);
         }
+        // The game is gone: don't stay on the desktop without it.
+        if !game.is_null() && unsafe { IsWindow(game) } == 0 {
+            return DONE;
+        }
         let mut closed = false;
         steam.dispatch(|_, id, data| {
             if id == CB_OVERLAY_ACTIVATED {

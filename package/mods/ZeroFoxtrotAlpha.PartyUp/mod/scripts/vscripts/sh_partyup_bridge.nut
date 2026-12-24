@@ -8,6 +8,7 @@ global function PartyUp_StripColors
 global function PartyUp_IsCommand
 global function PartyUp_ListText
 global function PartyUp_ListFlag
+global function PartyUp_Cut
 
 global function PU_Create
 global function PU_Leave
@@ -24,6 +25,7 @@ global function PU_PollEvent
 global function PU_LocalNotice
 global function PU_SetServerConVar
 global function PU_GetServerConVar
+global function PU_MicLevel
 
 struct
 {
@@ -58,9 +60,10 @@ void function PartyUp_FillDefaults()
 	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk" ]
 	array<string> texts = [ "error", "me", "leaderName", "server", "serverId", "pass", "invite", "partyName", "helperVersion",
 		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord" ]
-	array<string> numbers = [ "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount" ]
+	array<string> numbers = [ "helperId", "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount" ]
 	array<string> lists = [ "members", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",
-		"pings", "notReady", "blockedNames", "mutedNames", "favoriteNames", "people", "netLines", "invitePatches" ]
+		"pings", "notReady", "blockedNames", "mutedNames", "favoriteNames", "people", "netLines", "invitePatches",
+		"mics", "speakers" ]
 	foreach ( key in flags )
 		file.defaults[ key ] <- false
 	foreach ( key in texts )
@@ -82,6 +85,23 @@ bool function PartyUp_ListFlag( table st, string key, int index )
 {
 	array list = expect array( st[ key ] )
 	return index >= 0 && index < list.len() && list[ index ] == true
+}
+
+// The start of a text that's too long for its place. Never cuts a letter like "é" in half: the rest
+// of it wouldn't be valid text anymore.
+string function PartyUp_Cut( string text, int most )
+{
+	if ( text.len() <= most )
+		return text
+	int end = most
+	while ( end > 0 )
+	{
+		var c = text[ end ]
+		if ( ( expect int( c ) & 0xC0 ) != 0x80 )
+			break
+		end--
+	}
+	return text.slice( 0, end ) + "..."
 }
 
 // Titanfall text color codes: "^" and eight hex digits. Server names often carry them; they're
@@ -270,5 +290,16 @@ string function PU_GetServerConVar( string name )
 		return PartyUp_GetServerConVar( name )
 	#else
 		return ""
+	#endif
+}
+
+// The microphone's level while the Voice Chat page is open: 0 to 100, and 1000 more if it's loud
+// enough to be sent. Only the menu scripts can ask.
+int function PU_MicLevel()
+{
+	#if PARTYUP && UI
+		return PartyUp_MicLevel()
+	#else
+		return 0
 	#endif
 }

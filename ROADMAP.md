@@ -50,6 +50,7 @@ Known issues set aside for later; not scheduled for a release.
 
 ## 2.0: Party voice chat
 - [x] **Party voice chat:** voice chat that works across servers, through Steam networking. *(1.7.0-labs.1)*
+- [x] **Voice Chat page:** choose the microphone and output, gain, volume, activation threshold with a live level, and Push to Talk, Always On, Muted or Off. *(1.7.0-labs.2)*
 
 ## VR support (planned, not scheduled)
 For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.

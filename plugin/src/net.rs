@@ -264,16 +264,16 @@ impl Tunnel {
                         api.send_to(from, ACK);
                         return;
                     }
-                    let sock = peers.entry(from).or_insert_with(|| {
-                        // From 127.0.0.2, so the listen server sees an ordinary remote client.
-                        let sock = UdpSocket::bind((MEMBER_ADDR, 0))
-                            .or_else(|_| UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)))
-                            .expect("local UDP socket");
-                        let _ = sock.connect(server);
-                        let _ = sock.set_nonblocking(true);
-                        sock
-                    });
-                    let _ = sock.send(data);
+                    if !peers.contains_key(&from) {
+                        // From 127.0.0.2, so the listen server sees an ordinary remote client. If
+                        // Windows has no port to give right now, their next packet tries again.
+                        let Ok(sock) = UdpSocket::bind((MEMBER_ADDR, 0)).or_else(|_| UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))) else { return };
+                        if sock.connect(server).and_then(|_| sock.set_nonblocking(true)).is_err() {
+                            return;
+                        }
+                        peers.insert(from, sock);
+                    }
+                    let _ = peers[&from].send(data);
                     r.store(now_ms(), Ordering::Relaxed);
                 }) > 0;
                 for (user, sock) in &peers {

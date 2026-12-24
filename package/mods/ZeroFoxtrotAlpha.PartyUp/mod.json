@@ -104,7 +104,37 @@
 		{
 			"Name": "party_voice",
 			"DefaultValue": "1",
-			"HelpString": "Party voice chat: 0 off, 1 push to talk, 2 open mic",
+			"HelpString": "Party voice chat: 0 off, 1 push to talk, 2 always on, 3 muted",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_last",
+			"DefaultValue": "1",
+			"HelpString": "Internal: what unmuting the party microphone goes back to",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_input",
+			"DefaultValue": "",
+			"HelpString": "Internal: the microphone for party voice chat (empty: the Windows default)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_output",
+			"DefaultValue": "",
+			"HelpString": "Internal: the output for party voice chat (empty: the Windows default)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_gain",
+			"DefaultValue": "1.0",
+			"HelpString": "Party voice microphone gain (0.0-3.0)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_threshold",
+			"DefaultValue": "25",
+			"HelpString": "Party voice activation threshold for always on (0-100)",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
@@ -197,6 +227,17 @@
 			"UICallback": {
 				"Before": "PartyUp_AddSettingsMenu"
 			}
+		},
+		{
+			"Path": "ui/partyup_voice.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddVoiceMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_keys.nut",
+			"RunOn": "UI"
 		},
 		{
 			"Path": "ui/partyup_wheel.nut",

@@ -309,21 +309,6 @@ impl Steam {
         }
     }
 
-    /// Steam's microphone recording and voice decoding, if this steam_api64.dll has them.
-    pub fn voice_api(&self) -> Option<crate::voice::VoiceApi> {
-        unsafe {
-            let lib = &self._lib;
-            Some(crate::voice::VoiceApi {
-                user: self.us,
-                start: *lib.get(b"SteamAPI_ISteamUser_StartVoiceRecording\0").ok()?,
-                stop: *lib.get(b"SteamAPI_ISteamUser_StopVoiceRecording\0").ok()?,
-                get: *lib.get(b"SteamAPI_ISteamUser_GetVoice\0").ok()?,
-                decompress: *lib.get(b"SteamAPI_ISteamUser_DecompressVoice\0").ok()?,
-                rate: *lib.get(b"SteamAPI_ISteamUser_GetVoiceOptimalSampleRate\0").ok()?,
-            })
-        }
-    }
-
     /// True once Steam's overlay is running in this process.
     pub fn overlay_enabled(&self) -> bool {
         unsafe {

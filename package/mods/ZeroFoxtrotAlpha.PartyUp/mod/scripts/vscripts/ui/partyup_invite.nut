@@ -225,7 +225,16 @@ string function PartyUp_InviteName( string name )
 {
 	if ( !GetConVarBool( "party_streamer" ) || name.len() == 0 )
 		return name
-	return name.slice( 0, 1 ) + "*****"
+	// A whole letter, however many bytes it takes.
+	int end = 1
+	while ( end < name.len() )
+	{
+		var c = name[ end ]
+		if ( ( expect int( c ) & 0xC0 ) != 0x80 )
+			break
+		end++
+	}
+	return name.slice( 0, end ) + "*****"
 }
 
 // ---------------------------------------------------------------- input

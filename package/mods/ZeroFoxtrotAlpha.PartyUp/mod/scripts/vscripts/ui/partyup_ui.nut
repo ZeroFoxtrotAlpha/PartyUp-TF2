@@ -598,6 +598,7 @@ void function PartyUp_Think()
 		PartyUp_LobbyThink( st )
 		PartyUp_QuickInviteThink( st )
 		PartyUp_ManagerThink( st )
+		PartyUp_KeysThink()
 		if ( !st.steam )
 		{
 			// "Connecting to Steam..." is normal for the first moments; only report real errors, once.

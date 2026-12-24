@@ -309,61 +309,25 @@ resource/ui/menus/partyup_settings.menu
 			pin_to_sibling_corner	LEFT
 		}
 
-		SwchVoice
+		BtnVoice
 		{
 			ControlName				RuiButton
-			InheritProperties		SwitchButton
-			style					DialogListButton
+			InheritProperties		WideButton
 			xpos					-22
 			navUp					SwchDiscord
-			navDown					SldVolume
+			navDown					BtnKeys
 			pin_to_sibling			ImgVoiceHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
-			ConVar					"party_voice"
-			list
-			{
-				"#SETTING_OFF"	0
-				"Push to Talk"	1
-				"Open Mic"	2
-			}
-		}
-
-		SldVolume
-		{
-			ControlName				SliderControl
-			InheritProperties		SliderControl
-			conCommand				"party_voice_volume"
-			minValue				0.0
-			maxValue				2.0
-			stepSize				0.1
-			inverseFill				0
-			navUp					SwchVoice
-			navDown					BtnKeys
-			pin_to_sibling			SwchVoice
-			pin_corner_to_sibling	TOP_LEFT
-			pin_to_sibling_corner	BOTTOM_LEFT
-			BtnDropButton
-			{
-				ControlName				RuiButton
-				InheritProperties		WideButton
-				clip 					0
-				autoResize				1
-				pinCorner				0
-				visible					1
-				enabled					1
-				style					SliderButton
-				command					""
-			}
 		}
 
 		BtnKeys
 		{
 			ControlName				RuiButton
 			InheritProperties		WideButton
-			navUp					SldVolume
+			navUp					BtnVoice
 			navDown					SwchPrivate
-			pin_to_sibling			SldVolume
+			pin_to_sibling			BtnVoice
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
 		}
@@ -373,7 +337,7 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					350
+			ypos					310
 		}
 
 		LblPrivacyHeader
@@ -465,7 +429,7 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					580
+			ypos					540
 		}
 
 		LblSharingHeader
@@ -503,7 +467,7 @@ resource/ui/menus/partyup_settings.menu
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			navUp					SwchSong
-			navDown					SwchVoice
+			navDown					BtnVoice
 			pin_to_sibling			SwchSong
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -520,7 +484,7 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					730
+			ypos					690
 		}
 
 		LblNameHeader
@@ -537,7 +501,7 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				TextEntry
 			xpos					972
-			ypos					782
+			ypos					742
 			wide					560
 			tall					40
 			zpos					3

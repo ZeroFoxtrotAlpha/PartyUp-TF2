@@ -4,7 +4,7 @@
 use crate::net;
 use crate::presence::{self, Activity, Discord, Idle};
 use crate::steam::*;
-use crate::voice::{Mode, Voice, VoiceApi};
+use crate::voice::Voice;
 use std::collections::{HashSet, VecDeque};
 use std::path::PathBuf;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -56,7 +56,7 @@ pub struct Party {
     pings: std::collections::HashMap<u64, i32>,
     pinged_at: Option<Instant>,
     rejoining: bool,
-    last_failed_join: u64,
+    last_failed_join: Option<(u64, Instant)>,
     recent: Vec<u64>,
     /// Everyone (but you) who was in your last party with others, for Invite All Recent.
     last_members: Vec<u64>,
@@ -75,8 +75,8 @@ pub struct Party {
     /// watches these to show the player what to do instead.
     invite_misses: u64,
     jam_misses: u64,
-    /// Steam's voice and relay functions, looked up once.
-    apis: Option<(Option<VoiceApi>, Option<net::RelayApi>)>,
+    /// Steam's relay functions, looked up once.
+    relay: Option<Option<net::RelayApi>>,
     pub voice: Voice,
     /// Our name in the game (it can differ from the Steam name), so the others' HUD finds us.
     ign: String,
@@ -325,29 +325,28 @@ fn save_recent(p: &Party) {
     write_file("recent.txt", &p.recent.iter().map(|id| id.to_string()).collect::<Vec<_>>().join("\n"));
 }
 
+/// Moves `now` to the front of `recent`. False if they're the first ones already, in any order.
+fn newest_first(recent: &mut Vec<u64>, now: &[u64]) -> bool {
+    if now.iter().all(|m| recent.iter().take(now.len()).any(|r| r == m)) {
+        return false;
+    }
+    recent.retain(|r| !now.contains(r));
+    recent.splice(0..0, now.iter().copied());
+    recent.truncate(RECENT_MAX);
+    true
+}
+
 /// Remembers the people you've partied with, newest first.
 fn note_recent(s: &Steam, p: &mut Party) {
     load_saved(p);
     let me = s.me();
-    let mut changed = false;
-    for m in p.members.clone() {
-        if m == me {
-            continue;
-        }
-        if p.recent.first() != Some(&m) {
-            p.recent.retain(|r| *r != m);
-            p.recent.insert(0, m);
-            changed = true;
-        }
-    }
-    if changed {
-        p.recent.truncate(RECENT_MAX);
+    let others: Vec<u64> = p.members.iter().copied().filter(|m| *m != me).collect();
+    if newest_first(&mut p.recent, &others) {
         save_recent(p);
     }
 
     // Your last party: everyone who was in this one at some point. A new party starts a new
     // list once someone else is in it.
-    let others: Vec<u64> = p.members.iter().copied().filter(|m| *m != me).collect();
     if others.is_empty() {
         return;
     }
@@ -405,14 +404,14 @@ pub fn invite_recent(s: &Steam, p: &mut Party) {
 /// After a crash or restart: rejoin the party you were in, if it was recent.
 pub fn rejoin(s: &Steam, p: &mut Party) {
     if p.lobby != 0 || p.creating {
-        return;
+        return p.notice("You're in a party already.");
     }
     let saved = read_file("last_party.txt");
     let mut parts = saved.split_whitespace();
     let lobby: u64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
     let when: u64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
     if lobby == 0 || now_secs().saturating_sub(when) > REJOIN_WINDOW_SECS {
-        return;
+        return p.notice("There's no party to go back to. You can rejoin one for 15 minutes after a crash or restart.");
     }
     p.rejoining = true;
     p.notice("Rejoining your party...");
@@ -435,11 +434,12 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
         CB_LOBBY_ENTER => {
             let Some(e) = read::<LobbyEnter>(data) else { return };
             if e.response != ENTER_RESPONSE_SUCCESS {
-                // Steam can report one failed join twice; only say it once.
-                if p.last_failed_join == e.lobby {
+                // Steam can report one failed join twice; only say it once. A new try later counts.
+                if p.last_failed_join.map(|(l, at)| l == e.lobby && at.elapsed() < Duration::from_secs(3)).unwrap_or(false) {
                     return;
                 }
-                p.last_failed_join = e.lobby;
+                p.last_failed_join = Some((e.lobby, Instant::now()));
+                p.invite = p.invite.filter(|(l, _)| *l != e.lobby);
                 if p.rejoining {
                     p.rejoining = false;
                     remove_file("last_party.txt");
@@ -457,7 +457,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 return;
             }
             p.rejoining = false;
-            p.last_failed_join = 0;
+            p.last_failed_join = None;
+            p.invite = p.invite.filter(|(l, _)| *l != e.lobby); // accepted, here or in Steam
+            p.shown_presence.clear(); // it names the party
             if p.lobby != 0 && p.lobby != e.lobby {
                 s.leave_lobby(p.lobby);
             }
@@ -473,7 +475,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             s.set_member_data(e.lobby, "afk", if p.afk { "1" } else { "" });
             s.set_member_data(e.lobby, "ign", &p.ign);
             s.set_member_data(e.lobby, "card", &p.card);
-            if let (_, Some(relay)) = apis(s, p) {
+            if let Some(relay) = relay_api(s, p) {
                 relay.init_relay(); // so the first words of voice chat aren't lost
             }
             refresh_members(s, p);
@@ -544,7 +546,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             let Some(from) = net::identity_at(data, 0) else { return };
             let ours = p.tunnel.as_ref().map(|t| t.peer == from).unwrap_or(false);
             let member = p.lobby != 0 && s.members(p.lobby).contains(&from) && !p.blocked.contains(&from);
-            match apis(s, p).1 {
+            match relay_api(s, p) {
                 Some(relay) if ours || member => relay.accept(from),
                 _ => log::warn!("Refused a connection from {} (not in the party)", s.name_of(from)),
             }
@@ -613,6 +615,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
 }
 
 pub fn leave(s: &Steam, p: &mut Party) {
+    if let Some(mut window) = p.invite_window.take() {
+        let _ = window.kill();
+    }
     if p.lobby != 0 {
         s.leave_lobby(p.lobby);
     }
@@ -624,15 +629,14 @@ pub fn leave(s: &Steam, p: &mut Party) {
     p.ready_server.clear();
     stop_hosting(s, p, false);
     p.tunnel = None;
-    let voice = apis(s, p).0;
-    p.voice.stop(voice);
+    p.voice.stop();
     s.clear_rich_presence();
     p.shown_presence.clear();
 }
 
-/// Steam's voice and relay functions, looked up the first time they're needed.
-fn apis(s: &Steam, p: &mut Party) -> (Option<VoiceApi>, Option<net::RelayApi>) {
-    *p.apis.get_or_insert_with(|| (s.voice_api(), s.relay_api()))
+/// Steam's relay functions, looked up the first time they're needed.
+fn relay_api(s: &Steam, p: &mut Party) -> Option<net::RelayApi> {
+    *p.relay.get_or_insert_with(|| s.relay_api())
 }
 
 // ------------------------------------------------------------------ commands from the game
@@ -686,6 +690,13 @@ pub fn invite_user(s: &Steam, p: &mut Party, user: u64) {
 
 fn send_invite(s: &Steam, p: &mut Party, lobby: u64, user: u64) {
     let name = who(s, p, user, false);
+    let here = s.members(lobby);
+    if here.contains(&user) {
+        return p.notice(&format!("{} is in your party already.", who(s, p, user, true)));
+    }
+    if here.len() >= MAX_PARTY as usize {
+        return p.notice(&format!("Your party is full, so {name} can't be invited."));
+    }
     if s.invite_user(lobby, user) {
         p.notice(&format!("Invite sent to {name}."));
     } else {
@@ -825,14 +836,13 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
                 send_control(s, p, &format!("MARK {arg}"));
             }
         }
-        "VOICE" => {
-            p.voice.mode = Mode::parse(arg);
-            if p.voice.mode == Mode::Off {
-                let voice = apis(s, p).0;
-                p.voice.stop(voice);
-            }
-        }
-        "VOLUME" => p.voice.volume = arg.parse::<f32>().unwrap_or(100.0).clamp(0.0, 200.0) / 100.0,
+        "VOICE" => p.voice.set_mode(arg),
+        "VOLUME" => p.voice.set_volume(arg),
+        "GAIN" => p.voice.set_gain(arg),
+        "THRESHOLD" => p.voice.set_threshold(arg),
+        "MIC" => p.voice.set_mic(arg),
+        "SPEAKER" => p.voice.set_speaker(arg),
+        "VOICETEST" => p.voice.set_test(arg),
         "TALK" => p.voice.talk(arg == "1"),
         "AFK" => p.afk_on = arg == "1",
         "SONG" => {
@@ -1185,7 +1195,7 @@ fn update_pings(s: &Steam, p: &mut Party) {
     }
     p.pinged_at = Some(Instant::now());
     p.pings.clear();
-    let relay = apis(s, p).1;
+    let relay = relay_api(s, p);
     let (Some(t), Some(api)) = (&p.tunnel, relay) else { return };
     let targets = if t.peer == 0 { others(s, p) } else { HashSet::from([t.peer]) };
     p.pings = targets.into_iter().map(|id| (id, api.ping(id))).collect();
@@ -1210,6 +1220,8 @@ pub fn tick(s: &Steam, p: &mut Party) {
     slow_tick(s, p);
     discord_tick(s, p);
     if p.lobby == 0 {
+        // The Voice Chat page works without a party, too.
+        p.voice.tick(None, &HashSet::new(), &HashSet::new());
         return;
     }
     let me = s.me();
@@ -1218,8 +1230,8 @@ pub fn tick(s: &Steam, p: &mut Party) {
 
     let peers = others(s, p);
     let hear = peers.iter().copied().filter(|u| !p.muted.contains(u) && !p.blocked.contains(u)).collect();
-    let (voice, relay) = apis(s, p);
-    p.voice.tick(voice, relay, &peers, &hear);
+    let relay = relay_api(s, p);
+    p.voice.tick(relay, &peers, &hear);
 
     // Host: say who's coming in, once each.
     for user in p.tunnel.as_ref().map(|t| t.take_joined()).unwrap_or_default() {
@@ -1386,11 +1398,18 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let jams = p.members.iter().map(|m| json_str(&presence::jam_link(&s.member_data(p.lobby, *m, "jam")).unwrap_or_default())).collect::<Vec<_>>().join(",");
     let afk = flags(&|m| s.member_data(p.lobby, m, "afk") == "1");
     let talking = flags(&|m| p.voice.talking(m, s.me()));
+    // To pick from, while the Voice Chat page is open.
+    let listed = |all: Vec<crate::audio::Device>| {
+        let one = |d: &crate::audio::Device| format!("{{\"id\":{},\"name\":{}}}", json_str(&d.id), json_str(&shown_name(&d.name)));
+        all.iter().map(one).collect::<Vec<_>>().join(",")
+    };
+    let (mics, speakers) = p.voice.devices();
+    let (mics, speakers) = (listed(mics), listed(speakers));
     let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}]}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1402,6 +1421,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&invite),
         json_str(&party_name),
         json_str(VERSION),
+        std::process::id(),
         p.private,
         json_str(&p.dnd.to_string()),
         p.streamer,
@@ -1437,7 +1457,9 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         afk,
         talking,
         p.afk,
-        json_str(&p.voice.error),
+        json_str(&p.voice.error()),
+        mics,
+        speakers,
         p.discord.status(),
         cards,
         p.invite_count,
@@ -1455,6 +1477,18 @@ mod tests {
         for bad in ["", "ping mp_x 1 2", "ping mp_x 1 2 3 4", "boom mp_x 1 2 3", "ping mp_x\"} 1 2 3", "ping mp_x 1 2 9999999", "ping mp_x a b c"] {
             assert!(parse_mark(bad).is_none(), "{bad}");
         }
+    }
+
+    #[test]
+    fn recent_players_only_change_when_someone_new_is_there() {
+        let mut recent = vec![1, 2, 3];
+        assert!(!newest_first(&mut recent, &[]));
+        assert!(!newest_first(&mut recent, &[2, 1]), "already the newest, in whatever order");
+        assert!(newest_first(&mut recent, &[3, 9]));
+        assert_eq!(recent, [3, 9, 1, 2]);
+        assert!(!newest_first(&mut recent, &[9, 3]));
+        assert!(newest_first(&mut recent, &(100..140).collect::<Vec<_>>()));
+        assert_eq!(recent.len(), RECENT_MAX);
     }
 
     #[test]

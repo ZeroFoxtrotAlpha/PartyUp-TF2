@@ -30,7 +30,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
 
-**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick Open Mic in Party Settings.
+**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
 **Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match and party size. Friends who have the game open with PartyUp can join from there, unless the party is private. **Discord Status** in Party Settings turns it off.
 
@@ -65,7 +65,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 | `/p keys` | Open the Key Bindings page |
 | `/p find [map or mode]` / `/p servers` | Join the busiest server with room for the party / list them all |
 | `/p switch` | Switch teams in a private match lobby |
-| `/p voice off/push/open` | Party voice chat |
+| `/p voice` | Open Voice Chat. `/p voice off/push/always/mute` changes the mode |
 | `/p jam <link>` | Share a Spotify Jam link (or copy the link and use **Share Spotify Jam** on the Party page) |
 | `/p settings` | Open Party Settings |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
@@ -78,7 +78,7 @@ Every `/p` command also works in the console as `party <command>`, for example `
 
 ## Key bindings
 
-The game's **Controls > Mouse/Keyboard Bindings** page has a **Party** section: the Party page, quick chat, party chat, push to talk, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
+The game's **Controls > Mouse/Keyboard Bindings** page has a **Party** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
 
 ## Limits
 
@@ -100,4 +100,4 @@ PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any
 
 You can keep launching the game from FlightCore after installing.
 
-The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`).
+The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`). Voice chat uses the Opus codec; its license is in `THIRD-PARTY.txt`.
