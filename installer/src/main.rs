@@ -18,6 +18,9 @@
 
 mod app;
 mod core;
+mod mods;
+mod northstar;
+mod deps;
 
 use crate::core::*;
 use std::path::PathBuf;
@@ -30,8 +33,14 @@ fn message(title: &str, text: &str, error: bool) {
 }
 
 fn main() {
-    cleanup_self_update();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // After a self-update the new manager is started with /replace <old exe>: delete the old one.
+    let replaced = args
+        .iter()
+        .position(|a| a.eq_ignore_ascii_case("/replace") || a.eq_ignore_ascii_case("-replace"))
+        .and_then(|i| args.get(i + 1))
+        .map(PathBuf::from);
+    cleanup_self_update(replaced);
     let has = |flag: &str| args.iter().any(|a| a.eq_ignore_ascii_case(flag) || a.eq_ignore_ascii_case(&flag.replace('/', "-")));
     let quiet = has("/quiet");
     let path_arg = args
@@ -56,7 +65,7 @@ fn main() {
         }
     });
 
-    let game = path_arg.or_else(saved_game_dir).or_else(find_titanfall).filter(|p| is_northstar_dir(p));
+    let game = path_arg.or_else(saved_game_dir).or_else(find_titanfall).filter(|p| is_titanfall_dir(p));
 
     // ---- scripted use
     if quiet || has("/install") || has("/update") || has("/uninstall") || has("/zip") {
@@ -101,11 +110,11 @@ fn main() {
     }
 
     // ---- the manager window
-    let auto_install = !has("/manager") && game.as_deref().and_then(installed_version).is_none();
+    let auto_install = !has("/manager") && game.as_deref().map(|g| installed_version(g).is_none() || northstar::northstar_version(g).is_none()).unwrap_or(false);
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("PartyUp Manager")
-        .with_inner_size([780.0, 600.0])
+        .with_inner_size([860.0, 660.0])
         .with_min_inner_size([620.0, 480.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../package/icon.png"))) {
         viewport = viewport.with_icon(icon);

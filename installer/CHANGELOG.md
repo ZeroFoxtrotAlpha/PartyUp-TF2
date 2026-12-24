@@ -2,6 +2,75 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.0
+
+First stable release since 0.1.0. Everything from the 0.2.0 testing builds:
+
+- New Home: a checklist of Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager. Install Everything / Update Everything does Northstar, PartyUp and the manager in one click. Play starts Steam and the EA app if needed, then the game.
+- Installs and updates Northstar itself, so FlightCore isn't needed.
+- Mods tab: installed mods in the game folder and in r2modman / Thunderstore Mod Manager profiles.
+- Versions: pick your PartyUp channel there, and install any release from All Versions, older ones included.
+- Tools → Folders: set the Titanfall 2 folder, and point to steam.exe or EADesktop.exe if they aren't found.
+- Network tab checks the Steam relay instead of ports and UPnP, and removes the old UDP 37015 firewall rule.
+- Updating the manager removes old copies of itself.
+- Fixed Northstar downloads getting cut off on slower connections.
+- Title Case across the menus.
+
+## 0.2.0-testing.7
+
+- **Fixed: "The Northstar download isn't a zip file (Could not find EOCD)".** Downloads had a two-minute limit for the whole file, so a big download like Northstar could arrive cut short on a slower connection. Now only a stalled connection times out, a download that arrives short is reported as cut off (with how much arrived), and Northstar's download is tried a second time before giving up.
+
+## 0.2.0-testing.6
+
+- **Updating cleans up old managers.** Every time it starts, the manager removes older copies of itself from its folder (`PartyUp-Manager-<version>.exe` for its own version or older, a browser's `(1)` copies, and leftovers from an update), and keeps trying for a minute while the old one closes. Newer copies, channel-named copies (`...-labs.exe`) and anything else in the folder are left alone.
+
+## 0.2.0-testing.5
+
+- **New Home: one click to install, one click to play.** Home is now a checklist of everything PartyUp needs: Steam, the EA app, Titanfall 2, Northstar, PartyUp and the manager itself, each marked OK, Missing or Update. Steam and the EA app show whether they're running, with **Start** buttons.
+  - **Install Everything / Update Everything** installs or updates Northstar and PartyUp in one go, and updates the manager last (it restarts into the new version). It doesn't install Steam or the EA app.
+  - **Play** starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar. It's the only launch button: **Launch with Steam** is gone, here and on the Mods tab.
+  - No Titanfall 2 yet: **Install in Steam** opens its install page in Steam.
+- **First run installs everything:** a new install (no Northstar or no PartyUp in the Titanfall 2 folder) installs Northstar and PartyUp once GitHub answers.
+- **Tools → Folders:** choose the Titanfall 2 folder, and point the manager to steam.exe or EADesktop.exe (or Origin.exe) if they're installed somewhere it can't find. **Reset** goes back to finding them on its own.
+- **When GitHub can't be reached,** Home says so instead of "up to date", and points to Tools → Install from a Zip File.
+- A leftover PartyUp helper no longer counts as the game running, and an update that's only for the manager doesn't ask you to close the game.
+- The PartyUp channel picker moved to the top of **Versions**.
+- **Mod managers** is now **Mods**, and its description wraps instead of being cut off.
+- Title Case for every tab, heading, button and window title.
+- The window opens a bit larger.
+
+## 0.2.0-testing.4
+
+- **Install and update Northstar** from the manager, like FlightCore: **Tools** shows the installed and newest Northstar with **Install / Update / Repair Northstar**, and Home shows the Northstar version with an install or update button when one is needed. It downloads the newest Northstar release from GitHub, replaces Northstar's own mods, and keeps your other mods, PartyUp and `ns_startup_args.txt`. A Titanfall 2 folder without Northstar can now be picked.
+- **Go back to an older PartyUp:** **Versions → All versions** lists every release with **Install**, **Update**, **Downgrade** or **Reinstall**.
+- **Go back to the stable manager:** setting **Tools → Manager updates** to Stable on a testing manager offers the newest stable manager on Home, even though its version number is lower.
+- **Mod managers tab shows installed mods:** the mods in your Titanfall 2 folder and in each r2modman or Thunderstore Mod Manager profile, with version and on/off. Northstar's own mods are hidden unless you tick **Show Northstar's own mods**. Profiles keep Install PartyUp, Launch and Folder.
+- **Removed:** the Thunderstore and FlightCore sections of the Mod managers tab.
+
+## 0.2.0-testing.3
+
+- **Launch with Steam** next to **Launch with EA app** on Home, for Steam copies of Titanfall 2. Steam starts the game with `-northstar` itself, so the Steam overlay (Shift+Tab) works and the EA app isn't what starts it. Steam may ask once to allow the launch option. Non-Steam copies keep a single **Launch Game** button.
+- The Mod managers tab's profiles get **Launch (Steam)** and **Launch (EA)** the same way.
+
+## 0.2.0-testing.2
+
+- **Updating the manager leaves one copy.** The new version is saved as `PartyUp-Manager-<version>.exe` next to the old one, started, and it deletes the old exe once that has closed (it keeps trying for 20 seconds). A manager that an older version updated in place renames itself to match its version.
+- **No more outdated Labs builds.** A Labs build older than the stable release (its feature has already shipped) isn't offered on Versions or Home any more. Labs users with no current playtest get the newest alpha, beta or stable build instead.
+
+## 0.2.0-testing.1
+
+For PartyUp 1.6, where private matches run through the Steam relay.
+
+- **Network tab rewritten.** Check My Network now checks what hosting actually needs since PartyUp 1.6: Steam running, Steam's servers reachable, and Steam's relay network for Titanfall 2. The UPnP, CGNAT, double NAT and IPv6 checks, the UDP 37015 port test and the "Allow hosting through Windows Firewall" button are gone: none of them matter with the relay.
+- **Old firewall rule cleanup.** If the UDP 37015 rule from the 1.5 Labs builds is still there, the Network tab offers to remove it.
+- **Launch Game** replaces Launch Northstar on Home (it still starts the game through Northstar).
+- **New Mod managers tab:**
+  - **Thunderstore:** shows the newest approved PartyUp on Thunderstore and installs, updates or repairs it from there. Thunderstore updates wait for moderator approval, so GitHub can be ahead.
+  - **r2modman and Thunderstore Mod Manager:** lists your Northstar profiles with the PartyUp version in each. **Install / Update / Repair** puts your channel's build into a profile, **Launch** starts Northstar with that profile (like Start modded), **Folder** opens it.
+  - **FlightCore:** finds FlightCore and the Titanfall 2 folder it uses, offers **Use this folder** if it differs from the manager's, and **Open FlightCore**. FlightCore still can't install PartyUp itself, but launches it fine.
+- Wording: saved groups are gone from PartyUp, so the manager no longer mentions them.
+- Bug reports include the new network check.
+
 ## 0.1.0
 
 First release of the standalone PartyUp Manager. It replaces the old per-version `PartyUp-Setup` exe.
