@@ -2,6 +2,7 @@ untyped
 // PartyUp UI: party screen (Networks menu + footer buttons), console command,
 // and follow-the-leader. Steam work is done by the PartyUp plugin (PartyUp_* natives).
 
+global function PartyUp_CurrentServer
 global function PartyUp_UIInit
 global function PartyUp_ConCommand
 global function PartyUp_OpenPartyDialog
@@ -293,7 +294,13 @@ bool function PartyUp_CanRejoinLeader( table st )
 
 bool function PartyUp_LeaderUsesRelay( table st )
 {
-	return "hostKind" in st && st.hostKind == "relay"
+	if ( !( "hostKind" in st && st.hostKind == "relay" ) )
+		return false
+	// The leader shared a server-list id: that's a public server, which the relay can't reach,
+	// even if the leader's hosting was left on. Join it the normal way.
+	if ( "serverId" in st && st.serverId != "" )
+		return false
+	return true
 }
 
 // Leader, back in our own lobby, recently in a match: the Party page's rejoin label, or "".
@@ -410,6 +417,7 @@ void function PartyUp_LeaderRejoinServer( string serverName, string serverId )
 		PU_LocalNotice( "Couldn't rejoin " + serverName + ": " + NSGetAuthFailReason() )
 		return
 	}
+	PartyUp_LoadoutsLeftRelay()
 	NSConnectToAuthedServer()
 	PartyUp_WaitUntilIn( serverName )
 }
@@ -477,7 +485,10 @@ void function PartyUp_Think()
 				file.hostedName = ""
 			else if ( server != "" && IsLobby() && GetMenuVarBool( "isPrivateMatch" ) )
 				file.hostedName = server
-			else if ( server != "" && file.hostedName != "" && server != file.hostedName )
+			// Hosting was left on, and we're in a match we never had a private lobby for (straight
+			// into a public server from the server browser), or on a different server than the
+			// one we hosted: that isn't our private match.
+			else if ( server != "" && ( file.hostedName == "" ? !IsLobby() : server != file.hostedName ) )
 			{
 				file.hostedName = ""
 				PU_Command( "HOSTSTOP", "auto" )
@@ -855,7 +866,7 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 			return
 		}
 		PU_LocalNotice( "Joining " + serverName + " through the Steam relay (no port forwarding). Your loadouts come with you." )
-		PartyUp_LoadoutsRelayJoined()
+		PartyUp_LoadoutsRelayJoined( serverName )
 		// 127.0.0.2, not 127.0.0.1: the engine treats 127.0.0.1 as its own local server.
 		ClientCommand( "connect 127.0.0.2:" + relaySt.tunnelPort )
 		// The game itself gives up after about 10 seconds ("Connection to server timed out").
@@ -961,6 +972,7 @@ void function PartyUp_FollowTo( string serverName, string password, string serve
 	if ( !PartyUp_StillFollowing( serverName ) )
 		return
 
+	PartyUp_LoadoutsLeftRelay()
 	NSConnectToAuthedServer()
 	string err = PartyUp_WaitUntilIn( serverName )
 	if ( err == "timeout" )

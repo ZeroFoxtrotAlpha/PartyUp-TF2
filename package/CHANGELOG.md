@@ -1,5 +1,14 @@
 # Changelog
 
+## Next (on alpha, not released yet)
+
+- **Loadout changes made in a private match are kept.** The host's server only has a stand-in copy of your data, so edits made there used to vanish when you left. They're now saved to your own loadouts when you're back in your own lobby, and carried into your next private match if you go straight to another one. Anything you haven't unlocked yourself is reported instead of saved.
+- **Loadouts no longer revert on public servers.** PartyUp only re-sends your loadouts in a private match you joined through the relay, after that join has actually happened, never on a public server, even if the leader's hosting was left on or you joined another server from the browser.
+
+## 1.6.2-beta.1 (beta)
+
+- **Fixed: "the Steam relay didn't open" when following the leader to a public server.** If the leader's private match hosting was still on when they joined a public server straight from the server browser, members tried to reach that server through the Steam relay and failed three times. The leader now turns hosting off as soon as they're in a match that didn't start from their own private lobby, and members join any server that's in the server list the normal way, even if the leader's hosting was left on.
+
 ## 1.6.1
 
 Fixes for following the leader, joining private matches and loadouts, plus Invite Recents and clearer ready status. Install it on every PC in the party.

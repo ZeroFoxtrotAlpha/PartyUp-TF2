@@ -16,7 +16,7 @@ global function PartyUp_LeadsPartyNotHosting
 global function PartyUp_DiagLines
 global function PartyUp_KeyLines
 
-const string PARTYUP_VERSION = "1.6.1"
+const string PARTYUP_VERSION = "1.6.2"
 const string RELEASES_URL = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases"
 const string LATEST_API = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest"
 
