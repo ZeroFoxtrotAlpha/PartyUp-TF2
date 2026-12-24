@@ -68,9 +68,10 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Tools → Folders:** choose the Titanfall 2 folder, and point to `steam.exe` or `EADesktop.exe` if they aren't found *(manager 0.2.0)*
 - [x] **Self-update cleanup:** removes older copies of the manager from its folder on every start *(manager 0.2.0)*
 - [x] Title Case across the manager's menus *(manager 0.2.0)*
-- [ ] **Player counts:** the current number of Northstar players online (and servers up) on Home, and how many of your Steam friends are playing.
-- [ ] **Servers tab:** a list of populated Northstar servers (players, map, mode, ping), with a way to start the game and join one. Each server shows the mods it needs, and once the Mods tab can install mods (from Thunderstore), joining installs or updates any you're missing first, so you're in sync with the server.
-- [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.
+- [x] **Player counts:** how many pilots are online and on how many servers, and which of your Steam friends are playing, on Home *(manager 0.3.0, testing)*
+- [x] **Servers tab:** populated Northstar servers with players, map, mode and region, and the mods each one needs. Join gets any you're missing from Thunderstore, starts the game and joins. No ping: Northstar doesn't give out server addresses until you join *(manager 0.3.0, testing)*
+- [x] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles *(manager 0.3.0, testing)*
+- [x] **New window:** a new look for the whole manager *(manager 0.3.0, testing)*
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built (the existing Invite and Party screens still need a pass).

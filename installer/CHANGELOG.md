@@ -2,6 +2,28 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.1
+
+New look, a server list, and a full mod manager. Not tried on Windows or in the game yet, so expect rough edges.
+
+**New**
+- **New window.** Sidebar with Play always at the bottom, a proper Home, progress for every download, Cancel, and pop-up notices. It remembers its size.
+- **Servers.** Who's playing what on Northstar right now, with search, mode and region filters. Pick a server to see the mods it needs. **Join** gets the missing ones from Thunderstore in the exact version, switches off what the server doesn't allow, starts the game and joins. The next normal Play puts your mods back the way they were.
+- **Mods.** Browse Thunderstore's Northstar mods and install them with everything they need. Update one or all, switch on and off, go to an older version, remove (with Undo).
+- **Home** shows how many pilots are online, the busiest servers, and which Steam friends are in Titanfall 2.
+- **Playing With:** use your Titanfall 2 folder or an r2modman / Thunderstore Mod Manager profile, for Play, Join and Mods.
+- **Tools:** the manager can minimize when the game starts.
+- F5 refreshes, Ctrl+1 to Ctrl+7 switch pages, Esc closes details.
+
+**Fixed**
+- r2modman and Thunderstore Mod Manager profiles were never found (the manager looked in the wrong folder).
+- Launching a profile whose path has a space in it, which is every Thunderstore Mod Manager profile, used the wrong folder.
+- Switching a mod on or off could make Northstar throw away its mod list if that file didn't exist yet.
+
+**Good to know**
+- No ping in the server list: Northstar doesn't give out server addresses until you join.
+- Joining a server uses a small script mod that's only there for that launch. If a join goes wrong, press Play instead; that removes it.
+
 ## 0.2.0
 
 First stable release since 0.1.0. Everything from the 0.2.0 testing builds:

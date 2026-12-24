@@ -1,7 +1,9 @@
 //! PartyUp Manager logic: finding the game, installing, updating, backups, network checks,
 //! bug reports. The window lives in app.rs; this file has no UI.
-#![allow(dead_code)]
 
+use crate::http::*;
+use crate::modman::EnabledMods;
+use crate::sys::{self, hidden, setting, set_setting};
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
@@ -14,49 +16,14 @@ pub const MOD_NAME: &str = "PartyUp";
 pub const TITANFALL_APPID: &str = "1237970";
 pub const RELEASES_API: &str = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases?per_page=30";
 pub const RELEASES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases";
+pub const ISSUES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues";
+#[cfg(windows)]
 pub const SETTINGS_KEY: &str = "Software\\ZeroFoxtrotAlpha\\PartyUp";
-
-pub fn plain_notes(md: &str, max: usize) -> String {
-    let mut out = String::new();
-    for line in md.lines() {
-        let mut l = line.trim().trim_start_matches('#').trim_start_matches('>').trim().replace("**", "").replace('`', "");
-        if l.starts_with("- ") || l.starts_with("* ") {
-            l = format!("\u{2022} {}", &l[2..]);
-        }
-        if l.starts_with("![") || l.starts_with("<") {
-            continue;
-        }
-        // [text](link) -> text
-        while let (Some(a), Some(b)) = (l.find("]("), l.find('[')) {
-            let Some(c) = l[a..].find(')') else { break };
-            if b > a {
-                break;
-            }
-            l = format!("{}{}{}", &l[..b], &l[b + 1..a], &l[a + c + 1..]);
-        }
-        if l.is_empty() && out.ends_with("\n\n") {
-            continue;
-        }
-        out.push_str(&l);
-        out.push('\n');
-        if out.chars().count() > max {
-            let cut: String = out.chars().take(max).collect();
-            return format!("{}...\n\nFull notes: {RELEASES_PAGE}", cut.trim_end());
-        }
-    }
-    out.trim().to_string()
-}
-
 
 // ---------------------------------------------------------------- network check
 
 pub const FIREWALL_RULE: &str = "PartyUp Northstar hosting (UDP 37015)";
 
-
-pub fn hidden(cmd: &mut std::process::Command) -> &mut std::process::Command {
-    use std::os::windows::process::CommandExt;
-    cmd.creation_flags(0x0800_0000) // CREATE_NO_WINDOW
-}
 
 pub fn firewall_rule_exists() -> bool {
     let out = hidden(&mut std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={FIREWALL_RULE}")])).output();
@@ -68,23 +35,7 @@ pub fn firewall_rule_exists() -> bool {
 
 /// Removes the old hosting rule (PartyUp 1.5 labs builds before the Steam relay) through an admin prompt.
 pub fn remove_firewall_rule() {
-    use windows_sys::Win32::UI::Shell::ShellExecuteW;
-    use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
-    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-    let verb = wide("runas");
-    let file = wide("netsh.exe");
-    let params = wide(&format!("advfirewall firewall delete rule name=\"{FIREWALL_RULE}\""));
-    unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), params.as_ptr(), std::ptr::null(), SW_HIDE) };
-}
-
-pub fn copy_to_clipboard(text: &str) {
-    use std::io::Write;
-    if let Ok(mut child) = hidden(&mut std::process::Command::new("clip")).stdin(std::process::Stdio::piped()).spawn() {
-        if let Some(stdin) = child.stdin.as_mut() {
-            let _ = stdin.write_all(text.as_bytes());
-        }
-        let _ = child.wait();
-    }
+    sys::run_as_admin("netsh.exe", &format!("advfirewall firewall delete rule name=\"{FIREWALL_RULE}\""));
 }
 
 pub fn local_ipv4() -> Option<std::net::Ipv4Addr> {
@@ -99,11 +50,29 @@ pub fn local_ipv4() -> Option<std::net::Ipv4Addr> {
 /// Titanfall 2's Steam app id (the Steam relay config is per game).
 pub const TF2_APPID: u32 = 1237970;
 
+/// The result of Check My Network.
+#[derive(Clone, Default)]
+pub struct NetCheck {
+    /// (what, how it is, fine?)
+    pub items: Vec<(String, String, bool)>,
+    pub good: bool,
+    pub verdict: String,
+}
+
+impl NetCheck {
+    /// As plain text, for copying and bug reports.
+    pub fn lines(&self) -> Vec<String> {
+        let mut out: Vec<String> = self.items.iter().map(|(what, how, _)| format!("{what}: {how}")).collect();
+        out.push(format!("RESULT: {}{}", if self.good { "GOOD. " } else { "" }, self.verdict));
+        out
+    }
+}
+
 /// Can this PC host (and join) PartyUp private matches? Since PartyUp 1.6 they run through the
 /// Steam relay: no ports, UPnP or firewall rules, only Steam online and the relay network reachable.
-pub fn network_check() -> Vec<String> {
+pub fn network_check() -> NetCheck {
     use std::time::Instant;
-    let steam_running = procs::list().iter().any(|(_, n)| n.eq_ignore_ascii_case("steam.exe"));
+    let steam_running = sys::processes().iter().any(|(_, n)| n.eq_ignore_ascii_case("steam.exe"));
     // The slow lookups run side by side.
     let steam_api = std::thread::spawn(|| {
         let t = Instant::now();
@@ -114,35 +83,26 @@ pub fn network_check() -> Vec<String> {
         let v: serde_json::Value = serde_json::from_slice(&body).ok()?;
         v.get("pops").and_then(|p| p.as_object()).map(|p| p.len())
     });
-    let mut lines = Vec::new();
-    lines.push(format!("This PC: {}", local_ipv4().map(|i| i.to_string()).unwrap_or_else(|| "no network found (are you online?)".into())));
-    lines.push(format!("Steam: {}", if steam_running { "running" } else { "not running (start Steam and sign in)" }));
+    let mut items = Vec::new();
+    let mut add = |what: &str, how: String, fine: bool| items.push((what.to_string(), how, fine));
+    let ip = local_ipv4();
+    add("This PC", ip.map(|i| format!("online as {i}")).unwrap_or_else(|| "no network found (are you online?)".into()), ip.is_some());
+    add("Steam", if steam_running { "running".into() } else { "not running (start Steam and sign in)".into() }, steam_running);
     let api = steam_api.join().ok().flatten();
-    lines.push(match api {
-        Some(d) => format!("Steam servers: reachable ({} ms)", d.as_millis().max(1)),
-        None => "Steam servers: couldn't reach them".into(),
-    });
-    let pops = relay_cfg.join().ok().flatten();
-    lines.push(match pops {
-        Some(n) if n > 0 => format!("Steam relay network: reachable ({n} relay locations for Titanfall 2)"),
-        _ => "Steam relay network: couldn't load the relay list".into(),
-    });
-    let old_rule = firewall_rule_exists();
-    if old_rule {
-        lines.push("Old firewall rule: PartyUp UDP 37015 (not needed any more; Tools can remove it)".into());
-    }
-    lines.push(String::new());
-    lines.push(if api.is_none() && pops.is_none() {
-        "RESULT: couldn't reach Steam. Check that you're online and nothing (VPN, firewall, filter) blocks Steam.".to_string()
+    add("Steam servers", api.map(|d| format!("reachable ({} ms)", d.as_millis().max(1))).unwrap_or_else(|| "couldn't reach them".into()), api.is_some());
+    let pops = relay_cfg.join().ok().flatten().unwrap_or(0);
+    add("Steam relay network", if pops > 0 { format!("reachable ({pops} relay locations for Titanfall 2)") } else { "couldn't load the relay list".into() }, pops > 0);
+    let good = steam_running && pops > 0;
+    let verdict = if api.is_none() && pops == 0 {
+        "Couldn't reach Steam. Check that you're online and nothing (VPN, firewall, filter) blocks Steam."
     } else if !steam_running {
-        "RESULT: start Steam and sign in. Hosting and joining go through Steam.".to_string()
-    } else if pops.unwrap_or(0) == 0 {
-        "RESULT: Steam is up, but the relay list didn't load. Try again; if it keeps failing, something is blocking Steam's relay network.".to_string()
+        "Start Steam and sign in. Hosting and joining go through Steam."
+    } else if pops == 0 {
+        "Steam is up, but the relay list didn't load. Try again; if it keeps failing, something is blocking Steam's relay network."
     } else {
-        "RESULT: GOOD. Host Private Match works through the Steam relay: no port forwarding, no UPnP, loadouts come with you.".to_string()
-    });
-    lines.push("In game, Party > More > Check My Network (/p netcheck) tests the relay itself.".into());
-    lines
+        "You can host and join private matches through the Steam relay. There's no port forwarding to set up, and loadouts come with you."
+    };
+    NetCheck { items, good, verdict: verdict.into() }
 }
 
 // ---------------------------------------------------------------- Labs bug report
@@ -179,7 +139,7 @@ pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, 
         report.push_str(&format!("Windows: {}\n", String::from_utf8_lossy(&o.stdout).trim()));
     }
     report.push_str("\nNetwork check:\n");
-    for l in network_check() {
+    for l in network_check().lines() {
         report.push_str(&format!("  {l}\n"));
     }
     zip.start_file("report.txt", opts).map_err(|e| e.to_string())?;
@@ -208,7 +168,6 @@ pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, 
 
 #[derive(Clone)]
 pub struct Release {
-    pub name: String,
     pub label: String, // tag as shown, e.g. "1.1.1-beta"
     pub version: String,
     pub prerelease: bool,
@@ -220,6 +179,8 @@ pub struct Release {
     pub manager_version: String,
     /// A PartyUp Manager release (tag "manager-2.1.0" or "manager-2.1.0-testing.1"), not a mod release.
     pub is_manager: bool,
+    /// "2026-12-22"
+    pub date: String,
 }
 
 /// Channel of a version label: "stable" for plain versions, otherwise the word after '-'
@@ -239,12 +200,6 @@ pub fn channel_of(label: &str) -> String {
 }
 
 impl Release {
-    pub fn is_alpha(&self) -> bool {
-        self.label.to_ascii_lowercase().contains("alpha")
-    }
-    pub fn is_labs(&self) -> bool {
-        self.label.to_ascii_lowercase().contains("labs")
-    }
     pub fn channel(&self) -> String {
         if !self.prerelease {
             "stable".into()
@@ -288,24 +243,6 @@ impl Channels {
             }
         }
         Channels { stable, beta, alpha, labs, others }
-    }
-
-    /// A newer release on the channel you're on (stable unless you installed a beta or alpha).
-    pub fn best_for(&self, installed: Option<&str>, label: Option<&str>) -> Option<Release> {
-        let installed = installed?;
-        // Compare with the full label we installed ("1.5.0-labs.1"), not just the package
-        // version ("1.5.0"), so labs.2 counts as newer than labs.1.
-        let have = label.filter(|l| !l.is_empty() && l.starts_with(installed)).unwrap_or(installed);
-        let channel = channel_of(have);
-        let mut options: Vec<&Release> = self.stable.iter().collect();
-        match channel.as_str() {
-            "stable" => {}
-            "beta" => options.extend(self.beta.iter()),
-            "alpha" => options.extend(self.beta.iter().chain(self.alpha.iter())),
-            "labs" => options.extend(self.labs.iter()),
-            other => options.extend(self.others.iter().filter(|r| r.channel() == other)),
-        }
-        options.into_iter().filter(|r| version_cmp(&r.label, have).is_gt()).max_by(|a, b| version_cmp(&a.label, &b.label)).cloned()
     }
 
     /// A newer PartyUp Manager than this one. Manager releases are tagged "manager-<version>":
@@ -360,6 +297,10 @@ impl Channels {
     }
 }
 
+fn day(v: &serde_json::Value) -> String {
+    v.as_str().unwrap_or("").chars().take(10).collect()
+}
+
 /// Downloadable releases, newest version first.
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
     fetch_releases_timeout(60)
@@ -385,7 +326,6 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             });
             if let Some(exe) = exe {
                 out.push(Release {
-                    name: r["name"].as_str().unwrap_or(raw_tag).to_string(),
                     label: raw_tag.to_string(),
                     version: version.clone(),
                     prerelease: r["prerelease"].as_bool().unwrap_or(false),
@@ -394,6 +334,7 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
                     manager_url: exe["browser_download_url"].as_str().unwrap_or("").to_string(),
                     manager_version: version,
                     is_manager: true,
+                    date: day(&r["published_at"]),
                 });
             }
             continue;
@@ -410,7 +351,7 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
             manager_version: String::new(),
             manager_url: String::new(),
             is_manager: false,
-            name: r["name"].as_str().unwrap_or(&tag).to_string(),
+            date: day(&r["published_at"]),
             label: tag.clone(),
             version: tag,
             prerelease: r["prerelease"].as_bool().unwrap_or(false),
@@ -423,53 +364,10 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
     Ok(out)
 }
 
-pub fn newest_online(include_beta: bool) -> Result<Option<Release>, String> {
-    Ok(fetch_releases()?.into_iter().find(|r| !r.is_manager && r.channel() != "labs" && (include_beta || !r.prerelease)))
-}
-
-pub fn download(url: &str) -> Result<Vec<u8>, String> {
-    let data = http_get(url, "application/octet-stream")?;
+/// Downloads a PartyUp package zip and checks that it is one.
+pub fn download(url: &str, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<Vec<u8>, String> {
+    let data = http_get_with(url, "application/octet-stream", 30, on_progress)?;
     zip_version(&data).map_err(|e| format!("The downloaded file isn't a PartyUp package ({e})."))?;
-    Ok(data)
-}
-
-pub fn http_get(url: &str, accept: &str) -> Result<Vec<u8>, String> {
-    http_get_timeout(url, accept, 120)
-}
-
-pub fn http_get_timeout(url: &str, accept: &str, secs: u64) -> Result<Vec<u8>, String> {
-    // No limit on the whole download, only on connecting and on each read stalling, so a big
-    // file (Northstar is tens of MB) on a slow connection still finishes.
-    let agent = ureq::AgentBuilder::new()
-        .timeout_connect(std::time::Duration::from_secs(secs.min(30)))
-        .timeout_read(std::time::Duration::from_secs(60))
-        .redirects(10)
-        .build();
-    let resp = agent
-        .get(url)
-        .set("User-Agent", "PartyUp-Manager")
-        .set("Accept", accept)
-        .call()
-        .map_err(|e| match e {
-            ureq::Error::Status(code, _) => format!("GitHub answered with error {code}."),
-            other => format!("Couldn't reach GitHub ({other})."),
-        })?;
-    let expected: Option<u64> = resp.header("Content-Length").and_then(|v| v.trim().parse().ok());
-    const LIMIT: u64 = 512 * 1024 * 1024;
-    let mut data = Vec::new();
-    resp.into_reader().take(LIMIT + 1).read_to_end(&mut data).map_err(|e| format!("The download stopped partway ({e}). Check your connection and try again."))?;
-    if data.len() as u64 > LIMIT {
-        return Err("The download is bigger than expected, so it was stopped.".into());
-    }
-    if let Some(len) = expected {
-        if data.len() as u64 != len {
-            return Err(format!(
-                "The download was cut off ({:.1} of {:.1} MB). Check your connection and try again.",
-                data.len() as f64 / 1_048_576.0,
-                len as f64 / 1_048_576.0
-            ));
-        }
-    }
     Ok(data)
 }
 
@@ -530,78 +428,49 @@ pub fn is_titanfall_dir(p: &Path) -> bool {
 
 /// A path saved in the manager's settings (e.g. "SteamExe", "EaExe"), or None.
 pub fn saved_path(name: &str) -> Option<PathBuf> {
-    use winreg::enums::HKEY_CURRENT_USER;
-    let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value(name).ok()?;
-    (!path.is_empty()).then(|| PathBuf::from(path))
+    setting(name).map(PathBuf::from)
 }
 
 /// Saves a path in the manager's settings; None clears it.
 pub fn save_path(name: &str, path: Option<&Path>) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
-        let _ = key.set_value(name, &path.map(|p| p.display().to_string()).unwrap_or_default());
-    }
+    set_setting(name, &path.map(|p| p.display().to_string()).unwrap_or_default());
 }
 
 pub fn saved_game_dir() -> Option<PathBuf> {
-    use winreg::enums::HKEY_CURRENT_USER;
-    let path: String = winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("GamePath").ok()?;
-    Some(PathBuf::from(path))
+    saved_path("GamePath")
 }
 
 pub fn save_game_dir(dir: &Path) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
-        let _ = key.set_value("GamePath", &dir.display().to_string());
-    }
+    save_path("GamePath", Some(dir));
 }
 
 /// The label of the last version installed by this manager, e.g. "1.4.0-alpha".
 pub fn saved_label() -> Option<String> {
-    use winreg::enums::HKEY_CURRENT_USER;
-    winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("Installed").ok().filter(|s: &String| !s.is_empty())
-}
-
-pub fn saved_channel() -> Option<String> {
-    saved_label()
+    setting("Installed")
 }
 
 pub fn save_label(label: &str) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
-        let _ = key.set_value("Installed", &label.to_string());
-    }
+    set_setting("Installed", label);
 }
 
 /// Which manager updates to take: "stable" or "testing". Defaults to the track of this build.
 pub fn manager_track() -> String {
-    use winreg::enums::HKEY_CURRENT_USER;
-    winreg::RegKey::predef(HKEY_CURRENT_USER)
-        .open_subkey(SETTINGS_KEY)
-        .ok()
-        .and_then(|k| k.get_value::<String, _>("ManagerTrack").ok())
+    setting("ManagerTrack")
         .filter(|t| t == "stable" || t == "testing")
         .unwrap_or_else(|| if channel_of(MANAGER_VERSION) == "stable" { "stable".into() } else { "testing".into() })
 }
 
 pub fn save_manager_track(track: &str) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
-        let _ = key.set_value("ManagerTrack", &track.to_string());
-    }
+    set_setting("ManagerTrack", track);
 }
 
 /// The channel the user picked in the manager ("stable", "beta", "alpha", "labs", ...).
 pub fn saved_channel_choice() -> Option<String> {
-    use winreg::enums::HKEY_CURRENT_USER;
-    winreg::RegKey::predef(HKEY_CURRENT_USER).open_subkey(SETTINGS_KEY).ok()?.get_value("Channel").ok().filter(|s: &String| !s.is_empty())
+    setting("Channel")
 }
 
 pub fn save_channel_choice(channel: &str) {
-    use winreg::enums::HKEY_CURRENT_USER;
-    if let Ok((key, _)) = winreg::RegKey::predef(HKEY_CURRENT_USER).create_subkey(SETTINGS_KEY) {
-        let _ = key.set_value("Channel", &channel.to_string());
-    }
+    set_setting("Channel", channel);
 }
 
 /// The channel to start on: the one picked before, else the one you're installed on, else a
@@ -634,15 +503,11 @@ pub fn find_titanfall() -> Option<PathBuf> {
     let steam = steam_dir()
         .map(|s| steam_libraries(&s).into_iter().map(|lib| lib.join("steamapps").join("common").join("Titanfall2")).collect::<Vec<_>>())
         .unwrap_or_default();
-    let ea = {
-        use winreg::enums::HKEY_LOCAL_MACHINE;
-        let hklm = winreg::RegKey::predef(HKEY_LOCAL_MACHINE);
-        ["SOFTWARE\\Respawn\\Titanfall2", "SOFTWARE\\WOW6432Node\\Respawn\\Titanfall2"]
-            .iter()
-            .filter_map(|k| hklm.open_subkey(k).ok()?.get_value::<String, _>("Install Dir").ok())
-            .map(PathBuf::from)
-            .collect::<Vec<_>>()
-    };
+    let ea: Vec<PathBuf> = ["SOFTWARE\\Respawn\\Titanfall2", "SOFTWARE\\WOW6432Node\\Respawn\\Titanfall2"]
+        .iter()
+        .filter_map(|k| sys::machine_value(k, "Install Dir"))
+        .map(PathBuf::from)
+        .collect();
     let defaults = [
         "C:\\Program Files\\EA Games\\Titanfall2",
         "C:\\Program Files (x86)\\Origin Games\\Titanfall2",
@@ -657,15 +522,13 @@ pub fn find_titanfall() -> Option<PathBuf> {
 
 // ---------------------------------------------------------------- updating the manager itself
 
-/// Downloads a newer PartyUp Manager and swaps it in for this exe (Windows lets a running exe
-/// be renamed). Returns the path to start. The old copy is removed the next time it starts.
 /// Downloads a newer manager next to this one, named for its version
 /// (`PartyUp-Manager-<version>.exe`), and returns its path. The caller starts it with
 /// `/manager /replace "<this exe>"`, and the new manager deletes this one once it has closed,
 /// so only the newest manager is left. If the new name is the same as this exe's (or this exe
 /// isn't named like a PartyUp Manager), it replaces this file in place instead.
-pub fn self_update(manager_url: &str, version: &str) -> Result<PathBuf, String> {
-    let data = http_get(manager_url, "application/octet-stream")?;
+pub fn self_update(manager_url: &str, version: &str, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
+    let data = http_get_with(manager_url, "application/octet-stream", 30, on_progress)?;
     if data.len() < 500_000 || !data.starts_with(b"MZ") {
         return Err("The download isn't a PartyUp Manager exe.".into());
     }
@@ -783,18 +646,10 @@ pub fn cleanup_self_update(replaced: Option<PathBuf>) {
 }
 
 pub fn steam_dir() -> Option<PathBuf> {
-    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
-    use winreg::RegKey;
-
-    let user: Option<String> = RegKey::predef(HKEY_CURRENT_USER).open_subkey("Software\\Valve\\Steam").and_then(|k| k.get_value("SteamPath")).ok();
-    let machine = || -> Option<String> {
-        let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-        hklm.open_subkey("SOFTWARE\\WOW6432Node\\Valve\\Steam")
-            .or_else(|_| hklm.open_subkey("SOFTWARE\\Valve\\Steam"))
-            .and_then(|k| k.get_value("InstallPath"))
-            .ok()
-    };
-    user.or_else(machine).map(|s| PathBuf::from(s.replace('/', "\\")))
+    sys::user_value("Software\\Valve\\Steam", "SteamPath")
+        .or_else(|| sys::machine_value("SOFTWARE\\WOW6432Node\\Valve\\Steam", "InstallPath"))
+        .or_else(|| sys::machine_value("SOFTWARE\\Valve\\Steam", "InstallPath"))
+        .map(|s| PathBuf::from(if cfg!(windows) { s.replace('/', "\\") } else { s }))
 }
 
 /// Steam library folders from steamapps/libraryfolders.vdf; libraries that list Titanfall 2 first.
@@ -808,7 +663,7 @@ pub fn steam_libraries(steam: &Path) -> Vec<PathBuf> {
         let quoted: Vec<&str> = line.split('"').skip(1).step_by(2).collect();
         match quoted.as_slice() {
             ["path", value] => {
-                let p = PathBuf::from(value.replace("\\\\", "\\"));
+                let p = PathBuf::from(if cfg!(windows) { value.replace("\\\\", "\\") } else { value.to_string() });
                 if !libs.contains(&p) {
                     libs.push(p.clone());
                 }
@@ -916,9 +771,21 @@ pub fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
         return Err(format!("{e}\n\nYour previous PartyUp was put back."));
     }
     Ok(format!(
-        "PartyUp {version} is installed in:\n{}\n\nStart Titanfall 2 with Northstar as usual (FlightCore works), then open PartyUp > Party in the lobby.",
+        "PartyUp {version} is installed in:\n{}\n\nPress Play, then open PartyUp > Party in the lobby.",
         target.display()
     ))
+}
+
+/// A file error in plain words, with what to do about "access denied".
+pub fn denied(path: &Path, e: std::io::Error) -> String {
+    if e.kind() == std::io::ErrorKind::PermissionDenied {
+        format!(
+            "Windows didn't allow writing {}.\n\nIf Titanfall 2 is in Program Files (EA app installs often are), close the manager and start it again with right-click > Run as administrator.",
+            path.display()
+        )
+    } else {
+        format!("Can't write {}: {e}", path.display())
+    }
 }
 
 pub fn extract(zip_bytes: &[u8], target: &Path) -> Result<(), String> {
@@ -934,9 +801,9 @@ pub fn extract(zip_bytes: &[u8], target: &Path) -> Result<(), String> {
         if let Some(parent) = out.parent() {
             fs::create_dir_all(parent).map_err(|e| format!("Can't create {}: {e}", parent.display()))?;
         }
-        let mut data = Vec::with_capacity(file.size() as usize);
+        let mut data = Vec::with_capacity(file.size().min(256 << 20) as usize);
         file.read_to_end(&mut data).map_err(|e| e.to_string())?;
-        fs::write(&out, data).map_err(|e| format!("Can't write {}: {e}", out.display()))?;
+        fs::write(&out, data).map_err(|e| denied(&out, e))?;
     }
     Ok(())
 }
@@ -991,20 +858,28 @@ pub fn stray_copies(game: &Path) -> Vec<PathBuf> {
 
 /// True if enabledmods.json lists PartyUp with every version switched off.
 pub fn is_disabled(northstar: &Path) -> bool {
-    let Ok(text) = fs::read_to_string(northstar.join("enabledmods.json")) else { return false };
-    let Ok(json) = serde_json::from_str::<serde_json::Value>(&text) else { return false };
-    match json.get(MOD_NAME) {
-        Some(serde_json::Value::Bool(b)) => !b,
-        Some(serde_json::Value::Object(versions)) => !versions.is_empty() && versions.values().all(|v| v == &serde_json::Value::Bool(false)),
-        _ => false,
+    EnabledMods::load(northstar).map(|m| m.all_off(MOD_NAME)).unwrap_or(false)
+}
+
+/// Marks PartyUp enabled for `version` in enabledmods.json, or removes its entry.
+pub fn set_enabled(northstar: &Path, version: Option<&str>) -> Result<(), String> {
+    // No file yet: Northstar enables new mods by default and writes the file itself.
+    if !northstar.join("enabledmods.json").is_file() {
+        return Ok(());
     }
+    let mut mods = EnabledMods::load(northstar)?;
+    mods.forget(MOD_NAME);
+    if let Some(v) = version {
+        mods.set(MOD_NAME, v, true);
+    }
+    mods.save()
 }
 
 // ---------------------------------------------------------------- the running game
 
 /// Titanfall 2, Northstar and the PartyUp helper, if any are running.
 pub fn running_game_processes() -> Vec<String> {
-    let mut names: Vec<String> = procs::list()
+    let mut names: Vec<String> = sys::processes()
         .into_iter()
         .filter_map(|(_, name)| {
             let lower = name.to_ascii_lowercase();
@@ -1021,105 +896,14 @@ pub fn running_game_processes() -> Vec<String> {
     names
 }
 
-pub fn launch_northstar(game: &Path) -> Result<(), String> {
+/// Starts Northstar, with a mod manager profile's R2Northstar folder if given.
+pub fn launch_northstar(game: &Path, profile: Option<&Path>) -> Result<(), String> {
     let exe = game.join("NorthstarLauncher.exe");
-    std::process::Command::new(&exe).current_dir(game).spawn().map(|_| ()).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
-}
-
-/// Steam's exe, when this game folder is a Steam copy (it sits in a Steam library's steamapps).
-pub fn steam_launcher(game: &Path) -> Option<PathBuf> {
-    let in_steam_library = game.components().any(|c| c.as_os_str().to_string_lossy().eq_ignore_ascii_case("steamapps"));
-    if !in_steam_library {
-        return None;
+    let mut cmd = std::process::Command::new(&exe);
+    cmd.current_dir(game);
+    if let Some(p) = profile {
+        // Northstar cuts an unquoted path at the first space ("...\\Thunderstore Mod Manager\\...").
+        sys::raw_arg(&mut cmd, &format!("-profile=\"{}\"", p.display()));
     }
-    let exe = steam_dir()?.join("steam.exe");
-    exe.is_file().then_some(exe)
+    cmd.spawn().map(|_| ()).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
 }
-
-/// Starts Titanfall 2 through Steam with Northstar's launch option (`steam -applaunch 1237970
-/// -northstar`), so Steam starts the game itself: the Steam overlay works, and the EA app isn't
-/// what starts it. `extra` adds launch options, such as a mod manager's -profile.
-pub fn launch_with_steam(game: &Path, extra: &[String]) -> Result<(), String> {
-    let steam = steam_launcher(game).ok_or("This Titanfall 2 isn't a Steam copy (or Steam isn't installed).")?;
-    std::process::Command::new(&steam)
-        .arg("-applaunch")
-        .arg(TF2_APPID.to_string())
-        .arg("-northstar")
-        .args(extra)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("Couldn't start Steam: {e}"))
-}
-
-pub fn open_folder(dir: &Path) {
-    let _ = fs::create_dir_all(dir);
-    let _ = std::process::Command::new("explorer.exe").arg(dir).spawn();
-}
-
-pub mod procs {
-    use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
-    use windows_sys::Win32::System::Threading::{OpenProcess, TerminateProcess, PROCESS_TERMINATE};
-
-    /// (process id, exe name) for every running process.
-    pub fn list() -> Vec<(u32, String)> {
-        let mut out = Vec::new();
-        unsafe {
-            let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-            if snap.is_null() || snap as isize == -1 {
-                return out;
-            }
-            let mut entry: PROCESSENTRY32W = std::mem::zeroed();
-            entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
-            if Process32FirstW(snap, &mut entry) != 0 {
-                loop {
-                    let len = entry.szExeFile.iter().position(|c| *c == 0).unwrap_or(entry.szExeFile.len());
-                    out.push((entry.th32ProcessID, String::from_utf16_lossy(&entry.szExeFile[..len])));
-                    if Process32NextW(snap, &mut entry) == 0 {
-                        break;
-                    }
-                }
-            }
-            CloseHandle(snap);
-        }
-        out
-    }
-
-    pub fn kill(names: &[&str]) {
-        for (pid, name) in list() {
-            if names.iter().any(|n| name.eq_ignore_ascii_case(n)) {
-                unsafe {
-                    let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
-                    if !h.is_null() {
-                        TerminateProcess(h, 0);
-                        CloseHandle(h);
-                    }
-                }
-            }
-        }
-    }
-}
-
-/// Marks PartyUp enabled for `version` in enabledmods.json, or removes its entry.
-pub fn set_enabled(northstar: &Path, version: Option<&str>) -> Result<(), String> {
-    let path = northstar.join("enabledmods.json");
-    let mut json: serde_json::Value = match fs::read_to_string(&path) {
-        Ok(text) => serde_json::from_str(&text).unwrap_or_else(|_| serde_json::json!({})),
-        // No file yet: Northstar enables new mods by default and writes the file itself.
-        Err(_) => return Ok(()),
-    };
-    let Some(map) = json.as_object_mut() else { return Ok(()) };
-    match version {
-        Some(v) => {
-            map.insert(MOD_NAME.into(), serde_json::json!({ v: true }));
-        }
-        None => {
-            if map.remove(MOD_NAME).is_none() {
-                return Ok(());
-            }
-        }
-    }
-    let text = serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?;
-    fs::write(&path, text).map_err(|e| format!("Can't update {}: {e}", path.display()))
-}
-

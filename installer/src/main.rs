@@ -1,39 +1,46 @@
-//! PartyUp Manager: install, update, repair and uninstall the PartyUp Northstar mod, check whether
-//! this PC can host a private match, and make bug reports. One window, tabs, an activity log.
+//! PartyUp Manager: launches Titanfall 2 with Northstar, finds servers and gets your mods in sync
+//! with them, manages mods from Thunderstore, and installs, updates and repairs Northstar and
+//! PartyUp. One window; every slow thing runs in the background.
 //!
-//! FlightCore won't install mods that contain a plugin, so this puts PartyUp where Northstar
-//! loads it: Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/.
+//! PartyUp goes where Northstar loads packages from:
+//! Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/.
 //!
 //! The manager isn't tied to a PartyUp version: it installs whatever you pick from GitHub (by
 //! channel: stable, beta, alpha, labs, ...) or from a zip file, and it updates itself.
 //!
-//! Double-click: opens the manager. If PartyUp isn't installed yet, it installs the newest build
-//! on your channel straight away (asking to close Titanfall 2 if it's open).
+//! Double-click: opens the manager. If Northstar or PartyUp isn't installed yet, it installs both
+//! straight away (asking to close Titanfall 2 if it's open).
 //!
 //! For scripts: PartyUp-Manager.exe /install | /update | /uninstall | /zip "<package.zip>"
 //! [/channel stable|beta|alpha|labs] [/path "<Titanfall 2 folder>"] [/quiet] [/manager].
 //! /install and /update install the newest build on the channel (default: the one picked in the
 //! manager, else stable). /quiet shows no windows; the exit code is 0 on success.
-#![windows_subsystem = "windows"]
+#![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
 mod core;
-mod mods;
-mod northstar;
 mod deps;
+mod friends;
+mod http;
+mod modman;
+mod northstar;
+mod servers;
+mod sys;
+#[cfg(test)]
+mod tests;
+mod theme;
+mod thunderstore;
 
 use crate::core::*;
+use crate::sys::message;
 use std::path::PathBuf;
-
-fn message(title: &str, text: &str, error: bool) {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_ICONINFORMATION, MB_OK};
-    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
-    let (t, m) = (wide(title), wide(text));
-    unsafe { MessageBoxW(std::ptr::null_mut(), m.as_ptr(), t.as_ptr(), MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION }) };
-}
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // The part that asks Steam about friends (see friends.rs). Nothing else runs in that copy.
+    if args.first().map(|a| a == "/friends").unwrap_or(false) {
+        std::process::exit(friends::child_main());
+    }
     // After a self-update the new manager is started with /replace <old exe>: delete the old one.
     let replaced = args
         .iter()
@@ -75,7 +82,7 @@ fn main() {
             }
             std::process::exit(3);
         };
-        procs::kill(&["partyupsteam.exe"]);
+        sys::kill(&["partyupsteam.exe"]);
         let result = if has("/uninstall") {
             uninstall(&dir)
         } else if let Some(zip) = arg_after("/zip") {
@@ -88,7 +95,7 @@ fn main() {
         } else {
             match fetch_releases() {
                 Ok(list) => match Channels::from(&list).newest_on(&channel) {
-                    Some(rel) => download(&rel.zip_url).and_then(|zip| install_zip(&dir, &zip)).map(|m| {
+                    Some(rel) => download(&rel.zip_url, &mut |_, _| true).and_then(|zip| install_zip(&dir, &zip)).map(|m| {
                         save_label(&rel.label);
                         m
                     }),
@@ -114,8 +121,8 @@ fn main() {
 
     let mut viewport = eframe::egui::ViewportBuilder::default()
         .with_title("PartyUp Manager")
-        .with_inner_size([860.0, 660.0])
-        .with_min_inner_size([620.0, 480.0]);
+        .with_inner_size(app::saved_size().unwrap_or([1140.0, 740.0]))
+        .with_min_inner_size([960.0, 620.0]);
     if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!(concat!(env!("CARGO_MANIFEST_DIR"), "/../package/icon.png"))) {
         viewport = viewport.with_icon(icon);
     }
