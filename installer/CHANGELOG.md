@@ -2,6 +2,13 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.2.1
+
+- Fixed Home showing a test build as **OK** and "stable channel". It reads the full version from the installed files now (`1.7.0-labs.1`, not `1.7.0`), and a build that isn't on GitHub shows as **Unreleased**. A beta, alpha or Labs build shows its channel unless that's the channel you picked.
+- Fixed test builds installed from a zip file never being offered the finished version.
+- Versions, Mods, Tools and bug reports show the full version too.
+- New **Check for Updates** button on Home. It checks everything on the list again.
+
 ## 0.2.0
 
 First stable release since 0.1.0. Everything from the 0.2.0 testing builds:
