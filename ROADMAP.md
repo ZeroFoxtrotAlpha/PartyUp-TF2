@@ -10,7 +10,7 @@ On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2
 - [ ] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts.
 - [ ] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options.
 - [ ] **Team selection in the private match lobby:** picking a team doesn't work.
-- [ ] **Chat on the private match team select and options screens:** the private match chat doesn't show on those screens.
+- [ ] **Chat on the private match team select and options screens:** the chat panel only says "Go to www.titanfall.com to chat" there, so you can't type or see chat.
 - [ ] **Loadout changes made in a match are kept:** edits made during a private match are lost when you leave, and loadouts can revert on public servers too.
 
 ## 1.7: Servers and comfort
