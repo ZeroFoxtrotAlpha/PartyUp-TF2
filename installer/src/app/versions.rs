@@ -58,6 +58,9 @@ impl App {
             _ => "A pre-release channel.",
         };
         ui.label(weak(format!("{about} Home updates PartyUp to the newest build here{}.", newest.as_ref().map(|r| format!(", {} right now", r.label)).unwrap_or_default())));
+        if let (Some(b), Some(Standing::Unreleased)) = (&self.build, self.standing()) {
+            ui.label(RichText::new(format!("You have {b}, which isn't released. Installing any version below replaces it.")).color(TEST));
+        }
         ui.add_space(8.0);
 
         let shown = list.iter().find(|r| r.label == self.versions_ui.picked).or_else(|| newest.as_ref().and_then(|n| list.iter().find(|r| r.label == n.label))).cloned();
@@ -74,7 +77,7 @@ impl App {
             });
         }
 
-        let have = self.have_partyup();
+        let have = self.build.clone();
         let can = !self.busy() && self.game.is_some();
         let mut act = None;
         ui.spacing_mut().item_spacing.y = 0.0;

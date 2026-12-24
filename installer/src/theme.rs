@@ -26,6 +26,8 @@ pub const STEEL: Color32 = rgb(0x6FA3E0);
 pub const STAR: Color32 = rgb(0xFFD35C);
 pub const GOOD: Color32 = rgb(0x5FD38D);
 pub const BAD: Color32 = rgb(0xFF7A6B);
+/// A test build where a release is expected.
+pub const TEST: Color32 = rgb(0xF59A5B);
 /// Text on amber.
 pub const INK: Color32 = rgb(0x1A1206);
 

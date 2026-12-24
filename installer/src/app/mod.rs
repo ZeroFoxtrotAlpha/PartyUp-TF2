@@ -231,7 +231,9 @@ pub struct App {
     /// Whose mods to play with and manage: the game folder or a mod manager profile.
     place: Option<Place>,
     places: Vec<Place>,
+    /// The version in PartyUp's manifest ("1.7.0"), and the full build label ("1.7.0-labs.1").
     installed: Option<String>,
+    build: Option<String>,
     northstar: Option<String>,
     entries: Vec<Entry>,
     doubled: Vec<String>,
@@ -312,6 +314,7 @@ impl App {
             place: None,
             places: Vec::new(),
             installed: None,
+            build: None,
             northstar: None,
             entries: Vec::new(),
             doubled: Vec::new(),
@@ -419,8 +422,9 @@ impl App {
         self.northstar = self.game.as_deref().and_then(northstar_version);
         let root = self.place.as_ref().map(|p| p.root());
         self.installed = root.as_deref().and_then(installed_version);
+        self.build = root.as_deref().and_then(installed_label);
         self.disabled = self.place.as_ref().map(|p| is_disabled(&p.r2)).unwrap_or(false) && self.installed.is_some();
-        self.backup = root.as_deref().and_then(backup_version);
+        self.backup = root.as_deref().and_then(backup_label);
         self.strays = root.as_deref().map(|r| stray_copies(r).len()).unwrap_or(0);
         self.steam = (steam_installed(), steam_running());
         self.ea = (ea_installed(), ea_running());
@@ -430,6 +434,10 @@ impl App {
     fn scan(&mut self) {
         self.last_scan = Instant::now();
         self.entries = self.r2().map(|r| modman::installed(&r)).unwrap_or_default();
+        // PartyUp's folder only says "1.7.0": show the full build label here too.
+        if let Some(label) = &self.build {
+            self.entries.iter_mut().filter(|e| e.is_partyup() && e.package.is_some()).for_each(|e| e.version = label.clone());
+        }
         self.doubled = modman::doubled(&self.entries);
         self.work_out();
     }
@@ -438,17 +446,14 @@ impl App {
         self.running.iter().any(|n| n != "the PartyUp helper")
     }
 
-    fn label(&self) -> Option<String> {
-        saved_label().filter(|l| self.installed.as_deref().map(|v| l.starts_with(v)).unwrap_or(false))
-    }
-
-    /// The installed PartyUp as shown: the full label if known ("1.7.0-beta.1"), else the version.
-    fn have_partyup(&self) -> Option<String> {
-        self.label().or_else(|| self.installed.clone())
+    /// How the installed PartyUp relates to GitHub's releases and the channel you picked.
+    fn standing(&self) -> Option<Standing> {
+        let list = self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|l| l.as_slice());
+        self.build.as_deref().map(|b| Channels::standing(b, &self.channel, list))
     }
 
     fn on_labs(&self) -> bool {
-        self.label().map(|l| channel_of(&l) == "labs").unwrap_or(false)
+        self.build.as_deref().map(|l| channel_of(&l) == "labs").unwrap_or(false)
     }
 
     fn pick_folder(&mut self) {
@@ -539,8 +544,7 @@ impl App {
     /// What Home's button works from.
     fn needs(&self) -> Needs {
         let target = self.channels().and_then(|c| c.newest_on(&self.channel));
-        let have = self.have_partyup();
-        let partyup = target.filter(|r| have.as_deref().map(|h| version_cmp(&r.label, h).is_gt()).unwrap_or(true));
+        let partyup = target.filter(|r| self.build.as_deref().map(|h| version_cmp(&r.label, h).is_gt()).unwrap_or(true));
         let latest = self.ns_latest.as_ref().and_then(|r| r.as_ref().ok()).cloned();
         let northstar = latest.filter(|n| self.northstar.as_deref().map(|h| version_cmp(&n.version, h).is_gt()).unwrap_or(true));
         let manager = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|l| Channels::manager_update(l, &self.manager_track));
@@ -877,7 +881,15 @@ impl App {
         }
     }
 
+    /// Home's Check for Updates, and F5: everything again, on this PC and online.
     fn check_everything(&mut self) {
+        // A game that was moved, or installed since. Not during a job, which is working in there.
+        if !self.busy() && !self.game.as_deref().map(is_titanfall_dir).unwrap_or(false) {
+            let found = saved_game_dir().filter(|g| is_titanfall_dir(g)).or_else(|| find_titanfall().filter(|g| is_titanfall_dir(g)));
+            if found != self.game {
+                self.set_game(found);
+            }
+        }
         self.check_online();
         self.check_northstar();
         self.check_servers();
@@ -1201,9 +1213,9 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
     let labelled = |title: String, label: &str| Ok(Outcome { title, text: "Press Play, then open PartyUp > Party in the lobby.".into(), label: Some(label.to_string()), ..Default::default() });
     match action {
         Action::InstallZip(path) => {
-            let (data, version) = read_package_zip(&path)?;
+            let (data, label) = read_package_zip(&path)?;
             install_zip(&root, &data)?;
-            labelled(format!("PartyUp {version} Installed"), &version)
+            labelled(format!("PartyUp {label} Installed"), &label)
         }
         Action::InstallRelease(rel) => {
             let data = download(&rel.zip_url, &mut w.download(&format!("PartyUp {}", rel.label)))?;

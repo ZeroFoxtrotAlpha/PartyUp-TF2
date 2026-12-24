@@ -180,7 +180,7 @@ impl App {
         let can = !self.busy() && self.game.is_some();
         panel(ui, |ui| {
             ui.label(heading("PartyUp"));
-            ui.label(weak(match (self.have_partyup(), &self.backup) {
+            ui.label(weak(match (&self.build, &self.backup) {
                 (Some(h), Some(b)) => format!("Version {h} is installed, and {b} is kept as a backup."),
                 (Some(h), None) => format!("Version {h} is installed. The one before is kept each time you update."),
                 (None, Some(b)) => format!("Not installed. Version {b} is kept as a backup."),
@@ -249,7 +249,7 @@ impl App {
                 ui.add_space(4.0);
                 ui.horizontal(|ui| {
                     if btn(Kind::Primary, "Make a Bug Report").icon(icon::BUG).size(46.0, 17.0).enabled(!self.busy() && self.game.is_some()).clicked(ui) {
-                        let (root, installed) = (self.place.as_ref().map(|p| p.root()).unwrap_or_default(), self.installed.clone());
+                        let (root, installed) = (self.place.as_ref().map(|p| p.root()).unwrap_or_default(), self.build.clone());
                         self.spawn_job("Making the bug report", false, move |_| {
                             let path = make_bug_report(&root, installed.as_deref())?;
                             Ok(Outcome { title: "Bug Report Saved".into(), text: format!("It's on your desktop: {}", path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()), then: Then::Reveal(path), ..Default::default() })

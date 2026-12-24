@@ -2,7 +2,16 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.2
+
+- Has the fixes from 0.2.1. Home reads PartyUp's full version from the installed files, so an unreleased build shows as unreleased, and a beta, alpha or Labs build is pointed out when it isn't from the channel you picked. Test builds installed from a zip file get offered the finished version.
+- **Check for Updates** on Home, next to Your Setup. It checks everything there again, finds Titanfall 2 if it moved, and refreshes servers and mods too.
+- Versions says so when the build you have isn't released.
+- Home no longer shows a check mark before the first online check has answered.
+
 ## 0.3.0-testing.1
+
+Not released on its own; everything here is in 0.3.0-testing.2.
 
 New look, a server list, and a full mod manager. Not tried on Windows or in the game yet, so expect rough edges.
 
@@ -23,6 +32,13 @@ New look, a server list, and a full mod manager. Not tried on Windows or in the 
 **Good to know**
 - No ping in the server list: Northstar doesn't give out server addresses until you join.
 - Joining a server uses a small script mod that's only there for that launch. If a join goes wrong, press Play instead; that removes it.
+
+## 0.2.1
+
+- Fixed Home showing a test build as **OK** and "stable channel". It reads the full version from the installed files now (`1.7.0-labs.1`, not `1.7.0`), and a build that isn't on GitHub shows as **Unreleased**. A beta, alpha or Labs build shows its channel unless that's the channel you picked.
+- Fixed test builds installed from a zip file never being offered the finished version.
+- Versions, Mods, Tools and bug reports show the full version too.
+- New **Check for Updates** button on Home. It checks everything on the list again.
 
 ## 0.2.0
 

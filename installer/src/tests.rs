@@ -363,6 +363,67 @@ fn partyup_install_backup_and_restore() {
 }
 
 #[test]
+fn test_builds_keep_their_full_label() {
+    let r = r2("labels");
+    let game = r.parent().unwrap();
+    let zip_of = |label: &str| {
+        let v = label.split('-').next().unwrap();
+        zip(&[("manifest.json", &format!(r#"{{"name":"PartyUp","version_number":"{v}"}}"#)), ("CHANGELOG.md", &format!("# Changelog\n\n## {label} (test)\n\n- text\n\n## 1.0.0\n")), ("mods/P/mod.json", &mod_json("PartyUp", v, false))])
+    };
+    let said = install_zip(game, &zip_of("1.7.0-labs.1")).unwrap();
+    assert!(said.contains("1.7.0-labs.1"), "{said}");
+    install_zip(game, &zip_of("1.7.0-labs.2")).unwrap();
+    assert_eq!((installed_label(game).as_deref(), backup_label(game).as_deref()), (Some("1.7.0-labs.2"), Some("1.7.0-labs.1")));
+    assert_eq!(installed_version(game).as_deref(), Some("1.7.0"), "Northstar's own name for it stays plain");
+    assert_eq!(restore_backup(game).unwrap(), "1.7.0-labs.1");
+    assert_eq!((installed_label(game).as_deref(), backup_label(game).as_deref()), (Some("1.7.0-labs.1"), Some("1.7.0-labs.2")));
+    let file = game.join("p.zip");
+    fs::write(&file, zip_of("1.6.2-beta.1")).unwrap();
+    assert_eq!(read_package_zip(&file).unwrap().1, "1.6.2-beta.1");
+}
+
+fn release(label: &str, prerelease: bool) -> Release {
+    Release { label: label.into(), version: label.into(), prerelease, zip_url: "zip".into(), ..Default::default() }
+}
+
+#[test]
+fn labels_come_from_the_changelog() {
+    let label = |v: &str, heading: &str| changelog_label(v, &format!("# Changelog\n\n{heading}\n\n- text\n\n## 1.0.0\n"));
+    assert_eq!(label("1.7.0", "## 1.7.0-labs.1 (labs)").as_deref(), Some("1.7.0-labs.1"));
+    assert_eq!(label("1.6.2", "## 1.6.2-beta.1 (beta)").as_deref(), Some("1.6.2-beta.1"));
+    assert_eq!(label("1.4.0", "## 1.4.0 (alpha)").as_deref(), Some("1.4.0-alpha"));
+    assert_eq!(label("1.6.1", "## 1.6.1").as_deref(), Some("1.6.1"));
+    // The changelog wasn't updated for this build: don't guess.
+    assert_eq!(label("1.7.0", "## 1.6.1"), None);
+    assert_eq!(label("1.1.1", "## 1.1.10"), None);
+    assert_eq!(changelog_label("1.7.0", ""), None);
+}
+
+#[test]
+fn only_released_builds_of_your_channel_are_fine() {
+    let list = [release("1.6.2-beta.1", true), release("1.6.2-alpha.1", true), release("1.6.1", false), release("1.6.0", false)];
+    let on = |label: &str, picked: &str| Channels::standing(label, picked, Some(&list));
+    assert_eq!(on("1.7.0-labs.1", "stable"), Standing::Unreleased);
+    assert_eq!(on("1.7.0-labs.1", "labs"), Standing::Unreleased);
+    assert_eq!(on("1.7.0", "stable"), Standing::Unreleased);
+    assert_eq!(on("1.6.1", "stable"), Standing::Fine);
+    assert_eq!(on("1.6.1", "beta"), Standing::Fine);
+    assert_eq!(on("1.6.2-beta.1", "beta"), Standing::Fine);
+    assert_eq!(on("1.6.2-beta.1", "stable"), Standing::OtherChannel);
+    assert_eq!(on("1.6.2-alpha.1", "labs"), Standing::Fine); // no Labs build out: Labs gets alpha
+    // GitHub can't be reached: go by the label.
+    assert_eq!(Channels::standing("1.7.0-labs.1", "stable", None), Standing::OtherChannel);
+    assert_eq!(Channels::standing("1.6.1", "stable", None), Standing::Fine);
+}
+
+#[test]
+fn a_test_build_is_older_than_its_release() {
+    let list = [release("1.7.0", false), release("1.6.1", false)];
+    let newest = Channels::from(&list).newest_on("stable").unwrap();
+    assert!(version_cmp(&newest.label, "1.7.0-labs.1").is_gt());
+}
+
+#[test]
 fn northstar_update_keeps_your_things() {
     let r = r2("northstar");
     let game = r.parent().unwrap();

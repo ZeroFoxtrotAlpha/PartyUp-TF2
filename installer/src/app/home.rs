@@ -227,6 +227,14 @@ impl App {
         ui.horizontal(|ui| {
             ui.set_height(28.0);
             ui.label(heading("Your Setup"));
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if self.checking_releases || self.checking_northstar {
+                    ui.label(weak("Checking"));
+                    ui.add(egui::Spinner::new().size(14.0).color(STEEL));
+                } else if btn(Kind::Quiet, "Check for Updates").icon(icon::REFRESH).size(28.0, 13.5).enabled(!self.busy()).tip("Checks everything here again: what's on this PC, and what's new online.").clicked(ui) {
+                    self.check_everything();
+                }
+            });
         });
         let n = self.needs();
         enum Do {
@@ -235,17 +243,15 @@ impl App {
             Folder,
         }
         let mut act = None;
+        const FINE: (&str, Color32) = (icon::OK, GOOD);
+        const MISSING: (&str, Color32) = (icon::FAIL, BAD);
+        let there = |have: bool| if have { FINE } else { MISSING };
         egui::Frame::new().fill(PANEL).inner_margin(Margin::symmetric(16, 6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.spacing_mut().item_spacing.y = 0.0;
-            let mut line = |ui: &mut egui::Ui, state: Option<bool>, name: &str, how: String, button: Option<(&str, Do)>| {
+            let mut line = |ui: &mut egui::Ui, (i, c): (&str, Color32), name: &str, how: String, button: Option<(&str, Do)>| {
                 ui.horizontal(|ui| {
                     ui.set_height(37.0);
-                    let (i, c) = match state {
-                        Some(true) => (icon::OK, GOOD),
-                        Some(false) => (icon::FAIL, BAD),
-                        None => (icon::ARROW_UP, STAR),
-                    };
                     ui.label(glyph(i, 16.0, c));
                     ui.label(strong(name));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -259,21 +265,41 @@ impl App {
                 });
             };
             let client = |(have, up): (bool, bool)| if !have { "Not installed" } else if up { "Running" } else { "Closed" }.to_string();
-            line(ui, Some(self.steam.0), "Steam", client(self.steam), (self.steam.0 && !self.steam.1).then_some(("Start", Do::Steam)));
-            line(ui, Some(self.ea.0), "EA App", client(self.ea), (self.ea.0 && !self.ea.1).then_some(("Start", Do::Ea)));
+            line(ui, there(self.steam.0), "Steam", client(self.steam), (self.steam.0 && !self.steam.1).then_some(("Start", Do::Steam)));
+            line(ui, there(self.ea.0), "EA App", client(self.ea), (self.ea.0 && !self.ea.1).then_some(("Start", Do::Ea)));
             let game = if self.game_up() { "Running" } else if self.game.is_some() { "Installed" } else { "Not found" };
-            line(ui, Some(self.game.is_some()), "Titanfall 2", game.into(), self.game.is_none().then_some(("Choose", Do::Folder)));
-            let part = |have: &Option<String>, new: Option<String>, unchecked: bool| match (have, new) {
-                (None, _) => (Some(false), "Not installed".to_string()),
-                (Some(h), Some(v)) => (None, format!("{h}, {v} is out")),
-                (Some(h), None) => (Some(true), if unchecked { format!("{h}, couldn't check") } else { h.clone() }),
+            line(ui, there(self.game.is_some()), "Titanfall 2", game.into(), self.game.is_none().then_some(("Choose", Do::Folder)));
+            // `online` is what the check said: None while it's still running.
+            let part = |have: &Option<String>, new: Option<String>, online: Option<bool>| match (have, new, online) {
+                (None, _, _) => (MISSING, "Not installed".to_string()),
+                (Some(h), Some(v), _) => ((icon::ARROW_UP, STAR), format!("{h}, {v} is out")),
+                (Some(h), None, None) => ((icon::CLOCK, MIST), h.clone()),
+                (Some(h), None, Some(true)) => (FINE, h.clone()),
+                (Some(h), None, Some(false)) => (FINE, format!("{h}, couldn't check")),
             };
-            let (state, how) = part(&self.northstar, n.northstar.as_ref().map(|x| x.version.clone()), matches!(self.ns_latest, Some(Err(_))));
+            let releases = self.releases.as_ref().map(|r| r.is_ok());
+            let (state, how) = part(&self.northstar, n.northstar.as_ref().map(|x| x.version.clone()), self.ns_latest.as_ref().map(|r| r.is_ok()));
             line(ui, state, "Northstar", how, None);
-            let (state, how) = part(&self.have_partyup(), n.partyup.as_ref().map(|x| x.label.clone()), matches!(self.releases, Some(Err(_))));
+            // A check mark is only for a released build of the channel you picked, or a stable one.
+            let standing = self.standing().filter(|_| n.partyup.is_none() && releases.is_some());
+            let odd = self.build.as_ref().and_then(|b| match standing? {
+                Standing::Fine => None,
+                Standing::OtherChannel => Some((format!("{b}, {} build", channel_of(b)), format!("This PartyUp build isn't from {}, the channel you picked.", channel_title(&self.channel)))),
+                Standing::Unreleased => Some((format!("{b}, unreleased"), "This PartyUp build isn't released and may not work.".to_string())),
+            });
+            let (state, how) = match &odd {
+                Some((how, _)) => ((icon::WARN, TEST), how.clone()),
+                None => part(&self.build, n.partyup.as_ref().map(|x| x.label.clone()), releases),
+            };
             line(ui, state, "PartyUp", how, None);
-            let (state, how) = part(&Some(MANAGER_VERSION.to_string()), n.manager.as_ref().map(|x| x.manager_version.clone()), false);
+            let (state, how) = part(&Some(MANAGER_VERSION.to_string()), n.manager.as_ref().map(|x| x.manager_version.clone()), releases);
             line(ui, state, "Manager", how, None);
+            if let Some((_, why)) = &odd {
+                let newest = self.channels().and_then(|c| c.newest_on(&self.channel)).map(|r| format!(" To switch, install {} on Versions.", r.label)).unwrap_or_default();
+                ui.add_space(4.0);
+                ui.add(egui::Label::new(small(format!("{why}{newest}"))).wrap());
+                ui.add_space(8.0);
+            }
         });
         match act {
             Some(Do::Steam) => self.spawn_job("Starting Steam", true, |w| {
