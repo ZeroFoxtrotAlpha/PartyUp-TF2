@@ -9,6 +9,7 @@ global function PartyUp_TalkStart
 global function PartyUp_TalkStop
 global function PartyUp_ExtrasThink
 global function PartyUp_UpdateNotice
+global function PartyUp_OpenManager
 global function PartyUp_HelpLines
 global function PartyUp_QuickChat
 global function PartyUp_SayQuick
@@ -75,7 +76,7 @@ array<string> function PartyUp_HelpLines()
 {
 	return [
 		"/p <message> party chat | /p q <1-8> quick chat | /p ready | /p unready",
-		"/p invite | /p inviterecent (your last party) | /p accept | /p leave | /p rejoin (last party)",
+		"/p invite | /p inviterecent (your last party) | /p accept | /p leave | /p rejoin (last party) | /p letin (from Discord)",
 		"/p lead <name> | /p kick <name> | /p name <party name> | /p private on|off",
 		"/p host (private match) | /p host stop | /p find [map or mode] | /p servers | /p switch (teams)",
 		"/p follow | /p stay | /p back (rejoin the match) | /p sync (get its mods and join) | /p delay <0-30>",
@@ -205,6 +206,10 @@ bool function PartyUp_RunCommand( string text )
 
 		case "rejoin":
 			PartyUp_Send( "REJOIN" )
+			return true
+
+		case "letin":
+			PartyUp_Send( "LETIN" )
 			return true
 
 		case "ready":
@@ -411,6 +416,10 @@ bool function PartyUp_RunCommand( string text )
 		case "update":
 			PartyUp_CheckForUpdate( true )
 			return true
+
+		case "manager":
+			PartyUp_OpenManager()
+			return true
 	}
 
 	return false
@@ -482,7 +491,7 @@ array<string> function PartyUp_DiagLines()
 		+ ", threshold " + GetConVarString( "party_voice_threshold" ) + ", volume " + GetConVarString( "party_voice_volume" )
 		+ ", microphone " + ( GetConVarString( "party_voice_input" ) == "" ? "default" : "picked" ) + ", output " + ( GetConVarString( "party_voice_output" ) == "" ? "default" : "picked" )
 		+ ( st.voiceError != "" ? " (" + st.voiceError + ")" : "" ) )
-	lines.append( "Discord: " + st.discord )
+	lines.append( "Discord: " + st.discord + ( st.discordAlone ? "" : ", Northstar's status is on too" ) )
 	if ( file.updateAvailable != "" )
 		lines.append( "Update available: PartyUp " + file.updateAvailable )
 	return lines
@@ -698,7 +707,9 @@ void function PartyUp_ExtrasThink( table st, bool hadNotice )
 		SetConVarInt( "party_voice_last", voice ) // what unmuting goes back to
 	PartyUp_Sync( "AFK", GetConVarBool( "party_afk" ) ? "1" : "0" )
 	PartyUp_Sync( "SONG", GetConVarBool( "party_song" ) ? "1" : "0" )
-	PartyUp_Sync( "DISCORD", GetConVarBool( "party_discord" ) ? GetConVarString( "party_discord_app" ) : "" )
+	int discord = GetConVarInt( "party_discord" )
+	PartyUp_Sync( "DISCORDONLY", discord == 2 ? "1" : "0" )
+	PartyUp_Sync( "DISCORD", discord != 0 ? GetConVarString( "party_discord_app" ) : "" )
 	PartyUp_Sync( "PLACE", PartyUp_Place() )
 	if ( file.modList == "" ) // it only changes when mods are loaded, and that starts this over
 		file.modList = PartyUp_MyModList()
@@ -750,8 +761,10 @@ void function PartyUp_SaveList( string convar, string ids )
 // What we're doing, for Steam's and Discord's status: "Attrition on Kodai".
 string function PartyUp_Place()
 {
-	if ( !IsFullyConnected() )
-		return ""
+	if ( !IsConnected() && !uiGlobal.isLoading )
+		return "In the Main Menu"
+	if ( !IsFullyConnected() ) // on the way: still where we were
+		return "PLACE" in file.sent ? file.sent[ "PLACE" ] : ""
 	if ( IsLobby() )
 		return GetMenuVarBool( "isPrivateMatch" ) ? "Private Match Lobby" : ""
 	if ( !IsLevelMultiplayer( GetActiveLevel() ) )
@@ -804,6 +817,24 @@ void function PartyUp_CheckForUpdate( bool reportAlways )
 
 	table<string, array<string> > query
 	NSHttpGet( LATEST_API, query, onSuccess, onFailure )
+}
+
+// The manager says where it is each time it opens.
+void function PartyUp_OpenManager()
+{
+	if ( PU_Command( "MANAGER" ) )
+		return
+	string text = "PartyUp doesn't know where your PartyUp Manager is. Open it once yourself (0.3.0-testing.4 or newer), and it opens from here after that."
+	if ( uiGlobal.activeMenu == null )
+	{
+		PU_LocalNotice( text )
+		return
+	}
+	DialogData dialogData
+	dialogData.header = "PARTYUP MANAGER"
+	dialogData.message = text
+	AddDialogButton( dialogData, "#OK" )
+	OpenDialog( dialogData )
 }
 
 string function PartyUp_UpdateNotice()

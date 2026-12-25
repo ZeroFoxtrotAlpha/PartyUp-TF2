@@ -55,6 +55,7 @@ Known issues set aside for later; not scheduled for a release.
 ## Also in 1.7.0 Labs
 - [x] **Sync and Join:** gets the mods the leader's server needs and joins without a restart, and the party sees who's missing what. *(1.7.0-labs.3)*
 - [x] **Borderless** in the game's Video settings and **Audio Output** in its Audio settings. *(1.7.0-labs.3)*
+- [x] **PartyUp's Discord status instead of Northstar's**, with the score, and Ask to Join answered on the Party page. *(1.7.0-labs.3)*
 
 ## VR support (planned, not scheduled)
 For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.

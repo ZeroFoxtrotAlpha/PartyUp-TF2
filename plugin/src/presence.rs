@@ -150,6 +150,24 @@ pub fn jam_link(text: &str) -> Option<String> {
 
 // ---------------------------------------------------------------- Discord
 
+/// Northstar's own Discord status is this plugin of its. Northstar only loads files that end in
+/// ".dll", so under the other name it stays where it is and does nothing.
+const NORTHSTAR_ON: &str = "DiscordRPC.dll";
+const NORTHSTAR_OFF: &str = "DiscordRPC.dll.off";
+
+/// Turns Northstar's own status off or back on, from the next time the game starts. True if that
+/// changed anything. `r2` is the Northstar folder.
+pub fn northstar_status(r2: &std::path::Path, on: bool) -> std::io::Result<bool> {
+    let (a, b) = (r2.join("plugins").join(NORTHSTAR_ON), r2.join("plugins").join(NORTHSTAR_OFF));
+    // Turning it off again after a Northstar update replaces the older copy. Turning it on never
+    // touches one that's there already.
+    let (from, to) = if on { (b, a) } else { (a, b) };
+    if !from.is_file() || (on && to.exists()) {
+        return Ok(false);
+    }
+    std::fs::rename(from, to).map(|_| true)
+}
+
 /// The kinds of status Discord knows. It shows only one game at a time, and Northstar's own status
 /// is one ("Playing Titanfall 2 Northstar"), so the party would be hidden behind it. The other kind
 /// is shown next to it, and first: "Competing in PartyUp Northstar".
@@ -159,8 +177,10 @@ const COMPETING: u32 = 5;
 /// What Discord should show.
 #[derive(Clone, PartialEq, Default)]
 pub struct Activity {
-    pub details: String,
-    pub state: String,
+    /// "Attrition on Kodai", "In the Lobby".
+    pub place: String,
+    /// "Score 212 to 187", or "".
+    pub score: String,
     /// (id, people, most)
     pub party: Option<(String, usize, usize)>,
     /// Lets friends join from Discord; None for a private or full party.
@@ -179,9 +199,19 @@ pub struct Discord {
     inbox: Vec<u8>,
     /// This Discord refused the kind of status we'd like, so it gets the ordinary one.
     plain: bool,
-    /// When the shown party started, in seconds since 1970: (its ID, when).
-    since: (String, u64),
+    /// Northstar's own status isn't running, so ours can be the game.
+    pub alone: bool,
+    /// What the clock counts from, in seconds since 1970, and for what.
+    since: Option<(String, u64)>,
+    /// Who asked to join, newest last: (Discord ID, name, when).
+    asks: Vec<(String, String, Instant)>,
+    /// Someone asked since this was last looked at.
+    pub news: bool,
 }
+
+/// Someone who asked to join gets an answer within this time or not at all.
+const ASK_LASTS: Duration = Duration::from_secs(10 * 60);
+const MOST_ASKS: usize = 8;
 
 impl Discord {
     pub fn set_app(&mut self, app: &str) {
@@ -208,6 +238,36 @@ impl Discord {
         self.ready = false;
         self.sent = None;
         self.inbox.clear();
+        self.asks.clear();
+    }
+
+    /// The name of who has been waiting longest for an answer, or "".
+    pub fn asking(&self) -> &str {
+        self.asks.first().map(|a| a.1.as_str()).unwrap_or("")
+    }
+
+    pub fn answer(&mut self, yes: bool) -> Option<String> {
+        if self.asks.is_empty() {
+            return None;
+        }
+        let (user, name, _) = self.asks.remove(0);
+        let command = if yes { "SEND_ACTIVITY_JOIN_INVITE" } else { "CLOSE_ACTIVITY_REQUEST" };
+        self.write(1, &format!("{{\"cmd\":\"{command}\",\"args\":{{\"user_id\":\"{user}\"}},\"nonce\":\"answer\"}}"));
+        Some(name)
+    }
+
+    /// Someone clicked Ask to Join. True if that's news.
+    fn asked(&mut self, body: &str) -> bool {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(body) else { return false };
+        let user = &v["data"]["user"];
+        let id = user["id"].as_str().unwrap_or("");
+        if id.is_empty() || !id.chars().all(|c| c.is_ascii_digit()) || self.asks.len() >= MOST_ASKS || self.asks.iter().any(|a| a.0 == id) {
+            return false;
+        }
+        let name = ["global_name", "username"].iter().filter_map(|k| user[*k].as_str()).map(str::trim).find(|n| !n.is_empty()).unwrap_or("Someone");
+        let name: String = name.chars().filter(|c| !c.is_control()).take(32).collect();
+        self.asks.push((id.to_string(), name, Instant::now()));
+        true
     }
 
     fn write(&mut self, op: u32, json: &str) {
@@ -230,7 +290,7 @@ impl Discord {
                 return None;
             }
             self.next_try = Some(Instant::now() + Duration::from_secs(15));
-            self.pipe = (0..4).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok());
+            self.pipe = (0..10).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok());
             if self.pipe.is_some() {
                 let hello = format!("{{\"v\":1,\"client_id\":\"{}\"}}", self.app);
                 self.write(0, &hello);
@@ -238,16 +298,23 @@ impl Discord {
             return None;
         }
         let join = self.read();
+        // Nobody can join a party that's gone, full or private.
+        if want.map(|w| w.join.is_none()).unwrap_or(true) {
+            self.asks.clear();
+        }
+        self.asks.retain(|a| a.2.elapsed() < ASK_LASTS);
         // Discord allows about one update every few seconds.
         let due = self.sent_at.map(|t| t.elapsed() >= Duration::from_secs(5)).unwrap_or(true);
         if self.ready && due && self.sent.as_ref() != want {
-            let id = want.and_then(|w| w.party.as_ref()).map(|p| p.0.clone()).unwrap_or_default();
-            if self.since.0 != id {
+            // As a game, how long this match or lobby has been going. Next to one, how long the
+            // party has.
+            let what = want.map(|w| if self.alone { w.place.clone() } else { w.party.as_ref().map(|p| p.0.clone()).unwrap_or_default() }).unwrap_or_default();
+            if self.since.as_ref().map(|s| s.0 != what).unwrap_or(true) {
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|t| t.as_secs()).unwrap_or(0);
-                self.since = (id, now);
+                self.since = Some((what, now));
             }
-            let kind = if self.plain { PLAYING } else { COMPETING };
-            let body = activity_json(want, kind, self.since.1);
+            let kind = if self.plain || self.alone { PLAYING } else { COMPETING };
+            let body = activity_json(want, kind, self.since.as_ref().map(|s| s.1).unwrap_or(0));
             self.write(1, &body);
             self.sent = want.cloned();
             self.sent_at = Some(Instant::now());
@@ -284,9 +351,17 @@ impl Discord {
                 _ if body.contains("\"evt\":\"READY\"") => {
                     self.ready = true;
                     log::info!("[discord] connected");
-                    self.write(1, "{\"cmd\":\"SUBSCRIBE\",\"evt\":\"ACTIVITY_JOIN\",\"args\":{},\"nonce\":\"join\"}");
+                    for event in ["ACTIVITY_JOIN", "ACTIVITY_JOIN_REQUEST"] {
+                        self.write(1, &format!("{{\"cmd\":\"SUBSCRIBE\",\"evt\":\"{event}\",\"args\":{{}},\"nonce\":\"{event}\"}}"));
+                    }
                 }
-                _ if body.contains("\"evt\":\"ACTIVITY_JOIN\"") => join = secret_lobby(&body),
+                // Its answer to a SUBSCRIBE names the event, too, but has no secret and no user.
+                _ if body.contains("\"evt\":\"ACTIVITY_JOIN\"") => join = secret_lobby(&body).or(join),
+                _ if body.contains("\"evt\":\"ACTIVITY_JOIN_REQUEST\"") => {
+                    if self.asked(&body) {
+                        self.news = true;
+                    }
+                }
                 _ if body.contains("\"evt\":\"ERROR\"") => {
                     log::info!("[discord] refused: {}", body.chars().take(300).collect::<String>());
                     if body.contains("\"nonce\":\"activity\"") && !self.plain {
@@ -316,6 +391,8 @@ fn secret_lobby(body: &str) -> Option<u64> {
     rest[..rest.find(|c: char| !c.is_ascii_digit()).unwrap_or(rest.len())].parse().ok()
 }
 
+/// What we're doing, then how it's going and who with: "Attrition on Kodai", "Score 212 to 187, In
+/// a Party (2 of 8)". Discord only adds the size by itself for games.
 fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
     let q = crate::party::json_str;
     let activity = match a {
@@ -326,7 +403,13 @@ fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
                 parts.push(format!("\"timestamps\":{{\"start\":{since}}}"));
             }
             // Discord refuses texts shorter than two characters.
-            for (key, text) in [("details", &a.details), ("state", &a.state)] {
+            let with = match &a.party {
+                Some((_, n, most)) if kind != PLAYING => format!("In a Party ({n} of {most})"),
+                Some(_) => "In a Party".to_string(),
+                None => String::new(),
+            };
+            let state = [a.score.as_str(), &with].iter().filter(|t| !t.is_empty()).copied().collect::<Vec<_>>().join(", ");
+            for (key, text) in [("details", &a.place), ("state", &state)] {
                 if text.chars().count() >= 2 {
                     parts.push(format!("\"{key}\":{}", q(&text.chars().take(120).collect::<String>())));
                 }
@@ -375,9 +458,52 @@ mod tests {
         assert_eq!(take_frame(&mut inbox).unwrap().1, "{\"evt\":\"READY\"}");
         assert_eq!(take_frame(&mut inbox).unwrap(), (3, "x".into()));
         assert!(take_frame(&mut inbox).is_none());
-        let json = activity_json(Some(&Activity { details: "In a \"party\"".into(), state: "x".into(), party: Some(("p".into(), 2, 8)), join: Some(109775) }), COMPETING, 1798150000);
-        assert!(json.contains("\\\"party\\\"") && json.contains("\"size\":[2,8]") && json.contains("\"type\":5") && json.contains("\"start\":1798150000") && !json.contains("\"state\""));
+        let mut a = Activity { place: "On \"Kodai\"".into(), score: String::new(), party: Some(("p".into(), 2, 8)), join: Some(109775) };
+        let json = activity_json(Some(&a), COMPETING, 1798150000);
+        assert!(json.contains("\\\"Kodai\\\"") && json.contains("\"size\":[2,8]") && json.contains("\"type\":5") && json.contains("\"start\":1798150000") && json.contains("\"state\":\"In a Party (2 of 8)\""));
+        assert!(activity_json(Some(&a), PLAYING, 0).contains("\"state\":\"In a Party\"")); // Discord adds the size
+        a.score = "Score 2 to 1".into();
+        assert!(activity_json(Some(&a), PLAYING, 0).contains("\"state\":\"Score 2 to 1, In a Party\""));
+        (a.party, a.score) = (None, String::new());
+        a.place = "x".into(); // too short for Discord
+        let alone = activity_json(Some(&a), PLAYING, 0);
+        assert!(!alone.contains("\"state\"") && !alone.contains("\"details\"") && !alone.contains("timestamps"));
         assert_eq!(secret_lobby(&json), Some(109775));
         assert_eq!(secret_lobby("{}"), None);
+    }
+
+    #[test]
+    fn people_ask_to_join_once_each() {
+        let mut d = Discord::default();
+        let ask = |id: &str, name: &str| format!("{{\"cmd\":\"DISPATCH\",\"evt\":\"ACTIVITY_JOIN_REQUEST\",\"data\":{{\"user\":{{\"id\":\"{id}\",\"username\":\"{name}\",\"global_name\":null}}}}}}");
+        assert!(d.asked(&ask("111", "thunder")) && !d.asked(&ask("111", "thunder")) && d.asked(&ask("222", " ")));
+        for bad in ["", "{}", "{\"cmd\":\"SUBSCRIBE\",\"data\":{\"evt\":\"ACTIVITY_JOIN_REQUEST\"}}"] {
+            assert!(!d.asked(bad), "{bad}");
+        }
+        assert!(!d.asked(&ask("1\\\",\\\"x", "evil")), "only a real ID goes back to Discord");
+        assert_eq!(d.asking(), "thunder");
+        assert_eq!(d.answer(true).as_deref(), Some("thunder"));
+        assert_eq!(d.asking(), "Someone");
+        assert_eq!(d.answer(false).as_deref(), Some("Someone"));
+        assert!(d.asking().is_empty() && d.answer(true).is_none());
+    }
+
+    #[test]
+    fn northstars_status_goes_off_and_on() {
+        let r2 = std::env::temp_dir().join(format!("partyup-discord-{}", std::process::id()));
+        let (dir, on, off) = (r2.join("plugins"), r2.join("plugins/DiscordRPC.dll"), r2.join("plugins/DiscordRPC.dll.off"));
+        let _ = std::fs::remove_dir_all(&r2);
+        assert!(!northstar_status(&r2, false).unwrap() && !northstar_status(&r2, true).unwrap(), "no such plugin");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(&on, "old").unwrap();
+        assert!(!northstar_status(&r2, true).unwrap(), "on already");
+        assert!(northstar_status(&r2, false).unwrap() && !on.exists() && off.exists());
+        assert!(!northstar_status(&r2, false).unwrap(), "off already");
+        std::fs::write(&on, "new").unwrap(); // Northstar was updated
+        assert!(northstar_status(&r2, false).unwrap() && std::fs::read(&off).unwrap() == b"new" && !on.exists());
+        assert!(northstar_status(&r2, true).unwrap() && on.exists() && !off.exists());
+        std::fs::write(&off, "leftover").unwrap();
+        assert!(!northstar_status(&r2, true).unwrap() && std::fs::read(&on).unwrap() == b"new", "never over a newer one");
+        std::fs::remove_dir_all(&r2).unwrap();
     }
 }

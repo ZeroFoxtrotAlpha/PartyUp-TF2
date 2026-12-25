@@ -34,7 +34,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
-**Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match and party size. Friends who have the game open with PartyUp can join from there, unless the party is private. **Discord Status** in Party Settings turns it off.
+**Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match, the score and your party's size. Friends who have the game open with PartyUp can ask to join from there, unless the party is private, and you let them in on the Party page. **Discord Status** in Party Settings has three choices: **Off**, **Next to Northstar's**, and **PartyUp Only**, which turns off Northstar's own Discord status. Before you remove PartyUp by hand, pick one of the others to get Northstar's back. The PartyUp Manager does that for you.
 
 **Display and sound.** The game's Video page has **Borderless** in Display Mode, and its Audio page has **Audio Output**, to choose where you hear the game.
 
@@ -49,6 +49,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 | `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
 | `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
 | `/p sync` | Get the mods the leader's match needs, then join |
+| `/p letin` | Let in whoever asked to join from Discord |
 | `/p ready` / `/p unready` | Mark yourself ready / take it back. The leader can only open the server browser or start a private match once everyone is ready |
 | `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
 | `/p lead <name>` | Hand leadership to another member (leader only) |

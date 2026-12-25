@@ -5,6 +5,8 @@
 **Servers that need mods**
 - **Sync and Join.** When the leader's server needs mods you don't have, PartyUp gets them from Thunderstore, turns them on and joins, without restarting the game, so you stay in the party. It asks first, and it's also on the Party page and under `/p sync`.
 - The party sees who's missing which mods, and when they're getting them.
+- Mods are only loaded when something has to change, so joining is quicker. If a mod still isn't on afterwards, you're told which one instead of being dropped with "Out of sync with server".
+- A mod you have twice, installed and as a download of Northstar's, no longer ends up off. The download moves to `R2Northstar\runtime\remote\partyup-copies`.
 - Private matches use the leader's mods. If you don't have them all, you can sync them or join without them.
 - Find a Server looks for one that everybody has the mods for. Browse Servers shows who would need what.
 - A mod with a plugin only loads when the game starts, so for those you're told what to do instead.
@@ -13,9 +15,21 @@
 - **Borderless** in Display Mode, on the Video page: fills the screen, and switching to other programs is instant.
 - **Audio Output** on the Audio page: choose which speakers or headset the game plays on. It's the same setting as in Windows' Volume Mixer.
 
+**Discord**
+- **PartyUp instead of Northstar.** Discord Status in Party Settings has a new choice, **PartyUp Only**: Discord says Playing PartyUp Northstar, with the match, the score and your party. It turns off Northstar's own status from the next time you start the game, and picking anything else brings it back.
+- **Next to Northstar's** shows both, and is what On was before. Discord used to hide the party behind Northstar's status.
+- When someone asks to join from Discord, you get a notice and **Let Them In** on the Party page. There's also `/p letin`.
+
+**Party Settings**
+- Key Bindings has its own Controls heading instead of sitting under Voice Chat. Party Sounds and Voice Chat are under Audio, and AFK Detection is with following the leader.
+
+**PartyUp Manager**
+- **PartyUp Manager** under Help and Tools opens it from the game, also with `/p manager`. Needs manager 0.3.0-testing.4 or newer.
+- Can I Host? is now called Network Check, the way it is in the manager.
+
 **Fixed**
 - The menus didn't load with 1.7.0-labs.2 (a compile error in PartyUp Manager's script).
-- Discord hid the party behind Northstar's own status. The party now shows next to it.
+- Steam and Discord no longer say you're in the lobby while you're in the main menu.
 - Reasons why Discord or Steam refused something are in the Northstar log.
 
 ## 1.7.0-labs.2 (labs)

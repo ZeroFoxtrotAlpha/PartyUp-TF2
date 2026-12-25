@@ -95,11 +95,16 @@ array<RequiredModInfo> function PartyUp_ModsWithout( array<RequiredModInfo> mods
 // none, so that nothing at all means an older PartyUp.
 string function PartyUp_MyModList()
 {
+	table<string, bool> states = PartyUp_ModStates()
 	array<string> list
 	foreach ( ModInfo mod in NSGetModsInformation() )
 	{
-		if ( mod.requiredOnClient && mod.name.find( "Northstar." ) != 0 && mod.name.find( "|" ) == null )
-			list.append( mod.name + "/" + mod.version + "/" + ( mod.enabled ? "1" : "0" ) )
+		string key = PartyUp_ModKey( mod.name, mod.version )
+		if ( !mod.requiredOnClient || mod.name.find( "Northstar." ) == 0 || mod.name.find( "|" ) != null )
+			continue
+		string entry = key + "/" + ( states[ key ] ? "1" : "0" )
+		if ( !list.contains( entry ) )
+			list.append( entry )
 	}
 	return list.len() == 0 ? "-" : PartyUp_JoinList( list, "|" )
 }
@@ -406,51 +411,103 @@ void function PartyUp_SyncCancel()
 
 // ---------------------------------------------------------------- loading them and going
 
+// Every mod we have, "name/version", and whether it's on. The same one can be there twice, installed
+// and as a download of Northstar's: then one of the two being on is enough.
+table<string, bool> function PartyUp_ModStates()
+{
+	table<string, bool> states
+	foreach ( ModInfo mod in NSGetModsInformation() )
+	{
+		string key = PartyUp_ModKey( mod.name, mod.version )
+		states[ key ] <- mod.enabled || ( key in states && states[ key ] )
+	}
+	return states
+}
+
+string function PartyUp_ModKey( string name, string version )
+{
+	return name + "/" + version
+}
+
+// How our mods have to be for a place that needs these. `others`: also switch off the mods that
+// only other servers need.
+table<string, bool> function PartyUp_ModsFor( array<RequiredModInfo> needs, bool others )
+{
+	table<string, bool> want = PartyUp_ModStates()
+	foreach ( ModInfo mod in NSGetModsInformation() )
+	{
+		string key = PartyUp_ModKey( mod.name, mod.version )
+		bool core = mod.name.find( "Northstar." ) == 0
+		if ( others && mod.requiredOnClient && !core )
+			want[ key ] = false
+		foreach ( RequiredModInfo need in needs )
+		{
+			// Two versions of a mod at once turn each other off. Northstar's own fit any server.
+			if ( need.name == mod.name )
+				want[ key ] = core || need.version == mod.version
+		}
+	}
+	return want
+}
+
 // Connects, with the mods this place needs. `fresh`: the ones that were just downloaded. `address`:
-// for a private match, or "" for the server Northstar signed us in to. `others`: also switch off
-// the mods that only other servers need.
+// for a private match, or "" for the server Northstar signed us in to.
 void function PartyUp_GoWithMods( string server, array<RequiredModInfo> needs, array<RequiredModInfo> fresh, string address, bool others, string ask = "" )
 {
-	if ( fresh.len() > 0 )
-		NSReloadMods() // finds them, so they can be switched
-	array<string> before = PartyUp_SwitchMods( needs, others )
+	table<string, bool> before = PartyUp_ModStates()
+	table<string, bool> want = PartyUp_ModsFor( needs, others )
 	foreach ( RequiredModInfo mod in fresh )
-		before.append( mod.name + "/" + mod.version + "/0" )
-	if ( before.len() > 0 )
 	{
-		PU_Command( "MODSWITCHED", PartyUp_JoinList( before, "|" ) )
-		SetConVarString( "party_sync_server", server )
-		SetConVarString( "party_sync_ask", ask )
-		SetConVarBool( "party_sync_relay", address != "" )
-		SetConVarInt( "party_sync_at", GetUnixTimestamp() )
-		ReloadMods() // Northstar's own: the menu scripts start over right after this
+		before[ PartyUp_ModKey( mod.name, mod.version ) ] <- false
+		want[ PartyUp_ModKey( mod.name, mod.version ) ] <- true
 	}
+	array<string> changes
+	foreach ( key, on in want )
+	{
+		if ( on != before[ key ] )
+			changes.append( key + "/" + ( on ? "0" : "1" ) ) // how it was
+	}
+	// Most of the time everything is right already, and then nothing has to be loaded.
+	if ( changes.len() > 0 && !PartyUp_LoadMods( server, needs, want, changes, fresh.len() > 0, address != "", ask ) )
+		return
+
 	if ( address != "" )
 		ClientCommand( "connect " + address )
 	else
 		NSConnectToAuthedServer()
 }
 
-// Returns what was switched, and how it was before.
-array<string> function PartyUp_SwitchMods( array<RequiredModInfo> needs, bool others )
+// Switches mods and loads them. The menu scripts start over right after this. False if the mods we
+// need still aren't on: joining without them only gets us dropped.
+bool function PartyUp_LoadMods( string server, array<RequiredModInfo> needs, table<string, bool> want, array<string> changes, bool found, bool relay, string ask )
 {
-	array<string> before
+	PU_Command( "MODSWITCHED", PartyUp_JoinList( changes, "|" ) )
+	// Loading turns off a mod that's there twice (see copies.rs), so the extra one goes first.
+	if ( PU_Command( "MODCOPIES" ) || found )
+		NSReloadMods() // forgets those, and finds the new ones
 	foreach ( ModInfo mod in NSGetModsInformation() )
 	{
-		bool core = mod.name.find( "Northstar." ) == 0
-		bool on = mod.enabled && ( core || !others || !mod.requiredOnClient )
-		foreach ( RequiredModInfo need in needs )
-		{
-			// Two versions of a mod at once turn each other off. Northstar's own fit any server.
-			if ( need.name == mod.name )
-				on = core || need.version == mod.version
-		}
-		if ( on == mod.enabled )
-			continue
-		before.append( mod.name + "/" + mod.version + "/" + ( mod.enabled ? "1" : "0" ) )
-		NSSetModEnabled( mod.name, mod.version, on )
+		string key = PartyUp_ModKey( mod.name, mod.version )
+		if ( key in want && want[ key ] != mod.enabled )
+			NSSetModEnabled( mod.name, mod.version, want[ key ] )
 	}
-	return before
+	SetConVarString( "party_sync_server", server )
+	SetConVarString( "party_sync_ask", ask )
+	SetConVarBool( "party_sync_relay", relay )
+	SetConVarInt( "party_sync_at", GetUnixTimestamp() )
+	ReloadMods() // Northstar's own
+
+	table<string, bool> now = PartyUp_ModStates()
+	array<RequiredModInfo> off
+	foreach ( RequiredModInfo need in needs )
+	{
+		string key = PartyUp_ModKey( need.name, need.version )
+		if ( need.name.find( "Northstar." ) != 0 && !( key in now && now[ key ] ) )
+			off.append( need )
+	}
+	string problem = off.len() == 0 ? "" : "Northstar didn't turn on " + PartyUp_ModNames( off ) + ". If it's installed twice, remove one of the two on the PartyUp Manager's Mods page."
+	SetConVarString( "party_sync_problem", problem )
+	return problem == ""
 }
 
 // The menu scripts just started. After loading mods we're on our way somewhere.
@@ -464,5 +521,5 @@ void function PartyUp_SyncResume()
 	bool relay = GetConVarBool( "party_sync_relay" )
 	if ( relay )
 		PartyUp_LoadoutsRelayJoined( server )
-	thread PartyUp_Arrive( server, relay, GetConVarString( "party_sync_ask" ) )
+	thread PartyUp_Arrive( server, relay, GetConVarString( "party_sync_ask" ), GetConVarString( "party_sync_problem" ) )
 }

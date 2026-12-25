@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.1)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `labs`, for experiments and playtests. Things here may not work at all.** This is [1.7.0-labs.2](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.2): everything on the [roadmap](ROADMAP.md) up to 2.0 in one build, not tested with a full party yet. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** This is [1.7.0-labs.3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.3): everything on the [roadmap](ROADMAP.md) up to 2.0 in one build, not tested with a full party yet. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -50,7 +50,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.1) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.6.2-alpha.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-alpha.1): keeps loadout changes from private matches |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.7.0-labs.2](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.2): new menus, server finder, party HUD, voice chat |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.7.0-labs.3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.3): new menus, server finder, party HUD, voice chat, Sync and Join, Discord status |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.2.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.1) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now: 0.2.1 is stable |
 
@@ -164,7 +164,9 @@ If you drop (connection lost, a crash to the menu), PartyUp puts you back on the
 | `/p inviterecent` | Invite everyone from your last party (also `/p invitelast`) |
 | `/p back` | Rejoin the match: members go to the leader's server; the leader goes back to the last match (within 15 minutes) and the party follows |
 | `/p sync` | Get the mods the leader's match needs, then join |
+| `/p letin` | Let in whoever asked to join from Discord |
 | `/p keys` | How to bind party commands to keys |
+| `/p manager` | Open the PartyUp Manager (0.3.0-testing.4 or newer) |
 | `/p diag` | Diagnostics for bug reports (also shows hosting state) |
 | `/p host` / `/p host stop` | Host a private match for the party through the Steam relay / stop hosting |
 | `/p netcheck` | Can I host? (online, Steam relay available) |
@@ -217,6 +219,7 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
 | Members don't follow the leader | If PartyUp says you're missing mods, pick **Sync and Join** on the Party page. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The server's name must be unique. |
 | Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
+| Northstar's Discord status is gone | **PartyUp Only** under Discord Status in Party Settings turns it off. Pick another choice and restart the game. If PartyUp is removed already, rename `R2Northstar\plugins\DiscordRPC.dll.off` back to `DiscordRPC.dll`. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
 ## Limits

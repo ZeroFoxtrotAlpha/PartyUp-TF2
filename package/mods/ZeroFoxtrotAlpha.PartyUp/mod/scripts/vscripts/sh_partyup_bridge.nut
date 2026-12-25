@@ -58,10 +58,10 @@ table function PartyUp_GetStatus()
 
 void function PartyUp_FillDefaults()
 {
-	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk" ]
+	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk", "discordAlone" ]
 	array<string> texts = [ "error", "me", "leaderName", "server", "serverId", "pass", "invite", "partyName", "helperVersion",
 		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord",
-		"sync", "syncText", "gameOutput", "outputError" ]
+		"sync", "syncText", "gameOutput", "outputError", "discordAsk" ]
 	array<string> numbers = [ "helperId", "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount",
 		"syncRuns", "outputRuns" ]
 	array<string> lists = [ "members", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",

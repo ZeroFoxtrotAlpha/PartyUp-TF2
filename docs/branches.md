@@ -9,7 +9,7 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 | `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest"), Thunderstore |
 | `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.7.0-beta.1` | Pre-release |
 | `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.7.0-alpha.1` | Pre-release |
-| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.0-labs.2` | Pre-release, invited testers |
+| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.0-labs.3` | Pre-release, invited testers |
 
 - Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`).
 - **Start `package/CHANGELOG.md` with the full tag** (`## 1.7.0-labs.1`). `manifest.json` can only hold `1.7.0`, so the manager reads that heading to tell a test build from a release.

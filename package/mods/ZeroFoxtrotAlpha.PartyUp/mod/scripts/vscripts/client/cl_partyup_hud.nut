@@ -12,6 +12,7 @@ global function PartyUp_MarkMe
 
 const int HUD_ROWS = 8 // seven others, and a heading
 const float HUD_TICK = 0.2
+const float SCORE_TICK = 3.0
 const float HUD_TOP = 0.30     // of the screen's height, under the minimap
 const float HUD_LINE = 0.026
 const float MARK_TIME = 6.0
@@ -40,6 +41,8 @@ struct
 	var sentNameTo = 0 // the helper that knows our in-game name
 	bool titanfall = false // our own Titan is on its way down
 	bool hadTitan = false
+	string score = ""
+	float scoreAt = 0.0
 } file
 
 void function PartyUp_HudInit()
@@ -50,6 +53,7 @@ void function PartyUp_HudInit()
 	// Frontier Defense uses this hook for its own scoreboard.
 	if ( GameRules_GetGameMode().find( "fd" ) != 0 )
 		SetScoreboardUpdateCallback( PartyUp_ScoreboardRow )
+	file.scoreAt = Time() + SCORE_TICK // after the menu scripts have said where we are
 	thread PartyUp_HudThink()
 }
 
@@ -79,7 +83,33 @@ void function PartyUp_HudThink()
 		PartyUp_DrawMarkers( team )
 		PartyUp_WatchTitanfall( st, player )
 		PartyUp_ReadEvents( player )
+		if ( Time() >= file.scoreAt )
+			PartyUp_SendScore( player )
 	}
+}
+
+// How the match is going, for Discord.
+void function PartyUp_SendScore( entity player )
+{
+	file.scoreAt = Time() + SCORE_TICK
+	string score = ""
+	if ( GetGameState() == eGameState.Playing && player.GetTeam() >= TEAM_IMC )
+	{
+		if ( GameRules_GetGameMode() == FD )
+			score = "Wave " + ( GetGlobalNetInt( "FD_currentWave" ) + 1 ) + " of " + GetGlobalNetInt( "FD_totalWaves" )
+		else
+		{
+			int best = 0
+			foreach ( entity other in GetPlayerArray() )
+			{
+				if ( IsValid( other ) && other.GetTeam() != player.GetTeam() )
+					best = maxint( best, GameRules_GetTeamScore( other.GetTeam() ) )
+			}
+			score = "Score " + GameRules_GetTeamScore( player.GetTeam() ) + " to " + best
+		}
+	}
+	if ( score != file.score && PU_Command( "SCORE", score ) )
+		file.score = score
 }
 
 // A party member in this match, by the in-game name they shared.

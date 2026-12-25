@@ -63,7 +63,7 @@ void function PartyUp_InitVoiceMenu()
 	file.meterQuiet = Hud_GetChild( file.menu, "MeterQuiet" )
 
 	PartyUp_VoiceRow( Hud_GetChild( file.menu, "SwchMode" ), "Party Voice Chat", "Push to Talk: hold your talk key and speak.\nAlways On: the party hears you whenever you're louder than the threshold.\nMuted: you hear them, they don't hear you.\nOff: no party voice chat. The game's own voice chat isn't changed." )
-	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), "Key Bindings", "Set Party Push to Talk and Mute Party Microphone. They're under Party at the bottom of the list, and they work in the menus too." )
+	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), "Talk and Mute Keys", "Opens Key Bindings, to set Party Push to Talk and Mute Party Microphone. They're under Party at the bottom of the list, and they work in the menus too." )
 	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldGain" ), "BtnDropButton" ), "Microphone Gain", "How loud the party hears you. Speak normally: the level below should get about two thirds of the way." )
 	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldThreshold" ), "BtnDropButton" ), "Activation Threshold", "Only for Always On: quieter than this isn't sent. Set it a little above your room's noise. The level below turns green when you're loud enough." )
 	PartyUp_VoiceRow( file.testButton, "Test Microphone", "Hear yourself the way the party would. They don't hear the test. Use headphones, or it echoes." )

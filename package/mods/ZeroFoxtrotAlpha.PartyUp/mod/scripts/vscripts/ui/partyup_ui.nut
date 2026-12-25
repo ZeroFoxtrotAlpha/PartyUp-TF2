@@ -583,8 +583,8 @@ void function PartyUp_JoinServerThread( string name, string id, string password,
 }
 
 // Loading mods started the menu scripts over while we were on our way somewhere: this is the rest
-// of the way. `ask` is the PartyUp Manager's request, if it was one.
-void function PartyUp_Arrive( string serverName, bool relay, string ask )
+// of the way. `ask` is the PartyUp Manager's request, if it was one. `problem`: we never left.
+void function PartyUp_Arrive( string serverName, bool relay, string ask, string problem )
 {
 	string shown = PartyUp_StripColors( serverName )
 	file.joining = serverName
@@ -597,11 +597,21 @@ void function PartyUp_Arrive( string serverName, bool relay, string ask )
 	if ( ask != "" )
 		PartyUp_ManagerOnTheWay( ask, shown )
 
-	string err = relay ? PartyUp_WaitUntilInMatch() : PartyUp_WaitUntilIn( serverName )
+	string err = problem
+	if ( problem != "" )
+		wait 1.0 // the menus are just coming back
+	else
+		err = relay ? PartyUp_WaitUntilInMatch() : PartyUp_WaitUntilIn( serverName )
 	if ( ask != "" )
 		PartyUp_ManagerArrived( err == "timeout" ? "The connection timed out." : err )
 	if ( err == "" )
 		return
+	if ( problem != "" )
+	{
+		PartyUp_Pause( serverName )
+		PartyUp_ShowJoinProblem( shown, problem )
+		return
+	}
 	table st = PartyUp_GetStatus()
 	if ( !st.inParty || st.leader || st.server != serverName )
 		return // the game shows its own box

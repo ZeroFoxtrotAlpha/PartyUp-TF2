@@ -96,9 +96,13 @@ pub struct Party {
     afk: bool,
     share_song: bool,
     song_at: Option<Instant>,
-    discord: Discord,
+    pub discord: Discord,
+    /// Northstar's own status is meant to be off.
+    discord_instead: bool,
     /// What the game is doing ("Attrition on Kodai"), for Steam's and Discord's status.
     place: String,
+    /// "Score 212 to 187", for Discord.
+    score: String,
     shown_presence: String,
     marked_at: Option<Instant>,
     slow_at: Option<Instant>,
@@ -862,7 +866,11 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         "SYNC" => p.sync.start(mods::parse_needs(arg)),
         "SYNCCANCEL" => p.sync.cancel(),
         "MODSWITCHED" => mods::remember_switched(arg),
-        "PLACE" => p.place = arg.chars().filter(|c| !c.is_control()).take(80).collect(),
+        "PLACE" => {
+            p.place = arg.chars().filter(|c| !c.is_control()).take(80).collect();
+            p.score.clear(); // of the match before
+        }
+        "SCORE" => p.score = arg.chars().filter(|c| !c.is_control()).take(40).collect(),
         // Ping or callout: goes to the whole party (us too) as a control message.
         "MARK" => {
             let soon = p.marked_at.map(|t| t.elapsed() < Duration::from_millis(700)).unwrap_or(false);
@@ -909,6 +917,25 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
             }
         }
         "DISCORD" => p.discord.set_app(arg),
+        // PartyUp's status instead of Northstar's own, or next to it.
+        "DISCORDONLY" => {
+            p.discord_instead = arg == "1";
+            match mods::packages_root().map(|r2| presence::northstar_status(&r2, !p.discord_instead)) {
+                Ok(Ok(true)) if p.discord_instead => p.notice("Northstar's own Discord status is off from the next time you start the game, and PartyUp's takes its place."),
+                Ok(Ok(true)) => p.notice("Northstar's own Discord status is back from the next time you start the game."),
+                Ok(Err(e)) => p.notice(&format!("Couldn't change Northstar's own Discord status: {e}")),
+                Ok(Ok(false)) => {}
+                Err(e) => log::info!("[discord] {e}"),
+            }
+        }
+        "LETIN" => match p.discord.answer(arg != "0") {
+            Some(name) if arg != "0" => {
+                let name = if p.streamer { "They".to_string() } else { shown_name(&name) };
+                p.notice(&format!("{name} can join from Discord now."));
+            }
+            Some(_) => {}
+            None => p.notice("Nobody is asking to join from Discord right now."),
+        },
         "NETCHECK" => {
             if p.net_wait.is_some() {
                 return p.notice("The network check is already running.");
@@ -1233,12 +1260,19 @@ fn slow_tick(s: &Steam, p: &mut Party) {
 }
 
 fn discord_tick(s: &Steam, p: &mut Party) {
-    let activity = (p.lobby != 0).then(|| Activity {
-        details: "In a Party".into(),
-        state: if p.place.is_empty() { "In the Lobby".into() } else { p.place.clone() },
-        party: Some((format!("partyup-{}", p.lobby), p.members.len().max(1), MAX_PARTY as usize)),
-        join: (!p.private && p.members.len() < MAX_PARTY as usize).then_some(p.lobby),
+    // On its own it's always there, like Northstar's was. Next to Northstar's, only for a party.
+    let shown = p.lobby != 0 || (p.discord_instead && p.discord.alone);
+    let activity = shown.then(|| Activity {
+        place: if p.place.is_empty() { "In the Lobby".into() } else { p.place.clone() },
+        score: p.score.clone(),
+        party: (p.lobby != 0).then(|| (format!("partyup-{}", p.lobby), p.members.len().max(1), MAX_PARTY as usize)),
+        join: (p.lobby != 0 && !p.private && p.members.len() < MAX_PARTY as usize).then_some(p.lobby),
     });
+    // With Do Not Disturb, only the Party page shows it.
+    if std::mem::take(&mut p.discord.news) && !p.discord.asking().is_empty() && p.dnd != 1 {
+        let who = if p.streamer { "Someone".to_string() } else { shown_name(p.discord.asking()) };
+        p.notice(&format!("{who} asks to join from Discord. Let them in on the Party page, or with /p letin."));
+    }
     if let Some(lobby) = p.discord.tick(activity.as_ref()) {
         if lobby != p.lobby {
             p.notice("Joining the party from Discord...");
@@ -1490,7 +1524,7 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}],\"needsList\":[{}],\"modLists\":[{}],\"sync\":\"{}\",\"syncText\":{},\"syncRuns\":{},\"outputs\":[{}],\"gameOutput\":{},\"outputError\":{},\"outputRuns\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}],\"needsList\":[{}],\"modLists\":[{}],\"sync\":\"{}\",\"syncText\":{},\"syncRuns\":{},\"outputs\":[{}],\"gameOutput\":{},\"outputError\":{},\"outputRuns\":{},\"discordAsk\":{},\"discordAlone\":{}}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1553,7 +1587,9 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         outputs,
         json_str(&p.outputs.picked),
         json_str(&p.outputs.error),
-        p.output_runs
+        p.output_runs,
+        json_str(&shown_name(p.discord.asking())),
+        p.discord.alone
     )
 }
 

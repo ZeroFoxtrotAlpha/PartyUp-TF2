@@ -64,7 +64,7 @@ resource/ui/menus/partyup_hub.menu
 			ControlName				RuiButton
 			InheritProperties		RuiSmallButton
 			scriptID				0
-			navUp					BtnAction11
+			navUp					BtnAction12
 			navDown					BtnAction1
 			navRight				BtnSlot0
 			tabPosition				1
@@ -208,9 +208,22 @@ resource/ui/menus/partyup_hub.menu
 			InheritProperties		RuiSmallButton
 			scriptID				11
 			navUp					BtnAction10
-			navDown					BtnAction0
+			navDown					BtnAction12
 			navRight				BtnSlot0
 			pin_to_sibling			BtnAction10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		BtnAction12
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			scriptID				12
+			navUp					BtnAction11
+			navDown					BtnAction0
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction11
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
 		}
@@ -221,9 +234,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				RuiPanel
 			xpos					96
-			ypos					664
+			ypos					694
 			wide					552
-			tall					250
+			tall					220
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -232,9 +245,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					120
-			ypos					680
+			ypos					710
 			wide					504
-			tall					218
+			tall					188
 			visible					1
 			zpos					1
 			wrap					1

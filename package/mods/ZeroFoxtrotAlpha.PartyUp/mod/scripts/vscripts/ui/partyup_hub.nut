@@ -5,7 +5,7 @@ untyped
 global function PartyUp_AddHubMenu
 global function PartyUp_HubNotice
 
-const int HUB_ACTIONS = 12
+const int HUB_ACTIONS = 13
 const int HUB_SLOTS = 8
 const int HUB_INFO = 6
 const int PEOPLE_PER_PAGE = 9
@@ -164,7 +164,7 @@ void function PartyUp_HubRender()
 		array<string> lines
 		foreach ( line in expect array( st.netLines ) )
 			lines.append( expect string( line ) )
-		PartyUp_HubDialog( "CAN I HOST?", lines )
+		PartyUp_HubDialog( "NETWORK CHECK", lines )
 	}
 
 	if ( file.jamPending && PartyUp_ListText( st, "jams", PartyUp_HubMyIndex( st ) ) != "" )
@@ -255,6 +255,7 @@ void function PartyUp_HubAdd( string id, string label, string help, bool locked 
 void function PartyUp_HubMainActions( table st )
 {
 	bool inMatch = IsConnected() && !IsLobby()
+	bool streamer = GetConVarBool( "party_streamer" )
 	if ( !st.steam )
 	{
 		PartyUp_HubAdd( "none", "Connecting to Steam...", "Parties run over Steam. Start Titanfall 2 from Steam with Steam open, and this page comes alive.", true )
@@ -262,7 +263,7 @@ void function PartyUp_HubMainActions( table st )
 	else if ( !st.inParty )
 	{
 		if ( st.invite != "" )
-			PartyUp_HubAdd( "accept", GetConVarBool( "party_streamer" ) ? "Join Your Friend's Party" : "Join " + st.invite + "'s Party", "Accept the invite and join them." )
+			PartyUp_HubAdd( "accept", streamer ? "Join Your Friend's Party" : "Join " + st.invite + "'s Party", "Accept the invite and join them." )
 		PartyUp_HubAdd( "invite", "Invite Friends", "Pick from your Steam friends. A party starts with the first invite." )
 		PartyUp_HubAdd( "create", "Create Party", "Start a party of your own. Friends can join you from Steam." )
 		PartyUp_HubAdd( "rejoin", "Rejoin Last Party", "Go back to the party you were in last, if it's still going." )
@@ -270,6 +271,8 @@ void function PartyUp_HubMainActions( table st )
 	}
 	else
 	{
+		if ( st.discordAsk != "" )
+			PartyUp_HubAdd( "letin", streamer ? "Let Someone In" : "Let " + st.discordAsk + " In", "They asked to join from Discord. This lets them." )
 		bool waiting = PartyUp_WaitingForReady()
 		string notReady = waiting ? "\n\nYou can start once everyone in the party is ready." : ""
 		if ( st.leader )
@@ -438,8 +441,9 @@ void function PartyUp_HubToolActions( table st )
 	PartyUp_HubAdd( "goback", "Back", "Back to the Party page." )
 	PartyUp_HubAdd( "keys", "Key Bindings", "Push to talk, quick chat, ping, ready up and this page can each have a key. They're under Party at the bottom of the list." )
 	PartyUp_HubAdd( "help", "Chat Commands", "Everything here also works from chat, with /p." )
-	PartyUp_HubAdd( "netcheck", file.netPending ? "Checking..." : "Can I Host?", "Checks that your PC can host a private match for the party.", file.netPending || !st.steam )
+	PartyUp_HubAdd( "netcheck", file.netPending ? "Checking..." : "Network Check", "Checks that your PC can host a private match for the party. It's the same check as Network in the PartyUp Manager.", file.netPending || !st.steam )
 	PartyUp_HubAdd( "update", "Check for Updates", "Looks for a newer PartyUp." )
+	PartyUp_HubAdd( "manager", PartyUp_UpdateNotice() == "" ? "PartyUp Manager" : "Update in PartyUp Manager", "Opens the PartyUp Manager on your desktop: updates, mods, servers and your setup. The game keeps running." )
 	PartyUp_HubAdd( "diag", "Diagnostics", "What PartyUp sees right now, for bug reports. It's also written to your Northstar log." )
 }
 
@@ -732,6 +736,10 @@ void function PartyUp_HubActionClicked( var button )
 			PU_Command( "JAM", "" )
 			break
 
+		case "letin":
+			PU_Command( "LETIN" )
+			break
+
 		case "help":
 			PartyUp_HubDialog( "CHAT COMMANDS", PartyUp_HelpLines() )
 			return
@@ -740,6 +748,10 @@ void function PartyUp_HubActionClicked( var button )
 			foreach ( line in PartyUp_DiagLines() )
 				printt( "[Party] " + line )
 			PartyUp_HubDialog( "DIAGNOSTICS", PartyUp_DiagLines() )
+			return
+
+		case "manager":
+			PartyUp_OpenManager()
 			return
 
 		case "netcheck":

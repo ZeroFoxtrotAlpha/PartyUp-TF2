@@ -11,7 +11,7 @@
 //!    INVITERECENT, STEAMINVITE, NETCHECK, RELAYRESET, HOST (Steam relay), HOSTSTOP, IGN,
 //!    PLACE, MARK, VOICE 0/1/2/3, VOLUME, GAIN, THRESHOLD, MIC, SPEAKER, VOICETEST 0/1/2, TALK, AFK,
 //!    SONG, JAM, DISCORD, NEEDS, MODLIST, SYNC, SYNCCANCEL, MODSWITCHED,
-//!    OUTPUTS, OUTPUT (the game's own speakers))
+//!    OUTPUTS, OUTPUT (the game's own speakers), DISCORDONLY, LETIN)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   EVENT\t<json> (pings and callouts)
@@ -22,6 +22,8 @@
 
 #[path = "../audio.rs"]
 mod audio;
+#[path = "../copies.rs"]
+mod copies;
 #[path = "../mods.rs"]
 mod mods;
 #[path = "../net.rs"]
@@ -166,6 +168,7 @@ fn main() {
 
     let mut p = party::Party::default();
     p.game = game;
+    p.discord.alone = !args.iter().any(|a| a == "--northstar-discord");
     party::load_saved(&mut p);
 
     // Started by a Steam invite while the game was closed.

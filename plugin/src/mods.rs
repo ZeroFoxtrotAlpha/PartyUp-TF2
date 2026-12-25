@@ -13,6 +13,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
+use crate::copies::json_text;
+
 const INDEX_URL: &str = "https://thunderstore.io/c/northstar/api/v1/package/";
 /// Northstar's list of verified mods: exact mod names and versions with their download and checksum.
 const VERIFIED_URL: &str = "https://raw.githubusercontent.com/R2Northstar/VerifiedMods/main/verified-mods.json";
@@ -100,7 +102,7 @@ pub fn parse_needs(text: &str) -> Vec<Need> {
 }
 
 /// This program is in <Northstar profile>/packages/<PartyUp>/bin.
-fn packages_root() -> Result<PathBuf, String> {
+pub fn packages_root() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     exe.ancestors()
         .find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("packages")))
@@ -408,23 +410,6 @@ fn contents(data: &[u8]) -> Result<(Vec<Need>, bool), String> {
         mods.push((json_text(&text, "Name"), json_text(&text, "Version")));
     }
     Ok((mods, plugin))
-}
-
-/// A text value of a mod.json. Northstar accepts comments and trailing commas there, so when a
-/// strict reading fails it's picked out by hand.
-fn json_text(text: &str, key: &str) -> String {
-    let text = text.trim_start_matches('\u{feff}');
-    if let Ok(v) = serde_json::from_str::<serde_json::Value>(text) {
-        return v[key].as_str().unwrap_or("").to_string();
-    }
-    let at = format!("\"{key}\"");
-    text.find(&at)
-        .map(|i| text[i + at.len()..].trim_start())
-        .and_then(|r| r.strip_prefix(':'))
-        .and_then(|r| r.trim_start().strip_prefix('"'))
-        .and_then(|r| r.split('"').next())
-        .unwrap_or("")
-        .to_string()
 }
 
 /// Unpacks next to the packages folder first, so the game never finds half a mod. None if the

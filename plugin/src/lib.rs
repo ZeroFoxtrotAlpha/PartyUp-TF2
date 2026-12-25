@@ -5,6 +5,8 @@
 //! game's input. It starts the PartyUpSteam helper (bin/PartyUpSteam.exe) and relays
 //! the PartyUp_* script functions to it over a pipe. See src/bin/PartyUpSteam.rs.
 
+#[path = "copies.rs"]
+mod copies;
 mod window;
 
 use parking_lot::Mutex;
@@ -99,6 +101,19 @@ fn plugin_dir() -> Option<PathBuf> {
     }
 }
 
+/// The Northstar folder this plugin is in: <Northstar>/packages/<PartyUp>/plugins.
+fn northstar_dir() -> Option<PathBuf> {
+    let dir = plugin_dir()?;
+    let packages = dir.ancestors().find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("packages")))?;
+    packages.parent().map(|p| p.to_path_buf())
+}
+
+fn module_loaded(name: &str) -> bool {
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    let wide: Vec<u16> = name.encode_utf16().chain([0]).collect();
+    unsafe { !GetModuleHandleW(wide.as_ptr()).is_null() }
+}
+
 fn start_helper(b: &mut Bridge) {
     let again = b.restart_at.map(|t| Instant::now() >= t).unwrap_or(false);
     if b.started && !again {
@@ -124,6 +139,10 @@ fn start_helper(b: &mut Bridge) {
     }
     // Lets the helper notice if the game dies without closing the pipe.
     cmd.arg("--parent").arg(std::process::id().to_string());
+    // Discord only shows one game, so it has to know whether Northstar's own status is running.
+    if module_loaded("DiscordRPC.dll") {
+        cmd.arg("--northstar-discord");
+    }
     // Hand over a lobby from a Steam invite that launched the game. Only once: after that, going
     // back to a party is up to the player.
     let args: Vec<String> = std::env::args().collect();
@@ -315,7 +334,44 @@ fn partyup_set_server(server: String, password: String) -> Result<bool, String> 
 /// Party commands that need no reply (listed in src/bin/PartyUpSteam.rs). Results come back as notices.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Command")]
 fn partyup_command(name: String, argument: String) -> Result<bool, String> {
+    match name.trim() {
+        // Works without Steam, too, so it doesn't go through the helper.
+        "MANAGER" => return Ok(open_manager()),
+        // Has to be done before the script goes on.
+        "MODCOPIES" => return Ok(northstar_dir().is_some_and(|r2| copies::step_aside(&r2))),
+        _ => {}
+    }
     Ok(send("CMD", &[name.trim(), &argument]))
+}
+
+/// The PartyUp Manager, wherever it was when it was last open. An open one comes to the front.
+/// False if it isn't there.
+fn open_manager() -> bool {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let mut buf = [0u16; 1024];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, wide("Software\\ZeroFoxtrotAlpha\\PartyUp").as_ptr(), wide("ManagerPath").as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr() as *mut _, &mut size) };
+    if r != 0 {
+        return false;
+    }
+    let len = buf.iter().position(|c| *c == 0).unwrap_or(0);
+    let path = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
+    if !path.is_absolute() || !path.is_file() || !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
+        return false;
+    }
+    // Through Explorer, so it's a program of its own: Steam would count one started here as part of
+    // the game, and wait for it when you quit.
+    let explorer = std::env::var_os("SystemRoot").map(|r| PathBuf::from(r).join("explorer.exe")).unwrap_or_else(|| "explorer.exe".into());
+    unsafe { AllowSetForegroundWindow(ASFW_ANY) };
+    match Command::new(explorer).raw_arg(format!("\"{}\"", path.display())).spawn() {
+        Ok(_) => true,
+        Err(e) => {
+            log::warn!("Couldn't open the PartyUp Manager: {e}");
+            false
+        }
+    }
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Say")]
