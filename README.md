@@ -74,7 +74,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | Manager 0.3.0, the same as stable until the next test build |
 
-Changes are tested on one of the test channels before they reach stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
+Changes are tested on one of the test channels before they reach stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. Beta, Alpha and Labs show up there while they have a test build that's newer than stable. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
@@ -91,7 +91,7 @@ Changes are tested on one of the test channels before they reach stable. Pick yo
 - **Home**: what's installed, and updating it in one click. While you play, it shows where you are and who's in your party.
 - **Servers**: what's being played on Northstar right now. **Join** gets the mods you're missing, and your party follows.
 - **Mods**: your mods, and Thunderstore's to browse and install, for the game folder or an r2modman / Thunderstore Mod Manager profile
-- **Versions**: your **PartyUp Channel** (Stable, Beta, Alpha, Labs), and every release with what's new in it
+- **Versions**: your **PartyUp Channel**, and every release with what's new in it
 - **Network**: can this PC host and join private matches
 - **Tools**: folders, Northstar on its own, **Install from a Zip File**, going back to the previous version, **Manager Updates** (Stable or Testing), uninstall
 - **Labs & Bug Reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
