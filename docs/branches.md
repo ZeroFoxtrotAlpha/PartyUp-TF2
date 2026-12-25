@@ -40,4 +40,4 @@ Use a number after the channel word (`-beta.1`, not `-beta`), so later builds of
 
 ## The website
 
-[zerofoxtrotalpha.github.io/PartyUp-TF2](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) is `docs/index.html` on `main`. After a stable release, update its version numbers, the download link, the comparison and the line count.
+[zerofoxtrotalpha.github.io/PartyUp-TF2](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) is `docs/index.html` on `main`. After a stable release, update its version numbers, the download link, the comparison and the line count. The READMEs and the wiki (How It Compares, Credits) have the same comparison and line count.

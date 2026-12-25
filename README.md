@@ -61,6 +61,26 @@ Every change is in the [changelog](installer/CHANGELOG.md).
 3. If you have an older manager, **Update** on Home gets this version.
 4. To try testing builds, pick **Tools → Manager Updates → Testing**. The same switch takes you back to Stable.
 
+## How it compares
+
+These are the ways to install Northstar and its mods. All of them install and update Northstar, and get mods from Thunderstore.
+
+| | PartyUp Manager 0.3.0 | FlightCore 3.2.0 | VTOL 3.0.7 | Viper 1.13.0 | r2modman 3.2.22 | Papa 4.1.0 |
+|---|---|---|---|---|---|---|
+| **Can install PartyUp** | ✓ Yes | No, it refuses mods with a plugin | Not tested | Not tested | ✓ Yes | Not tested |
+| **Server list with Join** | ✓ Yes | Not listed | Not listed | Not listed | Not listed | Not listed |
+| **Starts Northstar** | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | No |
+| **Starts the official game** | No | No | ✓ Yes | ✓ Yes | ✓ Yes | No |
+| **Mod profiles** | Uses r2modman's | Not listed | ✓ Yes | Not listed | ✓ Yes | Not listed |
+| **Mods from GitHub or GitLab** | No | No | ✓ Yes | No | No | No |
+| **Launch options** | No | No | ✓ Yes | ✓ Yes | Unclear | No |
+| **Dedicated server tools** | No | No | ✓ Yes | No | No | No |
+| **Linux** | No | ✓ Yes | No | ✓ Yes | ✓ Yes | ✓ Yes |
+| **Other games** | No | No | No | No | ✓ Yes | No |
+| **Newest version from** | December 2026 | September 2025 | November 2025 | April 2025 | December 2026 | March 2025 |
+
+Checked on December 24, 2026, from [Northstar's comparison of installers](https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/), [its FAQ](https://docs.northstar.tf/Wiki/faq/), [its website](https://northstar.tf/), and each project's page. "Not listed" means the project's own pages don't mention it. Everything compared, Ion included, is on the [website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/#compare).
+
 ## Release channels
 
 PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the Windows app that installs and updates it).
@@ -86,6 +106,18 @@ Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add
 | [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
 | [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 
+**Size:**
+
+| Part | Lines | Characters |
+|---|---:|---:|
+| PartyUp Manager | 8,562 | 388,049 |
+| Game scripts | 8,211 | 266,586 |
+| Menu layouts | 6,804 | 127,080 |
+| Plugin and Steam helper | 6,588 | 269,420 |
+| **Total** | **30,165** | **1,051,135** |
+
+Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.
+
 **Package:**
 1. Build: `cargo build --release --target x86_64-pc-windows-gnu` in `plugin/`.
 2. Copy `PartyUp.dll` to `package/plugins/`, and `PartyUpSteam.exe` to `package/bin/`.
@@ -103,6 +135,8 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe`.
 
 ## Credits and license
+
+PartyUp and the PartyUp Manager are designed, built and maintained by **David Vernon** ([ZeroFoxtrotAlpha](https://github.com/ZeroFoxtrotAlpha)).
 
 MIT License, © 2026 David Vernon. See [LICENSE](LICENSE).
 
