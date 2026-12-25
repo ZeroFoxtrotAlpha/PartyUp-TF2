@@ -1,65 +1,65 @@
 <p align="center"><img src="docs/images/icon.png" width="160" alt="PartyUp icon"></p>
 
-# PartyUp
+# PartyUp Manager
 
-**Steam parties for Titanfall 2 Northstar.** Invite your Steam friends from inside the game, and stay together from match to match: the party follows its leader, chats, talks, and plays private matches together.
+**Gets Titanfall 2 ready for Northstar and PartyUp, and starts it.** One Windows app that installs and updates Northstar, PartyUp and your mods, shows who's playing where, and joins servers with your party.
 
-Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
+**[⬇ Download Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0)** · [Changelog](installer/CHANGELOG.md) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+> **You're on `manager-testing`, for unstable or experimental manager builds.** Right now it's the same as [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable). For PartyUp itself, see [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
-> **You're on `main`, the stable channel (PartyUp 1.7.0).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+## What's in it
 
-## Screenshots
+**Play** is always at the bottom left. It starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar. The manager never installs Steam, the EA app or the game.
 
-**The lobby:** Party in the main menu, and your party's chat at the bottom.
+**Home** shows what's installed and updates it in one click, and who's online. While you play, it shows where you are and who's in your party.
 
-![The lobby with the Party menu and party chat](docs/images/1.7/lobby.jpg)
+![Home](docs/images/manager/home.jpg)
 
-**The Party page:** everyone as a callsign card, and everything a party can do.
+**Servers** lists what's being played on Northstar right now and the mods each server needs. **Join** gets the ones you're missing. With PartyUp 1.7 it works while the game is open, and your party follows.
 
-![Party page](docs/images/1.7/party-page.jpg)
+![Servers](docs/images/manager/servers.jpg)
 
-**Voice Chat:** microphone, output, gain, volume and a live level.
+**Mods** has your mods, and Thunderstore's Northstar mods to browse and install, for the game folder or an r2modman / Thunderstore Mod Manager profile.
 
-![Voice Chat page](docs/images/1.7/voice-chat.jpg)
+![Mods](docs/images/manager/mods.jpg)
 
-More pictures are with each part of [Using it](#using-it).
+**Versions** has your PartyUp channel (Stable, Beta, Alpha or Labs), and every release with what's new in it.
 
-## Features
+![Versions](docs/images/manager/versions.jpg)
 
-- **Follow the leader.** When the party leader joins a server, everyone in the party joins it too, or waits for a slot when it's full.
-- **Find a server** with room for the whole party.
-- **Private matches** on the leader's PC, with no port forwarding and everyone's own loadouts.
-- **Sync and Join.** Gets the mods a server needs and joins without a restart, so you stay in the party.
-- **Party chat and voice chat,** in the lobby, in matches and across servers.
-- **In a match:** a party list, markers and pings for party members on your team, and highlighted names on the scoreboard.
-- **Steam and Discord.** Invite with Steam's friend picker or from the Party page. Friends can ask to join from Discord.
-- **Borderless and Audio Output** in the game's own Video and Audio settings.
-- Up to **8 players** per party.
+**Network** checks that this PC can host and join private matches.
 
-## New in 1.7
+![Network](docs/images/manager/network.jpg)
 
-Since 1.6.1, the last stable version:
+**Tools** has the game's folders, Northstar on its own, installing from a zip file, going back to the previous version, manager updates and uninstall.
 
-- **New pages** for the party, settings, voice chat, servers and inviting friends.
-- **Find a Server** with room for the whole party, and a wait for a slot when the leader's server is full.
-- **Sync and Join** for servers that need mods.
-- **Voice chat** in menus, matches and across servers.
-- **In a match:** the party list, markers, pings, a quick chat wheel and scoreboard highlights.
-- **Private matches:** party chat and invites in the lobby, only the leader starts, and loadout changes are kept.
-- **Discord, Steam and Spotify:** your party in your status, Ask to Join, and sharing a Jam.
-- **Borderless and Audio Output** in the game's settings.
-- **Works with the PartyUp Manager:** pick a server there and the party goes.
-- **Fixed:** following the leader to public servers and to servers with long names, loadouts reverting, the Scoreboard tab closing the menus, and Capture the Flag on maps without flags.
+![Tools](docs/images/manager/tools.jpg)
 
-Every change is in the [changelog](package/CHANGELOG.md).
+**Labs & Bug Reports** makes a bug report file with your logs, mod list and versions.
 
-## Requirements
+Installs keep a backup of the version you had and put it back if anything fails. The manager finds Titanfall 2 in Steam, the EA app or Origin, and keeps itself up to date.
 
-- Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in.
-- Northstar installed (the PartyUp Manager can install it). Start the game with the manager's **Play**, FlightCore, or a mod manager.
-- Everyone in the party has PartyUp installed.
+## New in 0.3.0
+
+Since 0.2.1, the last stable version:
+
+- **A new window,** with progress for every download and pop-up notices.
+- **Servers,** with search and filters, and **Join** with your party.
+- **Mods from Thunderstore:** browse, install, update, switch on or off, and remove.
+- **Home** shows who's online, where you are, and which mod is to blame if the game's menus don't load.
+- **Playing With:** the game folder or an r2modman / Thunderstore Mod Manager profile.
+- **Safer updates:** it waits until the game has closed, and you keep the version you had if anything goes wrong.
+- **Fixed:** r2modman and Thunderstore Mod Manager profiles weren't found or launched properly.
+
+Every change is in the [changelog](installer/CHANGELOG.md).
+
+## Install
+
+1. Download `PartyUp-Manager-0.3.0.exe` from [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) and run it.
+2. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is in [`installer/`](installer/).
+3. If you have an older manager, **Update** on Home gets this version.
+4. To try testing builds, pick **Tools → Manager Updates → Testing**. The same switch takes you back to Stable.
 
 ## Release channels
 
@@ -74,188 +74,11 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | Manager 0.3.0, the same as stable until the next test build |
 
-Changes are tested on one of the test channels before they reach stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
-
-## Install
-
-> **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways. You can keep launching from FlightCore if you like.
-
-### Option 1: the PartyUp Manager (easiest)
-
-1. Download `PartyUp-Manager-0.3.0.exe` from [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0).
-2. Run it. On first run it installs what's missing: Northstar and PartyUp (the newest build on your channel, Stable unless you change it). It offers to close Titanfall 2 first if it's open.
-3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is in [`installer/`](installer/).
-
-**Play** is always at the bottom left. It starts Steam and the EA app if they're closed, then the game with Northstar. The manager never installs Steam, the EA app or the game.
-
-- **Home**: what's installed, and updating it in one click. While you play, it shows where you are and who's in your party.
-- **Servers**: what's being played on Northstar right now. **Join** gets the mods you're missing, and your party follows.
-- **Mods**: your mods, and Thunderstore's to browse and install, for the game folder or an r2modman / Thunderstore Mod Manager profile
-- **Versions**: your **PartyUp Channel** (Stable, Beta, Alpha, Labs), and every release with what's new in it
-- **Network**: can this PC host and join private matches
-- **Tools**: folders, Northstar on its own, **Install from a Zip File**, going back to the previous version, **Manager Updates** (Stable or Testing), uninstall
-- **Labs & Bug Reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
-
-![Servers in the PartyUp Manager](docs/images/manager/servers.jpg)
-
-More about it is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) branch.
-
-Installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
-
-### Option 2: r2modman or Thunderstore Mod Manager
-
-Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins. Thunderstore only has stable releases, and each update waits for a moderator's approval.
-
-### Option 3: By hand
-
-Download the zip from [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) or [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest). Extract it into:
-
-```
-Titanfall2\R2Northstar\packages\zerofoxtrotalpha-PartyUp-<version>\
-```
-
-The folder name must match exactly, and `manifest.json` must sit directly inside it. Delete any older `zerofoxtrotalpha-PartyUp-*` folder.
-
-### Uninstall
-
-Run `PartyUp-Manager.exe` and use **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
-
-## Using it
-
-**The Party page.** Open it from **Party** in the lobby menu, from **Party** at the bottom of the main menu, the pause menu and the private match lobby, or with a key. Your party shows as callsign cards. Click a free place to invite someone, or a member for more options.
-
-**Inviting.** **Invite Friends** in the lobby menu opens Steam's own friend picker right over the game. **Invite Friends** on the Party page has the full list: whoever is in Titanfall 2 first, search, and people you've played with. Click someone to invite them; a party starts by itself. They can accept from Steam, or from the invite that comes up in the lobby.
-
-**Following.** The leader picks the match and everyone follows. In the middle of a match you get a countdown first. If the server is full, you wait and join when a slot opens. If you leave on purpose or get kicked, you aren't pulled back: use **Rejoin**. After a restart, PartyUp never joins anything on its own.
-
-**Finding a server.** **Find a Server** joins the busiest one with room for the whole party. **Browse Servers** lists them all.
-
-![The server list](docs/images/1.7/servers.jpg)
-
-**Servers with mods.** If the leader's server needs mods you don't have, **Sync and Join** gets them from Thunderstore, turns them on and joins, without a restart. The Party page shows who's missing some.
-
-**Ready up.** The leader can start once everyone is ready. Members who are AFK don't hold up the party.
-
-**Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
-
-![Private match lobby with party chat](docs/images/1.7/private-lobby.jpg)
-
-**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
-
-![Quick chat](docs/images/1.7/quick-chat.jpg)
-
-**Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match, the score and your party's size. Friends who have the game open with PartyUp can ask to join from there, unless the party is private, and you let them in on the Party page. **Discord Status** in Party Settings has three choices: **Off**, **Next to Northstar's**, and **PartyUp Only**, which turns off Northstar's own Discord status. Before you remove PartyUp by hand, pick one of the others to get Northstar's back. The PartyUp Manager does that for you.
-
-**Display and sound.** The game's Video page has **Borderless** in Display Mode, and its Audio page has **Audio Output**, to choose where you hear the game.
-
-![Borderless in the game's Video settings](docs/images/1.7/video.jpg)
-
-**In a match.** A small list shows your party. Teammates from your party have a marker, and you can ping things for each other. All of it can be turned off in **Party Settings**.
-
-![Party page during a match](docs/images/1.7/party-page-match.jpg)
-
-**Party Settings.** Following, the in-match display, sounds, privacy, Discord and your party's name are on one page.
-
-![Party Settings](docs/images/1.7/party-settings.jpg)
-
-**Help and Tools.** Key bindings, chat commands, a network check, updates and the PartyUp Manager.
-
-![Help and Tools](docs/images/1.7/help-and-tools.jpg)
-
-![PartyUp on the Key Bindings page](docs/images/1.7/key-bindings.jpg)
-
-### Chat commands
-
-| Command | What it does |
-|---|---|
-| `/p <message>` | Party chat |
-| `/p help` | List every command |
-| `/p accept` / `/p leave` | Join the party you were invited to / leave the party |
-| `/p stay` / `/p follow` | Turn following the leader off / on (`/p follow` also retries after a pause) |
-| `/p sync` | Get the mods the leader's match needs, then join |
-| `/p letin` | Let in whoever asked to join from Discord |
-| `/p ready` / `/p unready` | Mark yourself ready / take it back. The leader can only open the server browser or start a private match once everyone is ready |
-| `/p q <1-8>` | Quick chat: Ready!, Need help!, Titan ready., On my way., Regroup!, ... |
-| `/p lead <name>` | Hand leadership to another member (leader only) |
-| `/p kick <name>` | Remove someone from the party (leader only) |
-| `/p name <name>` | Name your party (leader only) |
-| `/p mute <name>` / `/p unmute <name>` | Hide someone's party chat (saved) |
-| `/p block <name>` / `/p unblock <name>` | No invites or party chat from someone (saved) |
-| `/p fav <name>` / `/p unfav <name>` | Mark favorites (saved) |
-| `/p dnd on/off/favorites` | Do Not Disturb: ignore all party invites, or allow only favorites |
-| `/p private on/off` | Make your party invite-only |
-| `/p delay <0-30>` | Seconds of warning before following the leader out of a match |
-| `/p sounds on/off` | Sounds for party chat and notices |
-| `/p compact on/off` | Keep party notices out of chat |
-| `/p streamer on/off` | Hide friends' names on screen, including in party notices |
-| `/p colorblind on/off` | Colorblind-friendly party chat colors |
-| `/p rejoin` | Rejoin your last party (PartyUp never rejoins by itself) |
-| `/p inviterecent` | Invite everyone from your last party (also `/p invitelast`) |
-| `/p back` | Rejoin the match: members go to the leader's server; the leader goes back to the last match (within 15 minutes) and the party follows |
-| `/p keys` | Open the Key Bindings page |
-| `/p find [map or mode]` / `/p servers` | Join the busiest server with room for the party / list them all |
-| `/p switch` | Switch teams in a private match lobby |
-| `/p voice` | Open Voice Chat. `/p voice off/push/always/mute` changes the mode |
-| `/p jam <link>` | Share a Spotify Jam link (or copy the link and use **Share Spotify Jam** on the Party page) |
-| `/p settings` | Open Party Settings |
-| `/p manager` | Open the PartyUp Manager |
-| `/p diag` | Diagnostics for bug reports (also shows hosting state) |
-| `/p host` / `/p host stop` | Host a private match for the party / stop hosting |
-| `/p netcheck` | Check that you can host |
-| `/p update` | Check GitHub for a newer PartyUp |
-| `/p invite` | Open Invite Friends |
-
-Every `/p` command also works in the console as `party <command>`, for example `party ready`.
-
-### Key bindings
-
-The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
-
-## Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager, r2modman, or install by hand (see [Install](#install)). |
-| A match with a custom map or mode ends for everyone with a script error | Often the map or the mode, not PartyUp. Try the same mode on one of the game's own maps, then send your log. |
-| Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
-| Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
-| Members don't follow the leader | If PartyUp says you're missing mods, pick **Sync and Join** on the Party page. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The server's name must be unique. |
-| Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
-| Northstar's Discord status is gone | **PartyUp Only** under Discord Status in Party Settings turns it off. Pick another choice and restart the game. If PartyUp is removed already, rename `R2Northstar\plugins\DiscordRPC.dll.off` back to `DiscordRPC.dll`. |
-| A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
-
-## Limits
-
-- Teams are chosen by the server, so a client-side mod can't put party members on the same team.
-- Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
-- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
-- Up to 8 people per party.
-
-## Roadmap
-
-1.7 is the version that's maintained from here: fixes and small additions, tested on the other channels first.
-
-- **Planned, not scheduled: VR support,** for when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
-- **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
-- **Smaller things still open:** the Steam overlay (Shift+Tab) when the game starts through Northstar, controller support on every page, and translations.
-
-The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
-
-## How it works
-
-Connecting to Steam inside Titanfall 2's own process freezes the game's menus. So PartyUp keeps Steam in a separate helper program:
-
-```
-Squirrel scripts (menus, chat)  <->  PartyUp.dll (Northstar plugin)  <->  PartyUpSteam.exe  <->  Steam
-```
-
-- **`PartyUp.dll`** is loaded by Northstar. It starts the helper, talks to it over stdin/stdout, and exposes `PartyUp_*` functions to the game's scripts.
-- **`PartyUpSteam.exe`** holds the Steam connection. A party is a friends-only Steam lobby; the lobby carries the leader's server and party chat. The helper also reads your friends list and sends invites. It exits when the game closes.
-- **`steam_api64.dll`** is Valve's Steamworks runtime.
+Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Building from source
 
-Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup target add x86_64-pc-windows-gnu`).
+Everything cross-compiles from Linux with Rust and mingw-w64 (`rustup target add x86_64-pc-windows-gnu`).
 
 | Folder | What's in it |
 |---|---|
@@ -281,6 +104,6 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 
 ## Credits and license
 
-MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt).
+MIT License, © 2026 David Vernon. See [LICENSE](LICENSE).
 
-`package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar), and `sh_postgame_data.gnut` takes the place of the game's script of the same name. Built with [rrplug](https://crates.io/crates/rrplug) and Valve's Steamworks SDK. Not affiliated with Respawn, EA, Valve or the Northstar team.
+`package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar). The PartyUp Manager uses the fonts [Barlow](https://github.com/jpt/barlow) and [Chakra Petch](https://github.com/cadsondemak/Chakra-Petch) (SIL Open Font License) and icons from [Lucide](https://lucide.dev) (ISC); licenses are in `installer/assets/`. Built with [rrplug](https://crates.io/crates/rrplug) and Valve's Steamworks SDK. Not affiliated with Respawn, EA, Valve or the Northstar team.
