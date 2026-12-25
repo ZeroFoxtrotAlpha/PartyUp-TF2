@@ -77,6 +77,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Player counts:** how many pilots are on how many servers, and which of your Steam friends are playing, on Home. *(manager 0.3.0, testing)*
 - [x] **Servers tab:** populated Northstar servers with players, map, mode and the mods each one needs. Join gets what you're missing from Thunderstore first. *(manager 0.3.0, testing)*
 - [x] **Mods from Thunderstore:** search, install, update, switch on or off and remove. *(manager 0.3.0, testing)*
+- [x] **Says which mod broke the game:** if the menus or a match don't load, Home names the mod and offers the way back. *(manager 0.3.0, testing)*
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built.
