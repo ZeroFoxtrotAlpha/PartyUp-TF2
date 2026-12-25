@@ -4,7 +4,7 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Everything here is client-side: PartyUp never needs anything on the server.
 
-**1.7.0 is the current version.** Controller support, fixes and Frontier Defense come next in 1.7.1. Manager 0.4.0 and PartyUp 1.8.0 bring a VR switch and Steam features, and 1.9.0 brings Linux. None of them has a date yet.
+**1.7.0 is the current version.** Controller support, fixes and Frontier Defense come next in 1.7.1. Manager 0.4.0 and PartyUp 1.8.0 bring VR, Steam features and one launcher for everything, and 1.9.0 brings Linux. None of them has a date yet.
 
 ## 1.7.1
 PartyUp with a controller, fixes for 1.7.0, and Frontier Defense.
@@ -23,11 +23,12 @@ PartyUp with a controller, fixes for 1.7.0, and Frontier Defense.
 - [ ] **Play it in private matches with your party.** Northstar locks the mode because it isn't finished, so it needs a mod on the PC that hosts. Which mod, and how you get it, isn't decided yet. No separate server is needed. Until it works, PartyUp says why it can't be picked, because nothing tells you that today.
 
 ## 1.8.0 and Manager 0.4.0
-VR from the manager first, then starting the game through Steam and what that makes possible.
+One launcher for PartyUp, Northstar, mods and VR. VR comes first, then starting the game through Steam.
 
 **VR**
-- [ ] **VR switch:** a switch next to Play in the manager starts [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod, instead of the normal game. It remembers your choice, so Play stays one click, and it only shows if you have the VR mod.
-- [ ] **Automatic VR updates:** if there's an update for the VR mod or its bHaptics add-on, Play installs it first, then starts the game. The VR mod stays on the Northstar version it was made for, and CircuitLord's own installer keeps working next to the manager. It all comes from CircuitLord's own downloads, and only if he's fine with it.
+- [ ] **Titanfall 2 VR in the manager:** install, update and remove [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod, and its bHaptics add-on, without a second launcher. If you already have it, the manager uses what's there. The mod is his and closed source, so the manager downloads it from his own page, and only if he's fine with it.
+- [ ] **VR switch:** a switch next to Play starts VR instead of the normal game. It remembers your choice and only shows if you have the VR mod. If there's an update, Play installs it first, so it stays one click.
+- [ ] **Everything else for VR:** the VR mod's beta version, what's new, your VR campaign saves and crash reports. The VR mod stays on the Northstar version it was made for.
 - [ ] **PartyUp in the VR mod:** installed and updated there too, once it's tested in VR.
 - [ ] **Play in VR from the game's main menu:** asks first, then closes the game and starts it again in VR. This one is part of PartyUp 1.8.0.
 
@@ -39,10 +40,16 @@ The VR mod only has the campaign for now. Parties in VR are under Planned, not s
 - [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
 - [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with push to talk, mute and Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
 
-**More in the manager**
+**So you don't need another mod manager**
 - [ ] **Official game:** start Titanfall 2 for the official servers from the manager, next to Northstar.
 - [ ] **Launch options** for the game, set in the manager.
 - [ ] **Mod profiles:** make, copy and switch between sets of mods in the manager. It only uses the profiles of r2modman and Thunderstore Mod Manager today.
+- [ ] **Move in from another manager:** mods in your game folder already show up, and profiles from r2modman and Thunderstore Mod Manager can be copied over. Nothing is deleted from the other app.
+- [ ] **Mods from a file** on your PC.
+- [ ] **Other Northstar versions:** go back to an older one, or try a release candidate.
+- [ ] **Install with Mod Manager** on Thunderstore's website opens the manager. It asks before taking over that button, because r2modman uses it for other games too.
+
+Tools for dedicated servers and other games aren't planned.
 
 ## 1.9.0 and Manager 0.5.0
 Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
@@ -50,7 +57,7 @@ Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
 - [ ] **PartyUp Manager for Linux:** one AppImage that finds Steam and the game, installs Northstar and PartyUp, starts the game through Steam and updates itself. Set it up in Desktop Mode, then add it to your Steam library to use it in Game Mode.
 - [ ] **Touch, mouse and keyboard, or a controller in the manager,** on Linux and Windows. You can switch at any time. With a controller, the D-pad moves, A presses, B goes back and the bumpers change pages. Touch gets larger buttons.
 - [ ] **Large Layout in the game:** for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. Rows are about twice as tall, lists get large Up and Down buttons, and you can tap a whole slice of the Quick Chat ring. It covers party members, Ready Up, invites, the server list, text boxes and voice chat: your microphone, the volume, and muting someone. Touch is for menus, not for playing.
-- [ ] **Steam Frame:** the normal game on a flat screen in the headset. VR is separate, see below.
+- [ ] **Steam Frame:** the normal game on a flat screen in the headset, and Titanfall 2 VR from the manager. The headset has a different kind of processor, so the manager needs its own version for it.
 
 ## Testing
 The Steam Deck test decides how much work 1.9.0 is.
