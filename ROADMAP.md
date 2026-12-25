@@ -26,8 +26,8 @@ PartyUp with a controller, fixes for 1.7.0, and Frontier Defense.
 One launcher for PartyUp, Northstar, mods and VR. VR comes first, then starting the game through Steam.
 
 **VR**
-- [ ] **Titanfall 2 VR in the manager:** install, update and remove [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod, and its bHaptics add-on, without a second launcher. If you already have it, the manager uses what's there. The mod is his and closed source, so the manager downloads it from his own page, and only if he's fine with it.
-- [ ] **VR switch:** a switch next to Play starts VR instead of the normal game. It remembers your choice and only shows if you have the VR mod. If there's an update, Play installs it first, so it stays one click.
+- [ ] **Titanfall 2 VR in the manager:** install, update and remove [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod, and its bHaptics add-on, without a second launcher. If you already have it, the manager uses what's there. The mod is his and closed source, so the manager downloads it from his own page and never ships its own copy.
+- [ ] **One Play button:** a small arrow next to Play picks Northstar, VR or the official game. Play remembers your choice and shows it on the button, so it stays one click. VR is only listed if you have the VR mod, and its updates go in before the game starts.
 - [ ] **Everything else for VR:** the VR mod's beta version, what's new, your VR campaign saves and crash reports. The VR mod stays on the Northstar version it was made for.
 - [ ] **PartyUp in the VR mod:** installed and updated there too, once it's tested in VR.
 - [ ] **Play in VR from the game's main menu:** asks first, then closes the game and starts it again in VR. This one is part of PartyUp 1.8.0.
@@ -41,7 +41,7 @@ The VR mod only has the campaign for now. Parties in VR are under Planned, not s
 - [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with push to talk, mute and Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
 
 **So you don't need another mod manager**
-- [ ] **Official game:** start Titanfall 2 for the official servers from the manager, next to Northstar.
+- [ ] **Official game:** start Titanfall 2 for the official servers, from the arrow next to Play.
 - [ ] **Launch options** for the game, set in the manager.
 - [ ] **Mod profiles:** make, copy and switch between sets of mods in the manager. It only uses the profiles of r2modman and Thunderstore Mod Manager today.
 - [ ] **Move in from another manager:** mods in your game folder already show up, and profiles from r2modman and Thunderstore Mod Manager can be copied over. Nothing is deleted from the other app.
