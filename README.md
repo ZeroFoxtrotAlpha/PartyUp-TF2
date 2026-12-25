@@ -24,7 +24,7 @@
 
 ![Mods](docs/images/manager/mods.jpg)
 
-**Versions** has your PartyUp channel (Stable, Beta, Alpha or Labs), and every release with what's new in it.
+**Versions** has your PartyUp channel, and every release with what's new in it.
 
 ![Versions](docs/images/manager/versions.jpg)
 
@@ -74,7 +74,7 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
 | [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | Manager 0.3.0, the same as stable until the next test build |
 
-Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
+Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). Beta, Alpha and Labs show up there while they have a test build that's newer than stable. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Building from source
 

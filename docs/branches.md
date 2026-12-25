@@ -16,6 +16,7 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 - **Set the release's target to the matching branch**, so GitHub's "Source code" download matches the build.
 - Only stable releases go to Thunderstore. It has no pre-releases, so anything uploaded there is live for everyone.
 - Work flows upward: `labs` → `alpha` → `beta` → `main`, merging when a build has earned it.
+- The manager lists Beta, Alpha and Labs only while they have a build that's newer than stable.
 - After a stable release, every branch is brought up to it. A branch without a test build of its own is the same as `main`.
 
 ## The PartyUp Manager
