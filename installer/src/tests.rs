@@ -593,3 +593,47 @@ fn versions_sort_like_the_branch_guide_says() {
     v.sort_by(|a, b| version_cmp(a, b));
     assert_eq!(v, ["1.5.0-labs.1", "1.5.0-labs.2", "1.5.0-labs.10", "1.5.0-rc.1", "1.5.0", "1.6.0"]);
 }
+
+#[test]
+fn finds_the_mod_that_broke_the_game() {
+    use crate::health::{broken_by, culprit, Broken, Health};
+    let init = "[2026-12-24] [16:51:45] [NORTHSTAR] [info] UI CodeCallback UICodeCallback_UIInit called\n";
+    let error = |vm: &str, file: &str, name: &str| {
+        format!("[2026-12-24] [16:51:50] [SCRIPT {vm}] [error] COMPILE ERROR Undefined variable \"x\"\n[2026-12-24] [16:51:50] [SCRIPT {vm}] [error] {file} line [281] column [1]\n[2026-12-24] [16:51:50] [SCRIPT {vm}] [error] This can be caused by a broken mod, or incompatibilities between mods.\n[2026-12-24] [16:51:50] [SCRIPT {vm}] [error] {file} belongs to {name}\r\n")
+    };
+    let menus = |name: &str| Some(Broken { name: name.into(), menus: true });
+    assert_eq!(broken_by(init), None);
+    assert_eq!(broken_by(&error("UI", "ui/partyup_hub.nut", "PartyUp")), menus("PartyUp"));
+    assert_eq!(broken_by(&format!("{init}{}", error("UI", "ui/x.gnut", "Some Mod"))), menus("Some Mod"));
+    assert_eq!(broken_by(&format!("{}{init}", error("UI", "ui/partyup_hub.nut", "PartyUp"))), None, "the menus loaded after it");
+    assert_eq!(broken_by(&error("CL", "cl_x.nut", "Some Mod")), Some(Broken { name: "Some Mod".into(), menus: false }));
+    assert_eq!(broken_by("[SCRIPT UI] [error] COMPILE ERROR x\n"), None, "Northstar doesn't say whose it is");
+
+    // The build that did it and older ones aren't offered; newer ones and other channels are.
+    let held = |label: &str| held_back(label, Some("1.7.0-labs.5"));
+    assert!(held("1.7.0-labs.5") && held("1.7.0-labs.4") && !held("1.7.0-labs.6") && !held("1.6.1") && !held_back("1.7.0-labs.5", None));
+
+    // With files: only the newest log counts, and not after the mods changed.
+    let r = r2("health");
+    let game = r.parent().unwrap();
+    install_zip(game, &partyup_zip("1.7.0")).unwrap();
+    fs::create_dir_all(r.join("logs")).unwrap();
+    let mut health = Health::default();
+    assert_eq!(health.check(&r), None);
+    let write = |name: &str, text: &str, ahead: u64| {
+        let f = fs::File::create(r.join("logs").join(name)).unwrap();
+        std::io::Write::write_all(&mut &f, text.as_bytes()).unwrap();
+        f.set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(ahead)).unwrap();
+    };
+    write("nslog2026-12-24 16-51-31.txt", &error("UI", "ui/partyup_hub.nut", MOD_NAME), 10);
+    let broken = health.check(&r).unwrap();
+    assert_eq!(broken.name, MOD_NAME);
+    let entries = crate::modman::installed(&r);
+    assert!(culprit(&broken, &entries).is_some_and(|e| e.is_partyup()));
+    write("nslog2026-12-24 17-00-00.txt", init, 20);
+    assert_eq!(health.check(&r), None);
+    write("nslog2026-12-24 18-00-00.txt", &error("UI", "ui/partyup_hub.nut", MOD_NAME), 30);
+    assert!(health.check(&r).is_some());
+    fs::File::open(r.join("packages")).unwrap().set_modified(std::time::SystemTime::now() + std::time::Duration::from_secs(40)).unwrap();
+    assert_eq!(health.check(&r), None, "something was installed since");
+}

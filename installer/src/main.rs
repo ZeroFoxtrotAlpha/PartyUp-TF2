@@ -21,6 +21,7 @@ mod app;
 mod core;
 mod deps;
 mod friends;
+mod health;
 mod http;
 mod link;
 mod modman;

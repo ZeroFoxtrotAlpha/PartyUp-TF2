@@ -486,6 +486,20 @@ pub fn save_label(label: &str) {
     set_setting("Installed", label);
 }
 
+/// A PartyUp build that kept the game from loading on this PC. Home doesn't offer it again.
+pub fn bad_build() -> Option<String> {
+    setting("BadBuild")
+}
+
+pub fn save_bad_build(label: &str) {
+    set_setting("BadBuild", label);
+}
+
+/// Not worth offering: the build that didn't load, and the ones before it on the same channel.
+pub fn held_back(label: &str, bad: Option<&str>) -> bool {
+    bad.map(|b| channel_of(label) == channel_of(b) && !version_cmp(label, b).is_gt()).unwrap_or(false)
+}
+
 /// Which manager updates to take: "stable" or "testing". Defaults to the track of this build.
 pub fn manager_track() -> String {
     setting("ManagerTrack")
@@ -872,7 +886,7 @@ pub fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
         return Err(format!("{e}\n\nYour previous PartyUp was put back."));
     }
     Ok(format!(
-        "PartyUp {label} is installed in:\n{}\n\nPress Play, then open PartyUp > Party in the lobby.",
+        "PartyUp {label} is installed in:\n{}\n\nPress Play. Your party is under Party in the lobby.",
         target.display()
     ))
 }

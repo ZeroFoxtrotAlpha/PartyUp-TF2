@@ -68,6 +68,12 @@ impl App {
             ("Checking What's New".into(), "One moment.".into())
         } else if missing {
             ("PartyUp Isn't Installed".into(), format!("There's no {} build online right now. Pick another channel on Versions.", self.channel))
+        } else if let Some(b) = &self.broken {
+            let ours = b.name == MOD_NAME;
+            let way = if !ours { "Switch it off below" } else if self.back().is_some() { "Go back to the version you had below" } else { "Pick another version on Versions" };
+            let title = if b.menus { "The Game's Menus Didn't Load" } else { "Your Last Match Didn't Load" };
+            let it = if b.menus { "them" } else { "it" };
+            (title.into(), format!("{} stopped {it}. {way}, then play.", if ours { "PartyUp" } else { &b.name }))
         } else if n.any() {
             let mut parts = Vec::new();
             if let Some(x) = &n.northstar {
@@ -180,6 +186,11 @@ impl App {
     }
 
     /// Problems worth fixing before playing.
+    /// The version to go back to. That only helps if it's another build than the one that's in.
+    fn back(&self) -> Option<String> {
+        self.backup.clone().filter(|b| Some(b) != self.build.as_ref())
+    }
+
     fn warnings(&mut self, ui: &mut egui::Ui) {
         let mut fix = None;
         let mut show = |ui: &mut egui::Ui, text: &str, button: &str, enabled: bool, action: u8| {
@@ -196,6 +207,17 @@ impl App {
             });
         };
         let free = !self.busy();
+        let back = self.back();
+        if let Some(b) = &self.broken {
+            let ours = b.name == MOD_NAME;
+            let what = if ours { format!("PartyUp {}", self.build.as_deref().unwrap_or_default()) } else { b.name.clone() };
+            let text = format!("{} kept {} from loading.", what.trim(), if b.menus { "the game's menus" } else { "your last match" });
+            match (ours, &back) {
+                (true, Some(v)) => show(ui, &text, &format!("Go Back to {v}"), free, 3),
+                (true, None) => show(ui, &text, "Show Versions", true, 4),
+                _ => show(ui, &text, "Switch It Off", free, 5),
+            }
+        }
         if self.disabled {
             show(ui, "PartyUp is switched off in your mod list.", "Turn It On", free, 0);
         }
@@ -215,6 +237,13 @@ impl App {
             Some(2) => {
                 self.tab = Tab::Mods;
                 self.mods_ui.show_installed();
+            }
+            Some(3) => self.start(Action::Restore),
+            Some(4) => self.tab = Tab::Versions,
+            Some(5) => {
+                if let Some(e) = self.broken.as_ref().and_then(|b| health::culprit(b, &self.entries)).cloned() {
+                    self.start(Action::SwitchMod(e, false));
+                }
             }
             _ => {}
         }

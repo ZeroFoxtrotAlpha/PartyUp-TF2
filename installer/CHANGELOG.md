@@ -2,6 +2,13 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.6
+
+Works together with PartyUp 1.7.0-labs.5.
+
+- **Says which mod broke the game.** If a mod keeps the game's menus or a match from loading, Home names it. For PartyUp there's a button to go back to the version you had, and any other mod can be switched off right there.
+- A PartyUp build that didn't load on your PC isn't offered as an update again. You can still install it on Versions.
+
 ## 0.3.0-testing.5
 
 Works together with PartyUp 1.7.0-labs.4.

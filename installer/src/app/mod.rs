@@ -13,6 +13,7 @@ mod versions;
 
 use crate::core::*;
 use crate::deps::*;
+use crate::health::{self, Broken, Health};
 use crate::http::{size_text, CANCELLED};
 use crate::link::{Link, State, Step, Where};
 use crate::modman::{self, Entry, Place, Removed};
@@ -247,6 +248,9 @@ pub struct App {
     northstar: Option<String>,
     entries: Vec<Entry>,
     doubled: Vec<String>,
+    health: Health,
+    /// The mod that kept the game from loading last time.
+    broken: Option<Broken>,
     /// Packages with a newer version on Thunderstore, and what each server takes to join. Worked
     /// out again whenever the mods, the catalog or the server list change.
     updates: Vec<(Entry, Pick)>,
@@ -341,6 +345,8 @@ impl App {
             northstar: None,
             entries: Vec::new(),
             doubled: Vec::new(),
+            health: Health::default(),
+            broken: None,
             updates: Vec::new(),
             plans: HashMap::new(),
             running: Vec::new(),
@@ -450,6 +456,7 @@ impl App {
     /// Re-reads the install state from disk (cheap).
     fn refresh(&mut self) {
         self.last_refresh = Instant::now();
+        let was_up = self.game_up();
         self.running = running_game_processes();
         self.northstar = self.game.as_deref().and_then(northstar_version);
         let root = self.place.as_ref().map(|p| p.root());
@@ -461,6 +468,9 @@ impl App {
         self.steam = (steam_installed(), steam_running());
         self.ea = (ea_installed(), ea_running());
         self.game_closed();
+        if was_up && !self.game_up() {
+            self.look_at_log();
+        }
     }
 
     /// Tidies up once the game is closed: what PartyUp said last, and the join script an older
@@ -516,8 +526,32 @@ impl App {
             self.entries.iter_mut().filter(|e| e.is_partyup() && e.package.is_some()).for_each(|e| e.version = label.clone());
         }
         self.doubled = modman::doubled(&self.entries);
+        self.look_at_log();
         self.link = self.r2().and_then(|r| Link::find(&r, &self.entries));
         self.work_out();
+    }
+
+    /// Did a mod keep the game from loading? A PartyUp build that did isn't offered as an update again.
+    fn look_at_log(&mut self) {
+        let now = self.r2().and_then(|r| self.health.check(&r)).filter(|b| health::culprit(b, &self.entries).is_some());
+        if now == self.broken {
+            return;
+        }
+        self.broken = now;
+        let Some(broken) = &self.broken else { return };
+        let ours = broken.name == MOD_NAME;
+        let what = match (ours, &self.build) {
+            (true, Some(build)) => {
+                save_bad_build(build);
+                format!("PartyUp {build}")
+            }
+            _ => broken.name.clone(),
+        };
+        let title = if broken.menus { "The Game's Menus Didn't Load" } else { "Your Last Match Didn't Load" };
+        self.log(format!("{title}: {what}."));
+        if self.tab != Tab::Home {
+            self.toast(title, format!("It was {what}. See Home for what you can do."), false, None);
+        }
     }
 
     fn game_up(&self) -> bool {
@@ -631,7 +665,7 @@ impl App {
 
     /// What Home's button works from.
     fn needs(&self) -> Needs {
-        let target = self.channels().and_then(|c| c.newest_on(&self.channel));
+        let target = self.channels().and_then(|c| c.newest_on(&self.channel)).filter(|r| self.build.is_none() || !held_back(&r.label, bad_build().as_deref()));
         let partyup = target.filter(|r| self.build.as_deref().map(|h| version_cmp(&r.label, h).is_gt()).unwrap_or(true));
         let latest = self.ns_latest.as_ref().and_then(|r| r.as_ref().ok()).cloned();
         let northstar = latest.filter(|n| self.northstar.as_deref().map(|h| version_cmp(&n.version, h).is_gt()).unwrap_or(true));
@@ -972,6 +1006,8 @@ impl App {
                 let now = (self.r2(), self.r2().map(|r| modman::fingerprint(&r)).unwrap_or_default());
                 if now != self.seen || self.last_scan.elapsed() > Duration::from_secs(60) {
                     self.scan();
+                } else {
+                    self.look_at_log();
                 }
             }
         }
@@ -1366,7 +1402,7 @@ pub fn saved_size() -> Option<[f32; 2]> {
 /// Runs an action on a job's thread. `place` is where PartyUp and the mods live.
 fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome, String> {
     let root = place.root();
-    let labelled = |title: String, label: &str| Ok(Outcome { title, text: "Press Play, then open PartyUp > Party in the lobby.".into(), label: Some(label.to_string()), ..Default::default() });
+    let labelled = |title: String, label: &str| Ok(Outcome { title, text: "Press Play. Your party is under Party in the lobby.".into(), label: Some(label.to_string()), ..Default::default() });
     match action {
         Action::InstallZip(path) => {
             let (data, label) = read_package_zip(&path)?;
