@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `main`, the stable channel (PartyUp 1.7.0).** This is the branch everyone should use, and the only one that goes to Thunderstore. Newer versions are tested on [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta), [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) and [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+> **You're on `beta`, which should work but isn't stable yet and may have bugs.** Right now it's the same as [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) on [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
