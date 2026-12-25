@@ -144,6 +144,8 @@ button.slot:hover { background: var(--plate); color: var(--text); }
 .kinds dt a { color: var(--text); }
 .kinds dd { margin: 0; color: var(--mist); }
 .kinds dd + dd { color: var(--text); }
+.plan > div { grid-template-columns: 15rem 1fr; }
+.plan dd { max-width: 66ch; }
 .sub { margin-top: 4rem; }
 .sub + p { margin-top: .5rem; color: var(--mist); }
 .scroll { margin-top: 1.5rem; overflow-x: auto; }
@@ -235,6 +237,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         <a href="#what">What It Does</a>
         <a href="#compare">Compare</a>
         <a href="#code">The Code</a>
+        <a href="#next">What's Next</a>
         <a href="#credits">Credits</a>
         <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
       </nav>
@@ -318,7 +321,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         </div>
       </div>
     </div>
-    <p class="also">Steam and Discord show your party, the match and the score, and friends can ask to join from Discord. You can also share a Spotify Jam with the party. Planned, with no date yet: VR support and campaign co-op.</p>
+    <p class="also">Steam and Discord show your party, the match and the score, and friends can ask to join from Discord. You can also share a Spotify Jam with the party.</p>
   </div>
 </section>
 
@@ -418,6 +421,20 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     </div>
     <p class="note src">Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. The Manager, plugin and helper are written in Rust, and the game scripts in Squirrel. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.</p>
     <p class="src">All of it is <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">open source on GitHub</a>, under the MIT License.</p>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <h2>What's next</h2>
+    <p class="lead">Planned in this order. None of it has a date yet.</p>
+    <dl class="kinds plan">
+      <div><dt>1.7.1</dt><dd>PartyUp with a controller. You can use every page without a mouse. In a match, tap <span style="white-space:nowrap">D-pad</span> Right to ping a place for your party, or hold it for Quick Chat.</dd></div>
+      <div><dt>1.8.0</dt><dd>The game starts through Steam. That brings the Steam overlay, Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers.</dd></div>
+      <div><dt>1.9.0</dt><dd>Linux, tested on the Steam Deck and Steam Machine first. It gets its own PartyUp Manager, and larger buttons for touch and for playing from the couch. The normal game on the Steam Frame gets tested too.</dd></div>
+      <div><dt>Not scheduled</dt><dd>VR support, for when multiplayer is back in <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">Titanfall 2 VR</a>, and campaign co-op. Both depend on other people's projects.</dd></div>
+    </dl>
+    <p class="src">The full list is in the <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">roadmap</a>. Ideas are welcome: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">open an issue</a>.</p>
   </div>
 </section>
 

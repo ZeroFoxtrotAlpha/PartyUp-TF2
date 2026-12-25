@@ -4,21 +4,38 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Everything here is client-side: PartyUp never needs anything on the server.
 
-**1.7 is the version that's maintained from here:** fixes and small additions. VR support and campaign co-op are planned, but not scheduled.
+**1.7.0 is the current version.** Controller support comes next in 1.7.1, then Steam features in 1.8.0 and Linux in 1.9.0. None of them has a date yet.
+
+## 1.7.1
+PartyUp with a controller.
+- [ ] **Every page works with a controller:** the server and friend lists scroll past the last row, everything in Party Settings can be reached, and hints match the controller.
+- [ ] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. It keeps its normal job on the scoreboard, on the respawn screen and in Frontier Defense, and Party Settings has a switch for it. Controller layouts stay as they are.
+
+## 1.8.0 and Manager 0.4.0
+Starting the game through Steam, and what that makes possible.
+- [ ] **Play through Steam:** the manager's Play button starts Northstar through Steam. The rest of this version needs it.
+- [ ] **Steam overlay (Shift+Tab)** with Northstar, without freezing the menus.
+- [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
+- [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
+
+## 1.9.0 and Manager 0.5.0
+Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
+- [ ] **PartyUp on Linux:** the game runs through Proton, so the mod stays the same. Parties, invites, private matches, Sync and Join and voice chat get tested there, and fixed where needed. Discord status may need an extra tool, and problems with the EA app on Linux are outside PartyUp's control.
+- [ ] **PartyUp Manager for Linux:** one AppImage that installs Northstar and PartyUp and starts the game through Steam. In Game Mode it works by touch and trackpad first. Full controller navigation comes later.
+- [ ] **Large Layout:** bigger rows and buttons for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. For Quick Chat, party members, Ready Up, invites, the server list, voice volume and text boxes. Touch is for menus, not for playing.
+- [ ] **Steam Frame:** the normal game on a flat screen in the headset. VR is separate, see below.
 
 ## Planned, not scheduled
 Both depend on other people's projects, so there's no date for either.
-- [ ] **VR support:** parties, invites, following the leader and party chat in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR port of Titanfall 2 built on Northstar, with the Party page and Invite Friends usable in a headset. For when its multiplayer is live (it's in open beta now).
+- [ ] **VR support:** parties, invites, following the leader and party chat in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR port of Titanfall 2 built on Northstar, with the Party page and Invite Friends usable in a headset, the Steam Frame included. For when its multiplayer is back: the open beta ended in November 2026.
 - [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
 
-## Small additions to 1.7
-- [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-- [ ] **Controller support** on every page.
+## Small additions, any time
 - [ ] **Translations:** move the menu text into a string file, then add languages.
 - [ ] **More testing with full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, and Ask to Join from Discord.
 
 ## PartyUp Manager
-The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
+The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod. What's next for it is in 1.8.0 and 1.9.0 above.
 - [x] **Network tab for the Steam relay:** checks Steam and its relay network instead of UPnP and port forwarding, and cleans up the old UDP 37015 firewall rule *(manager 0.2.0)*
 - [x] **Checklist Home:** Steam, EA App, Titanfall 2, Northstar, PartyUp and the manager, each OK, Missing or Update; **Install Everything / Update Everything** in one click; **Play** starts Steam and the EA app, then the game. Steam and the EA app are started, never installed *(manager 0.2.0)*
 - [x] **Northstar setup:** install and update Northstar itself, so FlightCore isn't needed *(manager 0.2.0)*
