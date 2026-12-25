@@ -104,11 +104,11 @@ Installs keep a backup of the PartyUp version you had and put it back if anythin
 
 ### Option 2: r2modman or Thunderstore Mod Manager
 
-Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins. Thunderstore only has stable releases, and each update waits for a moderator's approval.
+Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins. Thunderstore only has stable releases. After each update, PartyUp isn't listed there until a moderator approves it, so use the manager in the meantime.
 
 ### Option 3: By hand
 
-Download the zip from [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) or [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest). Extract it into:
+Download the zip from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest). Extract it into:
 
 ```
 Titanfall2\R2Northstar\packages\zerofoxtrotalpha-PartyUp-<version>\
@@ -231,6 +231,24 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 - If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
 - Up to 8 people per party.
 
+## How it compares
+
+These projects do different jobs, and you can use several of them together.
+
+| Project | What it is | Good for |
+|---|---|---|
+| **PartyUp** | A mod that adds Steam parties to Northstar, and a Windows app that sets it up. | Playing Northstar with Steam friends and staying together. |
+| **[Ion](https://github.com/r2ion/Ion)** | A fork of Northstar. You use it instead of the regular one. | Playing on Northstar and the official servers from one client, with redesigned menus. |
+| **[FlightCore](https://github.com/R2NorthstarTools/FlightCore)** | An installer, updater and mod manager for Northstar. | A quick setup on Windows or Linux, and testing pre-release versions of Northstar. |
+| **[VTOL](https://github.com/R2NorthstarTools/VTOL)** | A Windows mod manager for Northstar with many extra tools. | Skins, running a dedicated server, and packaging your own mods. |
+| **[Viper](https://github.com/0neGal/viper)** | A launcher, updater and mod manager for Northstar. | Starting Northstar or the official game from one place, on Windows or Linux. |
+| **[r2modman](https://github.com/ebkr/r2modmanPlus)** | A mod manager for many games. Thunderstore Mod Manager is a version of it. | Modding more than one game, with separate profiles. |
+| **[Papa](https://github.com/AnActualEmerald/papa)** | A command line tool that installs Northstar and mods. | People who prefer a terminal. |
+
+**PartyUp and Ion.** Ion has friends' parties and private matches without port forwarding too. It replaces Northstar, redesigns most menus and also plays on the official servers. PartyUp is a mod on top of Northstar: you invite Steam friends, the party follows the leader from server to server, and it has its own voice chat. The two haven't been tested together, and both change the lobby menu.
+
+The full tables, feature by feature, are on the [website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/#compare) and the [wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/How-It-Compares).
+
 ## Roadmap
 
 1.7 is the version that's maintained from here: fixes and small additions, tested on the other channels first.
@@ -263,6 +281,18 @@ Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup tar
 | [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
 | [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 
+**Size:**
+
+| Part | Lines | Characters |
+|---|---:|---:|
+| PartyUp Manager | 8,562 | 388,049 |
+| Game scripts | 8,211 | 266,586 |
+| Menu layouts | 6,804 | 127,080 |
+| Plugin and Steam helper | 6,588 | 269,420 |
+| **Total** | **30,165** | **1,051,135** |
+
+Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.
+
 **Package:**
 1. Build: `cargo build --release --target x86_64-pc-windows-gnu` in `plugin/`.
 2. Copy `PartyUp.dll` to `package/plugins/`, and `PartyUpSteam.exe` to `package/bin/`.
@@ -280,6 +310,8 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe`.
 
 ## Credits and license
+
+PartyUp and the PartyUp Manager are designed, built and maintained by **David Vernon** ([ZeroFoxtrotAlpha](https://github.com/ZeroFoxtrotAlpha)).
 
 MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt).
 
