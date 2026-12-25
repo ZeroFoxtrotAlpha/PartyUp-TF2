@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PartyUp: Steam parties for Titanfall 2 Northstar</title>
+<meta name="description" content="Invite your Steam friends in Titanfall 2 Northstar and stay together from match to match. Party chat, voice chat and private matches with no port forwarding. Free and open source, by David Vernon.">
+<meta name="author" content="David Vernon">
+<meta name="theme-color" content="#0F1729">
+<link rel="canonical" href="https://zerofoxtrotalpha.github.io/PartyUp-TF2/">
+<link rel="icon" type="image/png" href="images/icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="PartyUp: Steam parties for Titanfall 2 Northstar">
+<meta property="og:description" content="Invite your Steam friends and stay together from match to match.">
+<meta property="og:url" content="https://zerofoxtrotalpha.github.io/PartyUp-TF2/">
+<meta property="og:image" content="https://zerofoxtrotalpha.github.io/PartyUp-TF2/images/1.7/party-page.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="site/ChakraPetch-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: "Chakra Petch"; src: url(site/ChakraPetch-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: Barlow; src: url(site/Barlow-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: Barlow; src: url(site/Barlow-SemiBold.woff2) format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --hull: #0F1729; --rail: #0B1220; --panel: #17223B; --plate: #21304F; --line: #2F4066;
+  --text: #EDF2FB; --mist: #B4C2DB; --amber: #FFA93F; --steel: #6FA3E0; --ink: #1A1206;
+  --good: #5ADC6E;
+  --cut: 12px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+body { margin: 0; background: var(--hull); color: var(--text); font: 400 1.125rem/1.6 Barlow, "Segoe UI", system-ui, sans-serif; }
+h1, h2, h3 { font-family: "Chakra Petch", Barlow, "Segoe UI", sans-serif; font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); }
+h3 { font-size: 1.375rem; }
+p { margin: 0; max-width: 66ch; text-wrap: pretty; }
+a { color: var(--steel); text-underline-offset: .2em; }
+a:hover { color: var(--text); }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
+img { display: block; max-width: 100%; height: auto; }
+.wrap { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
+section { padding-block: clamp(3.5rem, 7vw, 6rem); }
+.lead { color: var(--mist); font-size: 1.25rem; margin-top: 1rem; }
+.note { color: var(--mist); font-size: 1rem; }
+.cut { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 5; background: var(--amber); color: var(--ink); padding: .5rem 1rem; }
+
+/* Top */
+.top { position: relative; background: linear-gradient(#121D38, #365086); overflow: hidden; isolation: isolate; }
+.scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.scene svg { position: absolute; display: block; }
+.scene .stars { inset: 0; width: 100%; height: 700px; }
+.scene .ridges { left: 0; bottom: 0; width: 100%; min-width: 1100px; height: 460px; }
+.bar { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; align-items: center; padding-block: 1.25rem; }
+.brand { display: flex; align-items: center; gap: .75rem; margin-right: auto; font: 600 1.375rem/1 "Chakra Petch", sans-serif; color: var(--text); text-decoration: none; }
+.brand img { width: 40px; height: 40px; }
+.bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.bar nav a { color: var(--text); text-decoration: none; padding-block: .35rem; }
+.bar nav a:hover { text-decoration: underline; }
+.hero { padding-block: clamp(2.5rem, 6vw, 5rem) 0; }
+h1 { font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem); max-width: 15ch; }
+.hero .lead { max-width: 52ch; color: var(--text); }
+.go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
+.btn { --cut: 10px; display: inline-block; border: 0; cursor: pointer; font: 600 1.125rem/1.2 Barlow, sans-serif; padding: .95rem 1.5rem; text-decoration: none; background: var(--plate); color: var(--text); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.btn:hover { background: #2C3F67; color: var(--text); }
+.btn.main { background: var(--amber); color: var(--ink); }
+.btn.main:hover { background: #FFBE6E; color: var(--ink); }
+.btn:focus-visible { outline-offset: -5px; outline-color: var(--text); }
+.btn.main:focus-visible { outline-color: var(--ink); }
+.hero .note { margin-top: 1rem; color: var(--text); }
+
+/* Try it */
+.demo { margin-block: clamp(2.5rem, 5vw, 4rem) 150px; background: rgba(11, 18, 32, .93); padding: clamp(1.1rem, 2.5vw, 2rem); }
+.demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 3vw, 2.5rem); margin-top: 1.25rem; }
+.demo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.125rem; margin-bottom: .75rem; }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
+.slot { --cut: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; min-height: 124px; padding: .6rem .3rem; border: 0; background: var(--panel); color: var(--mist); font: 400 1rem/1.25 Barlow, sans-serif; text-align: center; }
+button.slot { cursor: pointer; }
+button.slot:hover { background: var(--plate); color: var(--text); }
+.slot:focus-visible { outline-offset: -4px; }
+.face { width: 46px; height: 46px; display: grid; place-items: center; font: 600 1.25rem/1 "Chakra Petch", sans-serif; background: var(--plate); color: var(--text); clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%); }
+.slot b { color: var(--text); font-weight: 600; }
+.lead-tag { color: var(--amber); }
+.servers { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.server { --cut: 9px; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; border: 0; text-align: left; padding: .7rem 1rem; background: var(--panel); color: var(--text); font: 400 1.0625rem/1.35 Barlow, sans-serif; cursor: pointer; }
+.server b { font-weight: 600; }
+.server span { color: var(--mist); font-size: 1rem; }
+.server .count { font-variant-numeric: tabular-nums; color: var(--text); font-size: 1.0625rem; text-align: right; }
+.server:not([disabled]):hover { background: var(--plate); }
+.server:focus-visible { outline-offset: -4px; }
+.server[disabled] { cursor: default; }
+.server.off b, .server.off .count { color: var(--mist); }
+.server.here { background: #E9EDF4; color: #10182A; }
+.server.here span, .server.here b, .server.here .count { color: #10182A; }
+.demo-foot { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; margin-top: 1.25rem; min-height: 3.2rem; }
+.demo-foot .btn { padding: .75rem 1.2rem; font-size: 1.0625rem; }
+.demo-foot p { flex: 1 1 20rem; }
+.fly { position: fixed; z-index: 9; pointer-events: none; }
+
+/* What it does */
+.show { margin-top: 2.25rem; display: grid; gap: 3rem; }
+.panels { display: grid; gap: 3rem; min-width: 0; }
+.tabs { display: none; }
+.panel h3 { margin-bottom: .5rem; }
+.panel p { color: var(--mist); }
+.panel img { width: 100%; margin-bottom: 1.1rem; background: var(--rail); }
+.js .panel h3 { display: block; }
+@media (min-width: 900px) {
+  .js .panels { display: block; }
+  .js .show { grid-template-columns: 270px 1fr; gap: 2.5rem; align-items: start; }
+  .js .tabs { display: grid; gap: 2px; }
+  .js .tabs button { --cut: 9px; border: 0; background: none; color: var(--mist); font: 400 1.1875rem/1.2 Barlow, sans-serif; text-align: left; padding: .65rem 1rem; cursor: pointer; }
+  .js .tabs button:hover { color: var(--text); background: var(--panel); }
+  .js .tabs button[aria-selected=true] { background: #E9EDF4; color: #10182A; font-weight: 600; }
+  .js .tabs button:focus-visible { outline-offset: -4px; }
+  .js .panel[hidden] { display: none; }
+  .js .panel:not([hidden]) { display: block; }
+  .js .panel h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .js .panel img { aspect-ratio: 16 / 9; object-fit: cover; object-position: left top; }
+}
+@media (max-width: 899px) { .js .panel[hidden] { display: block; } }
+.also { margin-top: 2.5rem; color: var(--mist); }
+
+/* Manager */
+.manager { background: var(--rail); }
+.two { display: grid; grid-template-columns: 1fr 1.35fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: center; }
+.two ul { margin: 1.25rem 0 0; padding-left: 1.2rem; color: var(--mist); }
+.two li { margin-top: .45rem; }
+.two li::marker { color: var(--amber); }
+
+/* Compare */
+.kinds { margin: 2.5rem 0 0; display: grid; }
+.kinds > div { display: grid; grid-template-columns: 15rem 1fr 1fr; gap: .25rem 2rem; padding-block: 1.1rem; border-top: 1px solid var(--line); }
+.kinds > div:last-child { border-bottom: 1px solid var(--line); }
+.kinds dt { font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; }
+.kinds dt a { color: var(--text); }
+.kinds dd { margin: 0; color: var(--mist); }
+.kinds dd + dd { color: var(--text); }
+.sub { margin-top: 4rem; }
+.sub + p { margin-top: .5rem; color: var(--mist); }
+.scroll { margin-top: 1.5rem; overflow-x: auto; }
+.scroll:focus-visible { outline-offset: 0; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+thead th { font: 600 1.0625rem/1.3 "Chakra Petch", sans-serif; vertical-align: bottom; }
+thead small { display: block; font: 400 1rem/1.3 Barlow, sans-serif; color: var(--mist); }
+tbody th { font-weight: 600; }
+td { color: var(--mist); }
+.ours { background: var(--panel); color: var(--text); }
+thead .ours { border-top: 3px solid var(--amber); }
+.play { min-width: 820px; }
+.play tbody th { width: 21%; }
+.tools { min-width: 1020px; }
+.tools tbody th { width: 22%; position: sticky; left: 0; background: var(--hull); }
+.yes::before { content: "✓"; color: var(--good); font-weight: 600; margin-right: .45em; }
+.src { margin-top: 1.5rem; }
+.src + .src { margin-top: .75rem; }
+
+/* Code */
+.code { background: var(--rail); }
+.total { font: 600 clamp(1.75rem, 1rem + 3.6vw, 3.5rem)/1.2 "Chakra Petch", sans-serif; margin-top: 1.25rem; max-width: none; text-wrap: balance; }
+.count-table { margin-top: 2.25rem; min-width: 640px; }
+.count-table td, .count-table thead th { white-space: nowrap; }
+.count-table .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); width: 9rem; }
+.count-table thead .n { color: var(--text); }
+.count-table .barcell { width: 40%; }
+.meter { display: block; height: 14px; margin-top: .5rem; background: var(--steel); border-radius: 0 4px 4px 0; }
+.count-table tfoot th, .count-table tfoot td { border-bottom: 0; color: var(--text); font-weight: 600; }
+
+/* Credits */
+.credit { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+.credit h2 + p { margin-top: 1.25rem; font-size: 1.25rem; }
+.credit h3 { margin-bottom: .75rem; }
+.credit .go { margin-top: 1.75rem; }
+.credit ul { margin: 0; padding: 0; list-style: none; color: var(--mist); }
+.credit li { padding-block: .5rem; border-top: 1px solid var(--line); }
+footer { border-top: 1px solid var(--line); padding-block: 2rem 3rem; color: var(--mist); font-size: 1rem; }
+footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1rem; }
+
+.swipe { display: none; }
+@media (max-width: 899px) {
+  .swipe { display: block; margin-top: .5rem; }
+  .scene .stars { opacity: .6; }
+  .scene .stars g { display: none; }
+  .demo-grid, .two, .credit { grid-template-columns: 1fr; }
+  .kinds > div { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  /* Each row of the first table becomes a short list, so nothing is off the screen */
+  .play { min-width: 0; }
+  .play thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .play, .play tbody, .play tr, .play th, .play td { display: block; width: auto; }
+  .play tbody th { width: auto; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; border: 0; padding: 1.4rem 0 .5rem; }
+  .play td { display: grid; grid-template-columns: 6.2rem 1fr; border: 0; padding: .45rem .75rem; }
+  .play td::before { content: attr(data-of); grid-column: 1; color: var(--text); font-weight: 600; margin: 0; }
+  .play tr { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  .tools tbody th { width: 9.5rem; min-width: 9.5rem; }
+  .tools { min-width: 900px; }
+  .tools th, .tools td { padding-inline: .75rem; }
+  .count-table { min-width: 0; }
+  .count-table .barcell, .count-table td:nth-child(2) { display: none; }
+  .count-table td, .count-table th, .count-table thead th { padding-inline: .4rem; }
+  .count-table .n { width: auto; }
+}
+@media (max-width: 520px) {
+  body { font-size: 1.0625rem; }
+  .slots { grid-template-columns: repeat(2, 1fr); }
+  .slot { min-height: 104px; }
+  .go .btn { flex: 1 1 100%; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+<script>document.documentElement.classList.add("js");</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the Page</a>
+
+<header class="top">
+  <div class="scene" aria-hidden="true">
+    <svg class="stars" viewBox="0 0 1600 700" preserveAspectRatio="xMaxYMin slice" fill="#EDF2FB"><circle cx="1119" cy="267" r="1.2" opacity="0.53"/><circle cx="1404" cy="260" r="0.9" opacity="0.52"/><circle cx="1346" cy="305" r="1.3" opacity="0.41"/><circle cx="1248" cy="324" r="1.3" opacity="0.37"/><circle cx="1038" cy="54" r="0.8" opacity="0.43"/><circle cx="1252" cy="122" r="1.4" opacity="0.3"/><circle cx="1402" cy="87" r="0.8" opacity="0.43"/><circle cx="1220" cy="178" r="1.1" opacity="0.45"/><circle cx="1111" cy="20" r="1.2" opacity="0.43"/><circle cx="997" cy="76" r="1.1" opacity="0.3"/><circle cx="1577" cy="136" r="1.3" opacity="0.49"/><circle cx="1384" cy="328" r="1.4" opacity="0.3"/><circle cx="1318" cy="265" r="0.8" opacity="0.58"/><circle cx="1077" cy="391" r="1.6" opacity="0.3"/><circle cx="1521" cy="256" r="0.9" opacity="0.56"/><circle cx="1571" cy="250" r="1.1" opacity="0.44"/><circle cx="1227" cy="93" r="1.3" opacity="0.44"/><circle cx="1573" cy="205" r="1.5" opacity="0.45"/><circle cx="1516" cy="97" r="0.8" opacity="0.47"/><circle cx="1502" cy="137" r="1" opacity="0.51"/><circle cx="1433" cy="282" r="1.2" opacity="0.39"/><circle cx="1537" cy="346" r="1.3" opacity="0.47"/><circle cx="1079" cy="341" r="0.9" opacity="0.33"/><circle cx="1155" cy="154" r="1.3" opacity="0.3"/><g transform="translate(1330 190)"><circle r="78" fill="url(#g)"/><path fill="#FFD35C" d="M0-46 5-5 46 0 5 5 0 46-5 5-46 0-5-5Z"/><path d="M0-15 4-4 15 0 4 4 0 15-4 4-15 0-4-4Z"/></g><defs><radialGradient id="g"><stop stop-color="#FFD35C" stop-opacity=".36"/><stop offset="1" stop-color="#FFD35C" stop-opacity="0"/></radialGradient></defs></svg>
+    <svg class="ridges" viewBox="0 0 1600 420" preserveAspectRatio="none"><path fill="#2B406E" d="M-31 134 69 246 169 126 269 214 369 170 469 222 569 139 669 243 769 119 869 244 969 132 1069 238 1169 124 1269 207 1369 122 1469 216 1569 151 1669 219V420H-31Z"/><path fill="#1C2C50" d="M-21 209 53 283 127 208 201 287 275 191 349 294 423 240 497 303 571 206 645 305 719 220 793 302 867 204 941 272 1015 202 1089 287 1163 200 1237 285 1311 238 1385 271 1459 219 1533 287 1607 241V420H-21Z"/><path fill="#0F1729" d="M-13 309 43 360 99 292 155 368 211 300 267 385 323 302 379 382 435 303 491 357 547 330 603 355 659 313 715 368 771 299 827 379 883 320 939 376 995 318 1051 369 1107 300 1163 365 1219 290 1275 360 1331 304 1387 355 1443 326 1499 364 1555 302 1611 366V420H-13Z"/></svg>
+  </div>
+  <div class="wrap">
+    <div class="bar">
+      <a class="brand" href="#top"><img src="images/icon.png" alt="" width="40" height="40">PartyUp</a>
+      <nav aria-label="Page">
+        <a href="#what">What It Does</a>
+        <a href="#compare">Compare</a>
+        <a href="#code">The Code</a>
+        <a href="#credits">Credits</a>
+        <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
+      </nav>
+    </div>
+    <div class="hero" id="top">
+      <h1>Keep your Steam party together in Northstar</h1>
+      <p class="lead">PartyUp is a free mod for Titanfall 2 Northstar. Invite your Steam friends, and everyone follows the leader to whatever server they pick.</p>
+      <div class="go">
+        <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
+        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">Other Ways to Install</a>
+      </div>
+      <p class="note">The download is the PartyUp Manager 0.3.0. It installs Northstar and PartyUp 1.7.0, and starts the game. You need Titanfall 2 on Steam.</p>
+    </div>
+
+    <div class="demo cut" id="demo">
+      <h2 style="font-size:1.5rem">Try it: you're the party leader</h2>
+      <p class="note">Pick a server and watch where the party goes. The names and servers are made up.</p>
+      <div class="demo-grid">
+        <div>
+          <h3><span>Your Party</span><span id="size">4/8</span></h3>
+          <div class="slots" id="slots"></div>
+        </div>
+        <div>
+          <h3><span>Servers</span></h3>
+          <ul class="servers" id="servers"></ul>
+        </div>
+      </div>
+      <div class="demo-foot">
+        <button class="btn" id="act" type="button">Find a Server</button>
+        <p id="say" role="status">You're in the lobby. Everyone is ready.</p>
+      </div>
+      <noscript><p class="note">The demo needs JavaScript. The rest of the page doesn't.</p></noscript>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section id="what">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <p class="lead">Everything is in the game's own menus, and servers don't need anything installed.</p>
+    <div class="show">
+      <div class="tabs" role="tablist" aria-label="What it does" aria-orientation="vertical">
+        <button class="cut" type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">The Party Page</button>
+        <button class="cut" type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Finding a Server</button>
+        <button class="cut" type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Private Matches</button>
+        <button class="cut" type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Voice Chat</button>
+        <button class="cut" type="button" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1">In a Match</button>
+        <button class="cut" type="button" role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1">Video and Audio</button>
+      </div>
+      <div class="panels">
+        <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
+          <img src="images/1.7/party-page.jpg" width="1456" height="819" alt="The Party page in the game: actions on the left, the party as cards on the right">
+          <h3>The Party Page</h3>
+          <p>Your party shows as callsign cards. Click a free place to invite someone, or a member for more options. It opens in the lobby, in matches and in the private match lobby.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
+          <img src="images/1.7/servers.jpg" width="1568" height="656" loading="lazy" alt="The server list in the game, with players, map, mode and the mods a server needs">
+          <h3>Finding a Server</h3>
+          <p>Find a Server joins the busiest one with room for all of you. If a server needs mods you don't have, Sync and Join gets them from Thunderstore and takes you there without a restart. If it's full, members wait for a slot.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
+          <img src="images/1.7/private-lobby.jpg" width="1456" height="819" loading="lazy" alt="The private match lobby with party chat">
+          <h3>Private Matches</h3>
+          <p>The leader hosts on their own PC, over Steam. There's no port forwarding, only party members can get in, and everyone brings their own loadouts.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
+          <img src="images/1.7/voice-chat.jpg" width="1456" height="819" loading="lazy" alt="The Voice Chat page with microphone, output, gain and volume">
+          <h3>Voice Chat</h3>
+          <p>Talk in menus, in matches and across servers. Choose Push to Talk or Always On, your microphone and output, and how loud everyone is. Party chat works everywhere too.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5" hidden>
+          <img src="images/1.7/quick-chat.jpg" width="888" height="460" loading="lazy" alt="Quick Chat: eight lines on keys 1 to 8">
+          <h3>In a Match</h3>
+          <p>A small list shows who's alive, whose Titan is ready and who's talking. Party members on your team have a marker, you can ping places for each other, and Quick Chat has eight lines on keys 1 to 8.</p>
+        </div>
+        <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6" hidden>
+          <img src="images/1.7/video.jpg" width="1568" height="656" loading="lazy" alt="The game's Video settings with Borderless">
+          <h3>Video and Audio</h3>
+          <p>PartyUp adds Borderless to the game's Video page and Audio Output to its Audio page, so you can choose where you hear the game.</p>
+        </div>
+      </div>
+    </div>
+    <p class="also">Steam and Discord show your party, the match and the score, and friends can ask to join from Discord. You can also share a Spotify Jam with the party. Planned, with no date yet: VR support and campaign co-op.</p>
+  </div>
+</section>
+
+<section class="manager" id="manager">
+  <div class="wrap two">
+    <div>
+      <h2>PartyUp Manager</h2>
+      <p class="lead">One Windows app that sets everything up and starts the game.</p>
+      <ul>
+        <li>Installs and updates Northstar, PartyUp and your mods.</li>
+        <li>Shows what's being played on Northstar right now. Join a server there and your party follows, even while the game is open.</li>
+        <li>Names the mod to blame if the game's menus don't load, and lets you go back.</li>
+        <li>Works with r2modman and Thunderstore Mod Manager profiles.</li>
+      </ul>
+    </div>
+    <img src="images/manager/servers.jpg" width="1290" height="772" loading="lazy" alt="The Servers page of the PartyUp Manager">
+  </div>
+</section>
+
+<section id="compare">
+  <div class="wrap">
+    <h2>How it compares</h2>
+    <p class="lead">These projects do different jobs, and you can use several of them together. PartyUp is about playing together. Most of the others install Northstar and its mods.</p>
+
+    <dl class="kinds">
+      <div><dt>PartyUp</dt><dd>A mod that adds Steam parties to Northstar, and a Windows app that sets it up.</dd><dd>For playing Northstar with Steam friends and staying together.</dd></div>
+      <div><dt><a href="https://github.com/r2ion/Ion">Ion</a></dt><dd>A fork of Northstar. You use it instead of the regular one.</dd><dd>For playing on Northstar and the official servers from one client, with redesigned menus.</dd></div>
+      <div><dt><a href="https://github.com/R2NorthstarTools/FlightCore">FlightCore</a></dt><dd>An installer, updater and mod manager for Northstar.</dd><dd>For a quick setup on Windows or Linux, and for testing pre-release versions of Northstar.</dd></div>
+      <div><dt><a href="https://github.com/R2NorthstarTools/VTOL">VTOL</a></dt><dd>A Windows mod manager for Northstar with many extra tools.</dd><dd>For skins, running a dedicated server, and packaging your own mods.</dd></div>
+      <div><dt><a href="https://github.com/0neGal/viper">Viper</a></dt><dd>A launcher, updater and mod manager for Northstar.</dd><dd>For starting Northstar or the official game from one place, on Windows or Linux.</dd></div>
+      <div><dt><a href="https://github.com/ebkr/r2modmanPlus">r2modman</a></dt><dd>A mod manager for many games. Thunderstore Mod Manager is a version of it.</dd><dd>For modding more than one game, with separate profiles.</dd></div>
+      <div><dt><a href="https://github.com/AnActualEmerald/papa">Papa</a></dt><dd>A command line tool that installs Northstar and mods.</dd><dd>For people who prefer a terminal.</dd></div>
+    </dl>
+
+    <h3 class="sub">Playing with friends: PartyUp, Ion and Northstar</h3>
+    <p>"Not listed" means the project's own pages don't mention it.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Playing with friends compared">
+      <table class="play">
+        <thead><tr><td></td><th scope="col" class="ours">PartyUp<small>1.7.0</small></th><th scope="col">Ion<small>1.31.15</small></th><th scope="col">Northstar<small>1.31.16</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What you install</th><td class="ours" data-of="PartyUp">A mod on top of Northstar</td><td data-of="Ion">A replacement for Northstar</td><td data-of="Northstar">The base the others build on</td></tr>
+          <tr><th scope="row">Parties</th><td class="ours" data-of="PartyUp">Steam friends, up to 8 players</td><td data-of="Ion">Joining friends' parties through the older Origin features</td><td data-of="Northstar">On its roadmap</td></tr>
+          <tr><th scope="row">Inviting</th><td class="ours" data-of="PartyUp">From the game, in Steam, or by asking to join on Discord</td><td data-of="Ion">No EA invite needed to join a friend's party</td><td data-of="Northstar">Not through Steam or Origin</td></tr>
+          <tr><th scope="row">The party follows the leader to a server</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">On its roadmap</td></tr>
+          <tr><th scope="row">Private matches without port forwarding</th><td class="ours" data-of="PartyUp"><span class="yes">Yes, over Steam. Party members join by themselves</span></td><td data-of="Ion"><span class="yes">Yes, over Epic Online Services. Friends connect with your P2P address</span></td><td data-of="Northstar">No, UDP port 37015 has to be open</td></tr>
+          <tr><th scope="row">Your loadouts in a friend's private match</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">Not listed</td></tr>
+          <tr><th scope="row">Party voice chat across servers</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">Not listed</td></tr>
+          <tr><th scope="row">Mods a server needs</th><td class="ours" data-of="PartyUp">From Thunderstore, after asking you</td><td data-of="Ion">Northstar's downloads, plus unverified mods a server sends</td><td data-of="Northstar">Its own mod downloads</td></tr>
+          <tr><th scope="row">Official servers</th><td class="ours" data-of="PartyUp">No, Northstar only</td><td data-of="Ion"><span class="yes">Yes, without a restart</span></td><td data-of="Northstar">Runs separately from them</td></tr>
+          <tr><th scope="row">Menus</th><td class="ours" data-of="PartyUp">Adds party pages in the game's style</td><td data-of="Ion">Redesigns most menus</td><td data-of="Northstar">The game's own, with additions</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note src">PartyUp and Ion haven't been tested together. Both change the lobby menu.</p>
+
+    <h3 class="sub">Setting up: the managers</h3>
+    <p>All of these install and update Northstar, and get mods from Thunderstore.</p>
+    <p class="note swipe">Swipe the table to see all of them.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Managers compared">
+      <table class="tools">
+        <thead><tr><td></td><th scope="col" class="ours">PartyUp Manager<small>0.3.0</small></th><th scope="col">FlightCore<small>3.2.0</small></th><th scope="col">VTOL<small>3.0.7</small></th><th scope="col">Viper<small>1.13.0</small></th><th scope="col">r2modman<small>3.2.22</small></th><th scope="col">Papa<small>4.1.0</small></th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Can install PartyUp</th><td class="ours"><span class="yes">Yes</span></td><td>No, it refuses mods with a plugin</td><td>Not tested</td><td>Not tested</td><td><span class="yes">Yes</span></td><td>Not tested</td></tr>
+          <tr><th scope="row">Server list with Join</th><td class="ours"><span class="yes">Yes</span></td><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Not listed</td></tr>
+          <tr><th scope="row">Starts Northstar</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td></tr>
+          <tr><th scope="row">Starts the official game</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td></tr>
+          <tr><th scope="row">Mod profiles</th><td class="ours">Uses r2modman's</td><td>Not listed</td><td><span class="yes">Yes</span></td><td>Not listed</td><td><span class="yes">Yes</span></td><td>Not listed</td></tr>
+          <tr><th scope="row">Mods from GitHub or GitLab</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">Launch options</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Unclear</td><td>No</td></tr>
+          <tr><th scope="row">Dedicated server tools</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">Linux</th><td class="ours">No</td><td><span class="yes">Yes</span></td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+          <tr><th scope="row">Other games</th><td class="ours">No</td><td>No</td><td>No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td></tr>
+          <tr><th scope="row">Newest version from</th><td class="ours">December 2026</td><td>September 2025</td><td>November 2025</td><td>April 2025</td><td>December 2026</td><td>March 2025</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note src">Checked on December 24, 2026, from <a href="https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/">Northstar's own comparison of installers</a>, <a href="https://docs.northstar.tf/Wiki/faq/">its FAQ</a>, <a href="https://northstar.tf/">its website</a>, and each project's page.</p>
+    <p class="note src">Something wrong or out of date? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Open an issue</a>.</p>
+  </div>
+</section>
+
+<section class="code" id="code">
+  <div class="wrap">
+    <h2>The code</h2>
+    <p class="total">30,165 lines and 1,051,135 characters</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Lines of code and characters">
+      <table class="count-table">
+        <thead><tr><th scope="col">Part</th><th scope="col" class="barcell">Compared by lines</th><th scope="col" class="n">Lines</th><th scope="col" class="n">Characters</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">PartyUp Manager</th><td><span class="meter" style="width:100%"></span></td><td class="n">8,562</td><td class="n">388,049</td></tr>
+          <tr><th scope="row">Game scripts</th><td><span class="meter" style="width:95.9%"></span></td><td class="n">8,211</td><td class="n">266,586</td></tr>
+          <tr><th scope="row">Menu layouts</th><td><span class="meter" style="width:79.5%"></span></td><td class="n">6,804</td><td class="n">127,080</td></tr>
+          <tr><th scope="row">Plugin and Steam helper</th><td><span class="meter" style="width:76.9%"></span></td><td class="n">6,588</td><td class="n">269,420</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">Total</th><td></td><td class="n">30,165</td><td class="n">1,051,135</td></tr></tfoot>
+      </table>
+    </div>
+    <p class="note src">Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. The Manager, plugin and helper are written in Rust, and the game scripts in Squirrel. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.</p>
+    <p class="src">All of it is <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">open source on GitHub</a>, under the MIT License.</p>
+  </div>
+</section>
+
+<section id="credits">
+  <div class="wrap credit">
+    <div>
+      <h2>Made by David Vernon</h2>
+      <p>PartyUp and the PartyUp Manager are designed, built and maintained by David Vernon, <a href="https://github.com/ZeroFoxtrotAlpha">ZeroFoxtrotAlpha</a> on GitHub.</p>
+      <div class="go">
+        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a>
+        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki">Read the Wiki</a>
+      </div>
+    </div>
+    <div>
+      <h3>Built with</h3>
+      <ul>
+        <li><a href="https://northstar.tf/">Northstar</a>, which makes all of this possible. PartyUp's lobby menu is a changed copy of Northstar's (MIT).</li>
+        <li><a href="https://crates.io/crates/rrplug">rrplug</a> for the plugin, Valve's Steamworks for Steam, and the Opus codec for voice.</li>
+        <li><a href="https://github.com/jpt/barlow">Barlow</a> and <a href="https://github.com/cadsondemak/Chakra-Petch">Chakra Petch</a> (SIL Open Font License), and <a href="https://lucide.dev">Lucide</a> icons (ISC).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="More">
+      <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
+      <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki">Wiki</a>
+      <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/package/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">Roadmap</a>
+    </nav>
+    <p>© 2026 David Vernon. Not affiliated with Respawn, EA, Valve, the Northstar team or any project on this page.</p>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+
+  // What it does: a menu like the game's
+  const tabs = [...document.querySelectorAll("[role=tab]")];
+  const pick = (tab, focus) => {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute("aria-selected", on);
+      t.tabIndex = on ? 0 : -1;
+      $(t.getAttribute("aria-controls")).hidden = !on;
+    }
+    if (focus) tab.focus();
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener("click", () => pick(t));
+    t.addEventListener("keydown", (e) => {
+      const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      pick(tabs[(to + tabs.length) % tabs.length], true);
+    });
+  });
+
+  // Try it
+  const MOST = 8;
+  const friends = ["Vex", "Tully", "Orin", "Bram"];
+  const party = [{ name: "You", at: -1 }, { name: "Juno", at: -1 }, { name: "Rook", at: -1 }, { name: "Mako", at: -1 }];
+  const servers = [
+    { name: "Friday Attrition", what: "Attrition on Colony", on: 9, room: 20 },
+    { name: "Pilots Only", what: "Pilots vs. Pilots on Stacks", on: 4, room: 12 },
+    { name: "Frontier Defense", what: "Frontier Defense on Exoplanet", on: 2, room: 5 },
+  ];
+  let target = -1, run = 0;
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+  const here = (i) => party.filter((p) => p.at === i).length;
+  const fits = (s) => s.room - s.on >= party.length;
+  const say = (text) => { $("say").textContent = text; };
+
+  const drawSlots = () => {
+    const box = $("slots");
+    const had = document.activeElement && box.contains(document.activeElement);
+    box.replaceChildren();
+    $("size").textContent = party.length + "/" + MOST;
+    party.forEach((p, i) => {
+      const s = el("div", "slot cut");
+      s.append(el("span", "face", p.name[0]), el("b", "", p.name));
+      s.append(p.at >= 0 ? el("span", "", "On the server") : i ? el("span", "", "Ready") : el("span", "lead-tag", "Party Leader"));
+      s.children[0].setAttribute("aria-hidden", "true");
+      box.append(s);
+    });
+    for (let i = party.length; i < MOST; i++) {
+      const b = el("button", "slot cut", "+ Invite");
+      b.type = "button";
+      b.disabled = target >= 0;
+      b.addEventListener("click", () => {
+        const name = friends[party.length - 4];
+        party.push({ name, at: -1 });
+        drawSlots();
+        drawServers();
+        say(name + " joined your party.");
+      });
+      box.append(b);
+    }
+    if (had) (box.querySelector("button:not([disabled])") || $("act")).focus();
+  };
+
+  const drawServers = () => {
+    const list = $("servers");
+    if (!list.children.length) {
+      servers.forEach((s, i) => {
+        const li = el("li"), b = el("button", "server cut");
+        b.type = "button";
+        b.append(el("b", "", s.name), el("span", "count"), el("span", "", s.what), el("span", "count"));
+        b.addEventListener("click", () => go(i));
+        li.append(b);
+        list.append(li);
+      });
+    }
+    servers.forEach((s, i) => {
+      const b = list.children[i].firstChild, open = s.room - s.on;
+      b.children[1].textContent = (s.on + here(i)) + "/" + s.room;
+      b.children[3].textContent = target === i ? "" : fits(s) ? "" : "No room for " + party.length;
+      b.classList.toggle("off", !fits(s));
+      b.classList.toggle("here", target === i);
+      b.disabled = target >= 0 || !fits(s);
+      b.title = fits(s) ? "" : open + " open slots, and you're " + party.length;
+    });
+    const busiest = servers.some(fits);
+    $("act").textContent = target >= 0 ? "Back to the Lobby" : "Find a Server";
+    $("act").disabled = target < 0 && !busiest;
+  };
+
+  const travel = async (i) => {
+    const from = $("slots").children[i].firstChild, to = $("servers").children[target].firstChild;
+    if (!still.matches && from.animate) {
+      const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), f = from.cloneNode(true);
+      f.classList.add("fly");
+      Object.assign(f.style, { left: a.left + "px", top: a.top + "px" });
+      document.body.append(f);
+      from.style.visibility = "hidden";
+      await f.animate([{ transform: "none" }, { transform: `translate(${b.right - 70 - a.left}px, ${b.top + 6 - a.top}px) scale(.55)`, opacity: .9 }], { duration: 520, easing: "cubic-bezier(.4,0,.2,1)" }).finished;
+      f.remove();
+      from.style.visibility = "";
+    }
+  };
+
+  const go = async (i) => {
+    if (target >= 0) return;
+    const me = ++run, name = servers[i].name;
+    target = i;
+    drawSlots();
+    drawServers();
+    say("You're joining " + name + ".");
+    await travel(0);
+    if (me !== run) return;
+    party[0].at = i;
+    drawSlots();
+    drawServers();
+    for (let n = 3; n > 0; n--) {
+      say("You're on " + name + ". Your party follows in " + n + ".");
+      await wait(700);
+      if (me !== run) return;
+    }
+    const rest = party.slice(1);
+    await Promise.all(rest.map(async (p, k) => {
+      await wait(k * 140);
+      if (me !== run) return;
+      await travel(k + 1);
+      if (me !== run) return;
+      p.at = i;
+      const card = $("slots").children[k + 1];
+      card.lastChild.textContent = "On the server";
+      drawServers();
+    }));
+    if (me === run) say("All " + party.length + " of you are on " + name + ".");
+  };
+
+  $("act").addEventListener("click", () => {
+    if (target >= 0) {
+      run++;
+      target = -1;
+      document.querySelectorAll(".fly").forEach((f) => f.remove());
+      party.forEach((p) => { p.at = -1; });
+      drawSlots();
+      drawServers();
+      say("You're in the lobby. Everyone is ready.");
+      return;
+    }
+    let best = -1;
+    servers.forEach((s, i) => { if (fits(s) && (best < 0 || s.on > servers[best].on)) best = i; });
+    if (best >= 0) go(best);
+  });
+  drawSlots();
+  drawServers();
+})();
+</script>
+</body>
+</html>
