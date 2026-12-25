@@ -37,3 +37,7 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 Versions sort like semantic versions: `1.5.0` > `1.5.0-rc.1` > `1.5.0-labs.2` > `1.5.0-labs.1`, and numbers compare as numbers (`labs.10` > `labs.9`). Any new pre-release word (for example `-rc.1`) becomes its own channel in the manager automatically.
 
 Use a number after the channel word (`-beta.1`, not `-beta`), so later builds of the same version sort after earlier ones.
+
+## The website
+
+[zerofoxtrotalpha.github.io/PartyUp-TF2](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) is `docs/index.html` on `main`. After a stable release, update its version numbers, the download link, the comparison and the line count.
