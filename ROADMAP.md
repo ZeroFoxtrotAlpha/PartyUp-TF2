@@ -46,9 +46,10 @@ The first two decide how much work 1.8.0 and 1.9.0 are.
 - [ ] **Frontier Defense with a party:** host [FrontierDefenseKodai](https://thunderstore.io/c/northstar/p/DeepSeekHarness/FrontierDefenseKodai/) from the Party page, and fix what breaks on PartyUp's side.
 
 ## Planned, not scheduled
-Both depend on other people's projects, so there's no date for either.
+All three depend on other people's projects, so none of them has a date.
 - [ ] **VR support:** parties, invites, following the leader and party chat in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR port of Titanfall 2 built on Northstar, with the Party page and Invite Friends usable in a headset, the Steam Frame included. For when its multiplayer is back: the open beta ended in November 2026.
 - [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
+- [ ] **VR campaign co-op:** play the campaign in VR with your party. It needs the VR mod and the co-op work to run together, so it comes after the two above.
 
 ## Small additions, any time
 - [ ] **Translations:** move the menu text into a string file, then add languages, for the mod and the manager.
