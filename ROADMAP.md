@@ -72,10 +72,11 @@ The Steam Deck test decides how much work 1.9.0 is.
 - [ ] **PartyUp in VR:** find out if it loads in the VR mod, and if the Party page can be read and used in a headset.
 
 ## Planned, not scheduled
-All three depend on other people's projects, so none of them has a date.
+These depend on other people's projects or approval, so none of them has a date.
 - [ ] **Parties in VR:** parties, invites, following the leader and party chat in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR port of Titanfall 2 built on Northstar, with the Party page and Invite Friends usable in a headset, the Steam Frame included. For when its multiplayer is back: the open beta ended in November 2026.
 - [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
 - [ ] **VR campaign co-op:** play the campaign in VR with your party. It needs the VR mod and the co-op work to run together, so it comes after the two above.
+- [ ] **The manager in app stores:** after the manager for Linux in 1.9.0. First [Flathub](https://flathub.org), which is the app store on the Steam Deck (Discover, in Desktop Mode) and on many Linux distros. Then the Steam store, for Windows and Linux. Both have to accept it first. It stays free, and you can always download it here instead.
 
 ## Also planned
 Smaller additions that can arrive in any version.
