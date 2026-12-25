@@ -74,7 +74,8 @@ All three depend on other people's projects, so none of them has a date.
 - [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
 - [ ] **VR campaign co-op:** play the campaign in VR with your party. It needs the VR mod and the co-op work to run together, so it comes after the two above.
 
-## Small additions, any time
+## Also planned
+Smaller additions that can arrive in any version.
 - [ ] **Translations:** move the menu text into a string file, then add languages, for the mod and the manager.
 - [ ] **Mods from GitHub and GitLab** in the manager, for mods that aren't on Thunderstore.
 
