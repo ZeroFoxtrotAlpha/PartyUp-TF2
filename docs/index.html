@@ -168,7 +168,8 @@ thead .ours { border-top: 3px solid var(--amber); }
 
 /* Code */
 .code { background: var(--rail); }
-.total { font: 600 clamp(1.75rem, 1rem + 3.6vw, 3.5rem)/1.2 "Chakra Petch", sans-serif; margin-top: 1.25rem; max-width: none; text-wrap: balance; }
+.hero .new { margin-top: .75rem; max-width: 52ch; }
+.credit .ai { margin-top: .75rem; }
 .count-table { margin-top: 2.25rem; min-width: 640px; }
 .count-table td, .count-table thead th { white-space: nowrap; }
 .count-table .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); width: 9rem; }
@@ -245,6 +246,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <div class="hero" id="top">
       <h1>Keep your Steam party together in Northstar</h1>
       <p class="lead">PartyUp is a free mod for Titanfall 2 Northstar. Invite your Steam friends, and everyone follows the leader to whatever server they pick.</p>
+      <p class="note new">New to <a href="https://northstar.tf/">Northstar</a>? It's a free, community-made version of Titanfall&nbsp;2's multiplayer, with its own servers and mods.</p>
       <div class="go">
         <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
         <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">Other Ways to Install</a>
@@ -407,7 +409,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
 <section class="code" id="code">
   <div class="wrap">
     <h2>The code</h2>
-    <p class="total">30,165 lines and 1,051,135 characters</p>
+    <p class="lead">PartyUp 1.7.0 and the Manager are 30,165 lines and 1,051,135 characters of code.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Lines of code and characters">
       <table class="count-table">
         <thead><tr><th scope="col">Part</th><th scope="col" class="barcell">Compared by lines</th><th scope="col" class="n">Lines</th><th scope="col" class="n">Characters</th></tr></thead>
@@ -445,6 +447,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <div>
       <h2>Made by David Vernon</h2>
       <p>PartyUp and the PartyUp Manager are designed, built and maintained by David Vernon, <a href="https://github.com/ZeroFoxtrotAlpha">ZeroFoxtrotAlpha</a> on GitHub.</p>
+      <p class="note ai">Development is AI-assisted, given the size of the project.</p>
       <div class="go">
         <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a>
         <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki">Read the Wiki</a>
