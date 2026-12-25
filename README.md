@@ -8,7 +8,7 @@ Client-side only: servers don't need it. The party leader can also host a privat
 
 **[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.1)** · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `labs`, for experiments and playtests. Things here may not work at all.** This is [1.7.0-labs.4](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.4): everything on the [roadmap](ROADMAP.md) up to 2.0 in one build, not tested with a full party yet. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** This is [1.7.0-labs.5](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.5): everything on the [roadmap](ROADMAP.md) up to 2.0 in one build, not tested with a full party yet. For the stable version use [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -53,9 +53,9 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.1) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.6.2-alpha.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-alpha.1): keeps loadout changes from private matches |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.7.0-labs.4](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.4): new menus, server finder, party HUD, voice chat, Sync and Join, Discord status |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.7.0-labs.5](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.5): new menus, server finder, party HUD, voice chat, Sync and Join, Discord status |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.2.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.1) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.3.0-testing.5](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0-testing.5): servers with player counts, joining, mods from Thunderstore |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.3.0-testing.6](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0-testing.6): servers with player counts, joining, mods from Thunderstore |
 
 Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
