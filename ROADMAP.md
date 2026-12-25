@@ -11,6 +11,7 @@ PartyUp with a controller.
 - [ ] **Every page works with a controller:** the server and friend lists scroll past the last row, everything in Party Settings can be reached, and hints match the controller.
 - [ ] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. It keeps its normal job on the scoreboard, on the respawn screen and in Frontier Defense, and Party Settings has a switch for it. Controller layouts stay as they are.
 - [ ] **Connect with Password:** make the password box visible again. The darker menus in 1.7.0 hide it.
+- [ ] **Loadouts in private matches:** they sometimes don't come through. Find out why, and make them arrive every time.
 
 ## 1.8.0 and Manager 0.4.0
 Starting the game through Steam, and what that makes possible.
