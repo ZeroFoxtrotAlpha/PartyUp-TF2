@@ -253,7 +253,7 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 
 1.7.0 is the current version. New versions are tested on the other channels first.
 
-- **1.7.1:** every page works with a controller, and D-pad Right sends a Party Ping or opens Quick Chat in a match. The password box on Connect with Password is visible again.
+- **1.7.1:** every page works with a controller, and D-pad Right sends a Party Ping or opens Quick Chat in a match. It also fixes loadouts that sometimes don't come through in private matches, and the hidden password box on Connect with Password.
 - **1.8.0:** the game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers. The manager also gets launch options, mod profiles and a way to start the official game.
 - **1.9.0:** Linux, tested on the Steam Deck and Steam Machine first, with a PartyUp Manager for Linux and larger buttons for touch.
 - **Planned, not scheduled: VR support,** for when VR multiplayer is back in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
