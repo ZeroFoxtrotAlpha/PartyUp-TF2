@@ -4,15 +4,20 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Everything here is client-side: PartyUp never needs anything on the server.
 
-**1.7.0 is the current version.** Controller support comes next in 1.7.1, then Steam features in 1.8.0 and Linux in 1.9.0. None of them has a date yet.
+**1.7.0 is the current version.** Controller support and fixes come next in 1.7.1, then Steam features in 1.8.0 and Linux in 1.9.0. None of them has a date yet.
 
 ## 1.7.1
-PartyUp with a controller.
+PartyUp with a controller, and fixes for 1.7.0.
+
+**Controller**
 - [ ] **Every page works with a controller:** the server and friend lists scroll past the last row, everything in Party Settings can be reached, and hints match the controller.
-- [ ] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. It keeps its normal job on the scoreboard, on the respawn screen and in Frontier Defense, and Party Settings has a switch for it. Controller layouts stay as they are.
-- [ ] **Voice chat with a controller:** mute or unmute your microphone from the Quick Chat ring, and set up the whole Voice Chat page without a mouse. Always On needs no button, so PartyUp suggests it when you play with a controller.
-- [ ] **Connect with Password:** make the password box visible again. The darker menus in 1.7.0 hide it.
-- [ ] **Loadouts in private matches:** they sometimes don't come through, because PartyUp can stop sending them when the match starts. Make them arrive on every map.
+- [ ] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. Center the stick or press B to cancel. It keeps its normal job on the scoreboard, on the respawn screen and in Frontier Defense, and Party Settings has a switch for it. Controller layouts stay as they are.
+- [ ] **Voice chat with a controller:** press X (Square on PlayStation) while the Quick Chat ring is open to mute or unmute your microphone, and set up the whole Voice Chat page without a mouse. Always On needs no button, so PartyUp suggests it when you play with a controller.
+
+**Fixes**
+- [ ] **Loadouts on every map:** in private matches they sometimes don't come through, because PartyUp can stop sending them when the match starts. Send them again on every map, and keep them when you download mods on the way in.
+- [ ] **Loadouts before you join:** send them to the host through the Steam party instead of the match, so they're on you before you spawn and stay there on the next map. The host only gets your loadouts, never your login. If the host has an older PartyUp, they're sent the way they are now.
+- [ ] **Connect with Password:** make the password box visible again. The darker menus in 1.7.0 hide it. Check the other darker pages for the same problem.
 
 ## 1.8.0 and Manager 0.4.0
 Starting the game through Steam, and what that makes possible.
@@ -27,9 +32,18 @@ Starting the game through Steam, and what that makes possible.
 ## 1.9.0 and Manager 0.5.0
 Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
 - [ ] **PartyUp on Linux:** the game runs through Proton, so the mod stays the same. Parties, invites, private matches, Sync and Join and voice chat get tested there, and fixed where needed. Discord status may need an extra tool, and problems with the EA app on Linux are outside PartyUp's control.
-- [ ] **PartyUp Manager for Linux:** one AppImage that installs Northstar and PartyUp and starts the game through Steam. It works with touch, mouse and keyboard, or a controller, in Desktop Mode and Game Mode, and you can switch at any time. The Windows version gets the same.
-- [ ] **Large Layout:** bigger rows and buttons for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. For Quick Chat, party members, Ready Up, invites, the server list, text boxes and voice chat: your microphone, the volume, and muting someone. Touch is for menus, not for playing.
+- [ ] **PartyUp Manager for Linux:** one AppImage that finds Steam and the game, installs Northstar and PartyUp, starts the game through Steam and updates itself. Set it up in Desktop Mode, then add it to your Steam library to use it in Game Mode.
+- [ ] **Touch, mouse and keyboard, or a controller in the manager,** on Linux and Windows. You can switch at any time. With a controller, the D-pad moves, A presses, B goes back and the bumpers change pages. Touch gets larger buttons.
+- [ ] **Large Layout in the game:** for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. Rows are about twice as tall, lists get large Up and Down buttons, and you can tap a whole slice of the Quick Chat ring. It covers party members, Ready Up, invites, the server list, text boxes and voice chat: your microphone, the volume, and muting someone. Touch is for menus, not for playing.
 - [ ] **Steam Frame:** the normal game on a flat screen in the headset. VR is separate, see below.
+
+## Testing
+The first two decide how much work 1.8.0 and 1.9.0 are.
+- [ ] **1.7.0 started through Steam, on Windows:** does the Steam overlay open, and do the menus still work after it closes?
+- [ ] **1.7.0 on a Steam Deck:** connecting to Steam, invites, private matches and voice chat.
+- [ ] **Full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, Ask to Join from Discord, and Capture the Flag on a custom map.
+- [ ] **PartyUp with [Ion](https://github.com/r2ion/Ion):** find out if they work together. Ion plays on the official servers and PartyUp brings the Steam party, but both change the lobby menu. The party couldn't follow the leader through official matchmaking.
+- [ ] **Frontier Defense with a party:** host [FrontierDefenseKodai](https://thunderstore.io/c/northstar/p/DeepSeekHarness/FrontierDefenseKodai/) from the Party page, and fix what breaks on PartyUp's side.
 
 ## Planned, not scheduled
 Both depend on other people's projects, so there's no date for either.
@@ -39,7 +53,7 @@ Both depend on other people's projects, so there's no date for either.
 ## Small additions, any time
 - [ ] **Translations:** move the menu text into a string file, then add languages, for the mod and the manager.
 - [ ] **Mods from GitHub and GitLab** in the manager, for mods that aren't on Thunderstore.
-- [ ] **More testing with full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, and Ask to Join from Discord.
+- [ ] **Frontier Defense in private matches:** say why it can't be picked. Northstar locks it because it isn't finished, and nothing tells you that today.
 
 ## PartyUp Manager
 The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod. What's next for it is in 1.8.0 and 1.9.0 above.
