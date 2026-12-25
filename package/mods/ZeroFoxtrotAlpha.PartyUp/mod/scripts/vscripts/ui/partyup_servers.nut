@@ -26,6 +26,7 @@ struct
 	bool loading = false
 	bool finding = false
 	bool wheelOn = false
+	bool justOpened = false
 	string search = ""
 	table<string, float> tried
 } file
@@ -48,6 +49,8 @@ void function PartyUp_InitServersMenu()
 		file.playerLabels.append( Hud_GetChild( file.menu, "LblPlayers" + i ) )
 		file.mapLabels.append( Hud_GetChild( file.menu, "LblMap" + i ) )
 		file.modeLabels.append( Hud_GetChild( file.menu, "LblMode" + i ) )
+		array<var> labels = [ file.playerLabels[ i ], file.mapLabels[ i ], file.modeLabels[ i ] ]
+		PartyUp_AddRow( button, labels )
 		AddButtonEventHandler( button, UIE_CLICK, PartyUp_ServerClicked )
 		AddButtonEventHandler( button, UIE_GET_FOCUS, PartyUp_ServerFocused )
 	}
@@ -112,7 +115,7 @@ void function PartyUp_FindServerThread( string filter )
 	{
 		if ( server.id in file.tried && Time() - file.tried[ server.id ] < TRIED_FOR )
 			continue
-		if ( !server.requiresPassword && server.name != PartyUp_CurrentServer() )
+		if ( !server.requiresPassword && !PartyUp_SameServer( server.name, PartyUp_CurrentServer() ) )
 			fits.append( server )
 	}
 	// One that everybody has the mods for, if there is any. Or else the busiest, and whoever
@@ -131,7 +134,7 @@ void function PartyUp_FindServerThread( string filter )
 	{
 		ServerInfo server = expect ServerInfo( pick )
 		file.tried[ server.id ] <- Time()
-		PU_LocalNotice( "Found " + server.name + " (" + server.playerCount + "/" + server.maxPlayerCount + ")." )
+		PU_LocalNotice( "Found " + PartyUp_ShownServer( server.name ) + " (" + server.playerCount + "/" + server.maxPlayerCount + ")." )
 		PartyUp_JoinServer( server.name, server.id )
 		return
 	}
@@ -221,6 +224,7 @@ void function PartyUp_ServersOpened()
 	RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, PartyUp_ServersDown )
 	Hud_SetText( file.searchBox, file.search )
 	file.top = 0
+	file.justOpened = true
 	PartyUp_ServersShowDetails( -1 )
 	PartyUp_ServersRefresh( null )
 }
@@ -249,6 +253,9 @@ void function PartyUp_ServersLoad()
 	bool listed = PartyUp_RequestServers()
 	file.loading = false
 	PartyUp_ServersFilter()
+	if ( file.justOpened && file.servers.len() > 0 )
+		PartyUp_StartInList( file.menu, file.searchBox, file.buttons[ 0 ] )
+	file.justOpened = false
 	if ( !listed )
 		Hud_SetText( file.countLabel, "The Northstar server list can't be reached right now. Refresh to try again." )
 }
@@ -296,6 +303,7 @@ void function PartyUp_ServersRender()
 			count = ( file.top + 1 ) + "-" + ( file.top + SERVER_ROWS ) + " of " + total + " servers. Scroll for more."
 	}
 	Hud_SetText( file.countLabel, count )
+	PartyUp_DrawRows()
 }
 
 string function PartyUp_OnOff( bool on )
@@ -307,7 +315,7 @@ string function PartyUp_OnOff( bool on )
 // would try to translate.
 string function PartyUp_ServerName( ServerInfo server, int most )
 {
-	string name = strip( StringReplace( PartyUp_StripColors( server.name ), "\n", " ", true ) )
+	string name = StringReplace( PartyUp_ShownServer( server.name ), "\n", " ", true )
 	name = PartyUp_Cut( name, most )
 	return name.find( "#" ) == 0 ? " " + name : name
 }

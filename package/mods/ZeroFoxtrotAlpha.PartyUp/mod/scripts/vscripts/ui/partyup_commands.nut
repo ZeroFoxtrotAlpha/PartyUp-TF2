@@ -44,6 +44,8 @@ struct
 	// When we first looked like we'd left our private match (0: we haven't).
 	float hostLeftSince = 0.0
 	string savedServerPassword = ""
+	string savedServerName = ""
+	string savedOnlyHost = ""
 	bool hostChecked = false
 	string modList = ""
 } file
@@ -482,7 +484,8 @@ array<string> function PartyUp_DiagLines()
 	lines.append( "Private: " + st.private + ", Do Not Disturb: " + GetConVarInt( "party_dnd" ) + ", blocked: " + PartyUp_CountIds( expect string( st.blocked ) )
 		+ ", muted: " + PartyUp_CountIds( expect string( st.muted ) ) + ", favorites: " + PartyUp_CountIds( expect string( st.favorites ) ) )
 	lines.append( "Follow: " + GetConVarBool( "party_follow" ) + ", countdown " + GetConVarInt( "party_follow_delay" ) + "s, wait when full " + GetConVarBool( "party_wait" )
-		+ ", on server: " + ( IsConnected() && !IsLobby() ? GetConVarString( "ns_server_name" ) : "no" ) )
+		+ ", on server: " + ( PartyUp_CurrentServer() == "" ? "no" : PartyUp_CurrentServer() ) + ( PartyUp_InOwnMatch() ? " (your own)" : "" )
+		+ ( PartyUp_KnowsOwnServer() ? "" : ", own server unknown" ) )
 	lines.append( "Hosting: " + ( st.hostMode != "" ) + ", leader hosting: " + ( st.hostKind != "" ) + ", port " + st.tunnelPort + ", connected " + st.tunnelUp )
 	if ( st.relayStats != "" )
 		lines.append( "Packets: " + st.relayStats )
@@ -511,7 +514,7 @@ bool function PartyUp_LeadsPartyNotHosting()
 // up again.
 void function PartyUp_Host( bool rejoining )
 {
-	if ( rejoining )
+	if ( rejoining || PartyUp_HostsAgain() )
 	{
 		array<string> waiting = PartyUp_RejoinNotReady()
 		if ( waiting.len() > 0 )
@@ -575,10 +578,16 @@ void function PartyUp_HostThink( table st )
 			// of your own for the match, and put it back afterwards.
 			file.savedServerPassword = PU_GetServerConVar( "ns_server_password" )
 			PU_SetServerConVar( "ns_server_password", "" )
+			file.savedServerName = PU_GetServerConVar( "ns_server_name" )
+			file.savedOnlyHost = PU_GetServerConVar( "ns_private_match_only_host_can_start" )
 		}
 		else if ( !hosting && wasHosting )
 		{
 			PU_SetServerConVar( "ns_server_password", file.savedServerPassword )
+			PU_SetServerConVar( "ns_private_match_only_host_can_start", file.savedOnlyHost == "1" ? "1" : "0" )
+			// On somebody else's server by now: the name is theirs.
+			if ( PU_OwnServer() && file.savedServerName != "" )
+				PU_SetServerConVar( "ns_server_name", file.savedServerName )
 		}
 
 		if ( mode == "relay" )
@@ -614,6 +623,8 @@ void function PartyUp_HostThink( table st )
 		bool mainLobby = IsLobby() && !GetMenuVarBool( "isPrivateMatch" )
 		if ( privateLobby )
 			file.hostedSeen = true
+		if ( PartyUp_InOwnMatch() )
+			file.hostedSeen = true
 		bool leftNow = IsFullyConnected() && !privateLobby && ( ( mainLobby && file.hostedSeen ) || ( !IsLobby() && !file.hostedSeen ) )
 		if ( !leftNow )
 		{
@@ -644,6 +655,12 @@ void function PartyUp_HostThink( table st )
 		PartyUp_HostKeep( "ns_server_password", "" )
 		PartyUp_HostKeep( "ns_auth_allow_insecure", "1" )
 		PartyUp_HostKeep( "ns_report_server_to_masterserver", "0" )
+		// Start Match is the leader's to press, for older PartyUps too.
+		PartyUp_HostKeep( "ns_private_match_only_host_can_start", "1" )
+		// Members see it by this name, not by the last server the leader was on. On somebody else's
+		// server the name is theirs.
+		if ( PU_OwnServer() )
+			PartyUp_HostKeep( "ns_server_name", PARTY_PRIVATE_MATCH )
 	}
 
 	if ( !file.hostPending )
@@ -655,6 +672,10 @@ void function PartyUp_HostThink( table st )
 		{
 			PU_LocalNotice( "Starting your private match. Your party will follow you in." )
 			ClientCommand( "StartPrivateMatchSearch" )
+		}
+		else if ( PartyUp_InOwnMatch() )
+		{
+			PU_LocalNotice( "Hosting is ready. Your party is on the way." )
 		}
 		else
 		{

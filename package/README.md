@@ -84,7 +84,7 @@ Every `/p` command also works in the console as `party <command>`, for example `
 
 ## Key bindings
 
-The game's **Controls > Mouse/Keyboard Bindings** page has a **Party** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
+The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
 
 ## Limits
 

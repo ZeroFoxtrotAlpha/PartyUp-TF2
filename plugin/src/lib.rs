@@ -266,6 +266,7 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_set_server_convar);
         register_sq_functions(partyup_get_server_convar);
         register_sq_functions(partyup_window);
+        register_sq_functions(partyup_own_server);
         window::start();
         Self
     }
@@ -425,8 +426,55 @@ fn partyup_window(change: String) -> Result<String, String> {
     Ok(window::status())
 }
 
+/// Is the server you're on, or that's just starting, one that runs on this PC? The lobby is, too.
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_OwnServer")]
+fn partyup_own_server() -> Result<bool, String> {
+    Ok(own_server())
+}
+
+/// Where the engine keeps the state of a server it runs itself: 0 when there's none, then loading,
+/// running and paused. Northstar reads the same place, for the only version of the game it runs on.
+const SERVER_STATE: usize = 0x12A5_3D48;
+
+fn own_server() -> bool {
+    use std::sync::OnceLock;
+    static STATE: OnceLock<Option<usize>> = OnceLock::new();
+    let find = || {
+        use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+        let name: Vec<u16> = "engine.dll".encode_utf16().chain([0]).collect();
+        let base = unsafe { GetModuleHandleW(name.as_ptr()) } as usize;
+        let size = image_size(base)?;
+        (SERVER_STATE + 4 <= size).then_some(base + SERVER_STATE)
+    };
+    match STATE.get_or_init(find) {
+        Some(at) => (1..=3).contains(&unsafe { std::ptr::read_volatile(*at as *const i32) }),
+        None => false,
+    }
+}
+
+/// How much memory a loaded program file takes, from its own header.
+fn image_size(base: usize) -> Option<usize> {
+    if base == 0 {
+        return None;
+    }
+    unsafe {
+        let read = |at: usize| std::ptr::read_unaligned((base + at) as *const u32) as usize;
+        if read(0) & 0xFFFF != 0x5A4D {
+            return None;
+        }
+        let pe = read(0x3C);
+        (read(pe) == 0x4550).then(|| read(pe + 0x50))
+    }
+}
+
 /// The server settings PartyUp may change while hosting a private match.
-const HOST_CONVARS: [&str; 3] = ["ns_auth_allow_insecure", "ns_report_server_to_masterserver", "ns_server_password"];
+const HOST_CONVARS: [&str; 5] = [
+    "ns_auth_allow_insecure",
+    "ns_report_server_to_masterserver",
+    "ns_server_password",
+    "ns_server_name",
+    "ns_private_match_only_host_can_start",
+];
 
 /// Sets one of the hosting server settings directly in the engine. A console command from
 /// the menu scripts is sent to the running lobby server instead, so it never took effect.

@@ -10,6 +10,8 @@ const int HUB_SLOTS = 8
 const int HUB_INFO = 6
 const int PEOPLE_PER_PAGE = 9
 const float HUB_REFRESH = 0.5
+const float ROWS_MOVED = 0.6   // clicks on a row that wasn't there a moment ago don't count
+const float PAGE_CHANGED = 0.2 // a double click counts once
 
 struct HubAction
 {
@@ -39,6 +41,10 @@ struct
 	array<HubSlot> slots
 
 	array<HubAction> actions
+	// The rows as they were before the last change, and how long clicks still count for those.
+	array<string> before
+	float movedUntil = 0.0
+	string drawnMode = ""
 	// "main", or a list you got to from there: "member", "people", "person" or "tools".
 	string mode = "main"
 	string modeId = ""   // person: their Steam ID
@@ -203,6 +209,15 @@ void function PartyUp_HubDrawActions( table st )
 		title = streamer ? "Pilot" : file.modeName
 	Hud_SetText( file.title, title )
 
+	var focused = GetFocus()
+	string focusedId = ""
+	array<string> before = []
+	foreach ( i, action in file.actions )
+	{
+		before.append( action.id )
+		if ( i < file.actionButtons.len() && file.actionButtons[ i ] == focused )
+			focusedId = action.id
+	}
 	file.actions = []
 	switch ( file.mode )
 	{
@@ -234,8 +249,34 @@ void function PartyUp_HubDrawActions( table st )
 			Hud_SetLocked( button, file.actions[ i ].locked )
 		}
 	}
-	var focused = GetFocus()
-	foreach ( i, button in file.actionButtons )
+	PartyUp_HubKeepPlace( before, focused, focusedId )
+}
+
+// Rows come and go while the page is open (someone asks to join, a match to go back to). The
+// highlight stays on what it was on, and the help says what's highlighted.
+void function PartyUp_HubKeepPlace( array<string> before, var focused, string focusedId )
+{
+	bool sameMode = file.drawnMode == file.mode
+	file.drawnMode = file.mode
+	bool moved = before.len() > 0 && before.len() != file.actions.len()
+	int at = -1
+	foreach ( i, action in file.actions )
+	{
+		moved = moved || ( i < before.len() && before[ i ] != action.id )
+		if ( action.id == focusedId )
+			at = i
+	}
+	if ( moved )
+	{
+		file.before = before
+		file.movedUntil = Time() + ( sameMode ? ROWS_MOVED : PAGE_CHANGED )
+	}
+	if ( sameMode && at != -1 && at < file.actionButtons.len() && file.actionButtons[ at ] != focused )
+	{
+		Hud_SetFocused( file.actionButtons[ at ] )
+		focused = file.actionButtons[ at ]
+	}
+	foreach ( button in file.actionButtons )
 	{
 		if ( button == focused )
 			PartyUp_HubActionFocused( button )
@@ -278,12 +319,18 @@ void function PartyUp_HubMainActions( table st )
 		if ( st.leader )
 		{
 			string again = PartyUp_LeaderRejoinLabel( st )
+			bool newcomers = again != "" && PartyUp_RejoinNotReady().len() > 0
 			if ( again != "" )
-				PartyUp_HubAdd( "back", again, "Back to the match you just left. Your party comes with you." )
-			if ( st.hostMode != "" )
-				PartyUp_HubAdd( "hoststop", "Stop Hosting", "Ends your private match for the party." )
-			else if ( !inMatch )
-				PartyUp_HubAdd( "host", "Host Private Match", "A private match for your party, on your own PC. Everyone joins by themselves with their own loadouts. No port forwarding needed." + notReady, waiting )
+				PartyUp_HubAdd( "back", again, "Back to the match you just left. Your party comes with you."
+					+ ( newcomers ? "\n\nWhoever joined the party since then has to ready up first." : "" ), newcomers )
+			bool own = PartyUp_InOwnMatch() && !IsSingleplayer()
+			if ( st.hostMode == "" && ( !inMatch || own ) )
+			{
+				bool hostWaiting = PartyUp_HostNotReady().len() > 0
+				PartyUp_HubAdd( "host", "Host Private Match", ( own ? "Opens the private match you're in to your party. Everyone joins by themselves with their own loadouts."
+					: "A private match for your party, on your own PC. Everyone joins by themselves with their own loadouts. No port forwarding needed." )
+					+ ( hostWaiting ? "\n\nYou can start once everyone in the party is ready." : "" ), hostWaiting )
+			}
 			if ( !inMatch )
 			{
 				PartyUp_HubAdd( "find", "Find a Server", "Joins the busiest server with room for the whole party." + notReady, waiting )
@@ -296,9 +343,13 @@ void function PartyUp_HubMainActions( table st )
 				PartyUp_HubAdd( "sync", "Sync and Join", "Gets the mods the leader's match uses, turns them on and takes you there. You stay in the party.\n\n" + PartyUp_SyncOffered() )
 			else if ( PartyUp_CanRejoinLeader( st ) )
 				PartyUp_HubAdd( "back", "Rejoin the Leader's Match", "Go to the match your party leader is in." )
-			if ( st.meReady )
+			// In the leader's private lobby there's nothing left to be ready for.
+			bool there = !inMatch && PartyUp_LeaderHosts( st ) && PartyUp_InRemoteGame()
+			if ( st.meReady && !there )
 				PartyUp_HubAdd( "unready", "Not Ready", "Take back your ready. The leader has to wait until you're ready again." )
-			else
+			else if ( inMatch )
+				PartyUp_HubAdd( "ready", "Ready Up for the Next Match", "The leader can take the party on once everyone is ready, and you follow automatically." )
+			else if ( !there )
 				PartyUp_HubAdd( "ready", "Ready Up", "Tell the leader you're good to go. They can start once everyone is ready, and you follow them in automatically." )
 		}
 		if ( inMatch )
@@ -313,6 +364,8 @@ void function PartyUp_HubMainActions( table st )
 	PartyUp_HubAdd( "voice", "Voice Chat: " + PartyUp_VoiceMode(), "Your microphone and output, how loud everyone is, and when the party hears you." )
 	PartyUp_HubAdd( "settings", "Party Settings", "Following, the in-match party display, privacy and more." )
 	PartyUp_HubAdd( "tools", "Help and Tools", "Key bindings, chat commands, and what to check when something isn't working." )
+	if ( st.inParty == true && st.leader == true && st.hostMode != "" )
+		PartyUp_HubAdd( "hoststop", "Stop Hosting", "Ends your private match for the party. You stay in it." )
 	if ( st.inParty )
 		PartyUp_HubAdd( "leave", "Leave Party", st.leader ? "Leave the party. Someone else becomes the leader." : "Leave the party. You stay where you are." )
 }
@@ -439,7 +492,7 @@ void function PartyUp_HubListActions( bool fav, bool muted, bool blocked )
 void function PartyUp_HubToolActions( table st )
 {
 	PartyUp_HubAdd( "goback", "Back", "Back to the Party page." )
-	PartyUp_HubAdd( "keys", "Key Bindings", "Push to talk, quick chat, ping, ready up and this page can each have a key. They're under Party at the bottom of the list." )
+	PartyUp_HubAdd( "keys", "Key Bindings", "Push to talk, quick chat, ping, ready up and this page can each have a key. They're under PartyUp at the bottom of the list." )
 	PartyUp_HubAdd( "help", "Chat Commands", "Everything here also works from chat, with /p." )
 	PartyUp_HubAdd( "netcheck", file.netPending ? "Checking..." : "Network Check", "Checks that your PC can host a private match for the party. It's the same check as Network in the PartyUp Manager.", file.netPending || !st.steam )
 	PartyUp_HubAdd( "update", "Check for Updates", "Looks for a newer PartyUp." )
@@ -566,11 +619,13 @@ array<string> function PartyUp_HubInfo( table st )
 	}
 	else
 	{
-		string server = PartyUp_StripColors( expect string( st.server ) )
+		string server = PartyUp_ShownServer( expect string( st.server ) )
 		int[2] ready = PartyUp_ReadyCount( st )
 		string who = st.leader ? "You're" : ( GetConVarBool( "party_streamer" ) ? "The leader is" : st.leaderName + " is" )
 		if ( st.hostMode != "" || st.hostKind != "" )
 			info.append( st.leader ? "You're hosting a private match for the party." : who + " hosting a private match for the party." )
+		else if ( st.leader == true && PartyUp_InOwnMatch() )
+			info.append( IsSingleplayer() ? "You're in the campaign." : "You're in a private match of your own. Host Private Match opens it to your party." )
 		else
 			info.append( server == "" ? who + " in the lobby." : who + " on " + server + "." )
 
@@ -665,10 +720,18 @@ void function PartyUp_HubActionClicked( var button )
 	string id = file.actions[ index ].id
 	table st = PartyUp_GetStatus()
 
+	// The list just changed under the mouse (a new row, or the page behind the last click): this
+	// click was meant for what was here before.
+	float left = file.movedUntil - Time()
+	if ( left > 0.0 && left < 1.0 && !( index < file.before.len() && file.before[ index ] == id ) )
+		return
+
 	if ( file.actions[ index ].locked )
 	{
 		// Greyed out until everyone is ready: say who isn't.
-		if ( PartyUp_WaitingForReady() )
+		if ( id == "back" || ( id == "host" && PartyUp_HostsAgain() ) )
+			PartyUp_ShowNotReadyList( PartyUp_RejoinNotReady(), true )
+		else if ( PartyUp_WaitingForReady() )
 			PartyUp_ShowNotReady()
 		return
 	}
@@ -708,8 +771,8 @@ void function PartyUp_HubActionClicked( var button )
 			break
 
 		case "hoststop":
-			PartyUp_ChatCommand( "host stop" )
-			break
+			PartyUp_HubAskStop( st )
+			return
 
 		case "leave":
 			PartyUp_HubAskLeave( st )
@@ -776,6 +839,28 @@ void function PartyUp_HubActionClicked( var button )
 			PartyUp_ChatCommand( id )
 	}
 	PartyUp_HubRender()
+}
+
+void function PartyUp_HubAskStop( table st )
+{
+	if ( expect array( st.members ).len() < 2 || !PartyUp_InRemoteGame() )
+	{
+		PartyUp_HubStopHosting()
+		return
+	}
+	DialogData dialogData
+	dialogData.header = "STOP HOSTING?"
+	dialogData.message = "Your party drops out of the private match. You stay in it."
+	AddDialogButton( dialogData, "Stop Hosting", PartyUp_HubStopHosting )
+	AddDialogButton( dialogData, "#CANCEL" )
+	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
+	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
+	OpenDialog( dialogData )
+}
+
+void function PartyUp_HubStopHosting()
+{
+	PartyUp_ChatCommand( "host stop" )
 }
 
 void function PartyUp_HubAskLeave( table st )

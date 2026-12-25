@@ -22,7 +22,6 @@ global function PartyUp_MissingMods
 global function PartyUp_ModNames
 global function PartyUp_ModsWithout
 global function PartyUp_MyModList
-global function PartyUp_LeaderModsKnown
 global function PartyUp_LeaderMods
 global function PartyUp_PartyLacks
 
@@ -137,11 +136,6 @@ int function PartyUp_LeaderIndex( table st )
 			return i
 	}
 	return -1
-}
-
-bool function PartyUp_LeaderModsKnown( table st )
-{
-	return PartyUp_ListText( st, "modLists", PartyUp_LeaderIndex( st ) ) != ""
 }
 
 // A private match runs with the leader's own mods.
@@ -267,9 +261,9 @@ void function PartyUp_SyncThink( table st )
 		return
 	file.shown = true
 	if ( file.optional )
-		PartyUp_SyncDialog( PartyUp_StripColors( file.offered ), file.missing, "Your party leader's match uses mods you don't have.", PartyUp_SyncAndJoin, null, PartyUp_SyncAnyway )
+		PartyUp_SyncDialog( PARTY_PRIVATE_MATCH, file.missing, "Your party leader's match uses mods you don't have.", PartyUp_SyncAndJoin, null, PartyUp_SyncAnyway )
 	else
-		PartyUp_SyncDialog( PartyUp_StripColors( file.offered ), file.missing, "Your party leader is on a server that needs mods you don't have.", PartyUp_SyncAndJoin )
+		PartyUp_SyncDialog( PartyUp_ShownServer( file.offered ), file.missing, "Your party leader is on a server that needs mods you don't have.", PartyUp_SyncAndJoin )
 }
 
 int function PartyUp_MyIndex( table st )
@@ -311,13 +305,13 @@ bool function PartyUp_SyncAsk( string server, array<RequiredModInfo> missing )
 		return true
 	if ( uiGlobal.activeMenu == null )
 	{
-		PU_LocalNotice( PartyUp_StripColors( server ) + " needs mods you don't have: " + PartyUp_ModNames( missing ) + "." )
+		PU_LocalNotice( PartyUp_ShownServer( server ) + " needs mods you don't have: " + PartyUp_ModNames( missing ) + "." )
 		return false
 	}
 	CloseAllDialogs()
 	file.answered = false
 	file.accepted = false
-	PartyUp_SyncDialog( PartyUp_StripColors( server ), missing, "This server needs mods you don't have.", PartyUp_SyncYes, PartyUp_SyncNo )
+	PartyUp_SyncDialog( PartyUp_ShownServer( server ), missing, "This server needs mods you don't have.", PartyUp_SyncYes, PartyUp_SyncNo )
 	while ( !file.answered && uiGlobal.activeMenu != null && IsDialog( uiGlobal.activeMenu ) )
 		WaitFrame()
 	WaitFrame() // the button closes the box first

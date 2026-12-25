@@ -27,6 +27,7 @@ global function PU_SetServerConVar
 global function PU_GetServerConVar
 global function PU_MicLevel
 global function PU_Window
+global function PU_OwnServer
 
 struct
 {
@@ -316,5 +317,16 @@ string function PU_Window( string change = "" )
 		return PartyUp_Window( change )
 	#else
 		return ""
+	#endif
+}
+
+// Is the server you're on, or that's just starting, one of your own? In the main menu and on anyone
+// else's server it isn't.
+bool function PU_OwnServer()
+{
+	#if PARTYUP && UI
+		return PartyUp_OwnServer()
+	#else
+		return false
 	#endif
 }

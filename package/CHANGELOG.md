@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.7.0-labs.4 (labs)
+
+**Private matches**
+- **Fixed: your private match kept the name of the last server you were on.** Members could be sent to that server instead of your match. PartyUp now knows which match is your own, whatever it's called.
+- **Only the leader can press Start Match** or stop the countdown while the party's private match is open. It's greyed out for members, and older PartyUp versions can't press it either.
+- Stop Hosting asks first when your party is with you, and it's at the bottom of the list now. If you stopped by mistake, **Host Private Match** opens the match you're in again, and the same people don't have to ready up again.
+
+**Ready up**
+- **Rejoin Last Match** checks for newcomers on public servers too. Whoever was in the match comes straight back; anyone who joined the party since has to ready up first.
+- Find a Server, Browse Servers and the PartyUp Manager check once more right before joining, because looking for a server or getting mods can take a while.
+- In a match, the button says **Ready Up for the Next Match**. In the leader's private lobby it's gone, because there's nothing left to be ready for.
+
+**Joining**
+- **Fixed: servers with long names.** Members couldn't follow there ("it isn't in the server list"), and joining one from the PartyUp Manager said it timed out after you were in.
+- When someone is missing mods for your match, the party message says what they need and that Sync and Join on their Party page gets it.
+- If a server changes its name while you're joining, PartyUp still notices that you're in.
+
+**Menus**
+- The game's Video, Audio, Controls and HUD pages, the Server Browser, Mods and Mod Settings are dark enough to read over the snowy lobby.
+- When a row appears or goes away on the Party page, the highlight stays where it was, and a click that was meant for the old row doesn't count.
+- Servers and Invite Friends start in the list, so rows light up under the mouse right away. The player count, map and mode stay readable on the highlighted row.
+- The party's keys are under **PartyUp** in Key Bindings, written like the other sections.
+
 ## 1.7.0-labs.3 (labs)
 
 **Servers that need mods**
@@ -18,7 +41,7 @@
 **Discord**
 - **PartyUp instead of Northstar.** Discord Status in Party Settings has a new choice, **PartyUp Only**: Discord says Playing PartyUp Northstar, with the match, the score and your party. It turns off Northstar's own status from the next time you start the game, and picking anything else brings it back.
 - **Next to Northstar's** shows both, and is what On was before. Discord used to hide the party behind Northstar's status.
-- When someone asks to join from Discord, you get a notice and **Let Them In** on the Party page. There's also `/p letin`.
+- When someone asks to join from Discord, you get a notice, and **Let (name) In** on the Party page. There's also `/p letin`.
 
 **Party Settings**
 - Key Bindings has its own Controls heading instead of sitting under Voice Chat. Party Sounds and Voice Chat are under Audio, and AFK Detection is with following the leader.

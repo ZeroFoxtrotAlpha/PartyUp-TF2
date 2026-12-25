@@ -1184,7 +1184,11 @@ fn update_needs(s: &Steam, p: &mut Party) {
         }
         if m != me && !now.is_empty() {
             let n = who(s, p, m, true);
-            p.notice(&if now == "+" { format!("{n} is getting the mods, then joins.") } else { format!("{n} can't join yet. Missing: {now}") });
+            p.notice(&if now == "+" {
+                format!("{n} is getting the mods, then joins.")
+            } else {
+                format!("{n} needs {now} to join. Sync and Join on their Party page gets it.")
+            });
         }
         p.needs.insert(m, now);
     }

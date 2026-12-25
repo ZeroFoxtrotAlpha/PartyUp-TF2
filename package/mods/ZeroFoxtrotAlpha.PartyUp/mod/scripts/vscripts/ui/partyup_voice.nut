@@ -63,7 +63,7 @@ void function PartyUp_InitVoiceMenu()
 	file.meterQuiet = Hud_GetChild( file.menu, "MeterQuiet" )
 
 	PartyUp_VoiceRow( Hud_GetChild( file.menu, "SwchMode" ), "Party Voice Chat", "Push to Talk: hold your talk key and speak.\nAlways On: the party hears you whenever you're louder than the threshold.\nMuted: you hear them, they don't hear you.\nOff: no party voice chat. The game's own voice chat isn't changed." )
-	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), "Talk and Mute Keys", "Opens Key Bindings, to set Party Push to Talk and Mute Party Microphone. They're under Party at the bottom of the list, and they work in the menus too." )
+	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), "Talk and Mute Keys", "Opens Key Bindings, to set Party Push to Talk and Mute Party Microphone. They're under PartyUp at the bottom of the list, and they work in the menus too." )
 	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldGain" ), "BtnDropButton" ), "Microphone Gain", "How loud the party hears you. Speak normally: the level below should get about two thirds of the way." )
 	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldThreshold" ), "BtnDropButton" ), "Activation Threshold", "Only for Always On: quieter than this isn't sent. Set it a little above your room's noise. The level below turns green when you're loud enough." )
 	PartyUp_VoiceRow( file.testButton, "Test Microphone", "Hear yourself the way the party would. They don't hear the test. Use headphones, or it echoes." )
@@ -80,12 +80,16 @@ void function PartyUp_InitVoiceMenu()
 		var mic = Hud_GetChild( file.menu, "BtnMic" + i )
 		file.mics.buttons.append( mic )
 		file.mics.labels.append( Hud_GetChild( file.menu, "LblMic" + i ) )
+		array<var> micLabels = [ file.mics.labels[ i ] ]
+		PartyUp_AddRow( mic, micLabels )
 		file.help[ mic ] <- "The microphone for party voice chat. Windows Default follows the one set in Windows."
 		AddButtonEventHandler( mic, UIE_GET_FOCUS, PartyUp_VoiceFocused )
 		AddButtonEventHandler( mic, UIE_CLICK, PartyUp_VoiceMicClicked )
 		var speaker = Hud_GetChild( file.menu, "BtnOut" + i )
 		file.speakers.buttons.append( speaker )
 		file.speakers.labels.append( Hud_GetChild( file.menu, "LblOut" + i ) )
+		array<var> speakerLabels = [ file.speakers.labels[ i ] ]
+		PartyUp_AddRow( speaker, speakerLabels )
 		file.help[ speaker ] <- "Where you hear the party: your headset, for example, while the game plays on your speakers."
 		AddButtonEventHandler( speaker, UIE_GET_FOCUS, PartyUp_VoiceFocused )
 		AddButtonEventHandler( speaker, UIE_CLICK, PartyUp_VoiceSpeakerClicked )
@@ -119,6 +123,7 @@ void function PartyUp_VoiceOpened()
 	file.mics.page = 0
 	file.speakers.page = 0
 	PartyUp_VoiceRender()
+	PartyUp_DrawRows()
 	thread PartyUp_VoiceLoop()
 }
 

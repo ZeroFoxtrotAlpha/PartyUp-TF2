@@ -238,6 +238,17 @@
 			"RunOn": "UI || CLIENT"
 		},
 		{
+			"Path": "ui/partyup_where.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_WhereInit"
+			}
+		},
+		{
+			"Path": "ui/partyup_rows.nut",
+			"RunOn": "UI"
+		},
+		{
 			"Path": "ui/partyup_commands.nut",
 			"RunOn": "UI"
 		},

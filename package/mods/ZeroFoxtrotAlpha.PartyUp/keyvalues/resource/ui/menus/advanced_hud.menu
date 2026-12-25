@@ -1,0 +1,19 @@
+resource/ui/menus/advanced_hud.menu
+{
+	menu
+	{
+		// PartyUp: dark enough to read on any lobby, snow included.
+
+		PartyUpShade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			zpos					-2
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+	}
+}

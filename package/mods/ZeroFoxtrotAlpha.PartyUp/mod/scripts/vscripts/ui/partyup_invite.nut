@@ -22,6 +22,7 @@ struct
 	bool recentOnly = false // only people you've partied with lately, newest first
 	string status = ""      // instead of the count: loading, or what went wrong
 	bool wheelOn = false
+	bool justOpened = false
 } file
 
 void function PartyUp_AddInviteMenu()
@@ -43,6 +44,8 @@ void function PartyUp_InitInviteMenu()
 		var button = Hud_GetChild( file.menu, "BtnFriend" + i )
 		file.buttons.append( button )
 		file.labels.append( Hud_GetChild( file.menu, "LblFriend" + i ) )
+		array<var> labels = [ file.labels[ i ] ]
+		PartyUp_AddRow( button, labels )
 		AddButtonEventHandler( button, UIE_CLICK, PartyUp_FriendClicked )
 	}
 	AddButtonEventHandler( file.searchBox, UIE_CHANGE, PartyUp_InviteSearch )
@@ -66,6 +69,7 @@ void function PartyUp_InviteOpened()
 	RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, PartyUp_InviteDown )
 	Hud_SetText( file.searchBox, "" )
 	file.recentOnly = false
+	file.justOpened = true
 	PartyUp_InviteHelp( "Click a friend to invite them. They get it in Steam, and in the game if they're in the lobby.\n\nFriends in Titanfall 2 and people you've played with lately are at the top." )
 	PartyUp_InviteRefresh( null )
 }
@@ -123,6 +127,9 @@ void function PartyUp_InviteLoad()
 			}
 			file.status = ""
 			PartyUp_InviteFilter()
+			if ( file.justOpened && file.shown.len() > 0 )
+				PartyUp_StartInList( file.menu, file.searchBox, file.buttons[ 0 ] )
+			file.justOpened = false
 			return
 		}
 		wait 0.1
@@ -218,6 +225,7 @@ void function PartyUp_InviteRender()
 			count = ( file.top + 1 ) + "-" + ( file.top + INVITE_ROWS ) + " of " + total + ". Scroll for more."
 	}
 	Hud_SetText( file.countLabel, count )
+	PartyUp_DrawRows()
 }
 
 // Streamer Mode: only the first letter (the search still finds the full name).

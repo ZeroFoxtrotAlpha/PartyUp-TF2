@@ -69,7 +69,7 @@ void function PartyUp_ManagerAsked( table request )
 		return
 	file.ask = ask
 	file.cancelled = false
-	file.shown = PartyUp_StripColors( expect string( request.name ) )
+	file.shown = PartyUp_ShownServer( expect string( request.name ) )
 	file.sync = "sync" in request && request.sync == true
 	PartyUp_ManagerStep( "joining" )
 	thread PartyUp_ManagerJoin( expect string( request.id ), expect string( request.name ), expect string( request.password ) )
@@ -276,7 +276,9 @@ void function PartyUp_ManagerReport( table st )
 	else if ( PartyUp_InRemoteGame() )
 		where = "private"
 	if ( where == "match" || where == "private" )
-		server = PartyUp_StripColors( PartyUp_CurrentServer() )
+		server = PartyUp_InOwnMatch() ? "Your Private Match" : PartyUp_CurrentServer()
+	if ( server != PARTY_PRIVATE_MATCH )
+		server = PartyUp_ShownServer( server )
 
 	array<string> others = []
 	int size = 1
@@ -294,7 +296,7 @@ void function PartyUp_ManagerReport( table st )
 	}
 	int notReady = expect array( st.notReady ).len()
 
-	string now = where + "\n" + server + "\n" + size + leader + notReady + "\n" + file.ask + file.step + file.why
+	string now = where + "\n" + server + "\n" + size + leader + notReady + st.hostMode + "\n" + file.ask + file.step + file.why
 	foreach ( name in others )
 		now += "\n" + name
 	if ( now == file.written )
@@ -304,6 +306,8 @@ void function PartyUp_ManagerReport( table st )
 	table state = {}
 	state[ "where" ] <- where
 	state[ "server" ] <- server
+	state[ "own" ] <- PartyUp_InOwnMatch()
+	state[ "hosting" ] <- st.hostMode != ""
 	state[ "party" ] <- size
 	state[ "with" ] <- [] // an array of strings can't go in as it is
 	array names = expect array( state[ "with" ] )
