@@ -220,7 +220,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
 | Members don't follow the leader | If PartyUp says you're missing mods, pick **Sync and Join** on the Party page. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The server's name must be unique. |
-| Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. Use PartyUp's Invite Friends screen instead. |
+| Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. In Steam, open Titanfall 2 → Properties, set the launch option to `-northstar`, and press Play in Steam. Take it out again to play on the official servers. |
 | Northstar's Discord status is gone | **PartyUp Only** under Discord Status in Party Settings turns it off. Pick another choice and restart the game. If PartyUp is removed already, rename `R2Northstar\plugins\DiscordRPC.dll.off` back to `DiscordRPC.dll`. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
