@@ -245,7 +245,7 @@ These projects do different jobs, and you can use several of them together.
 | **[r2modman](https://github.com/ebkr/r2modmanPlus)** | A mod manager for many games. Thunderstore Mod Manager is a version of it. | Modding more than one game, with separate profiles. |
 | **[Papa](https://github.com/AnActualEmerald/papa)** | A command line tool that installs Northstar and mods. | People who prefer a terminal. |
 
-**PartyUp and Ion.** Ion has friends' parties and private matches without port forwarding too. It replaces Northstar, redesigns most menus and also plays on the official servers. PartyUp is a mod on top of Northstar: you invite Steam friends, the party follows the leader from server to server, and it has its own voice chat. The two haven't been tested together, and both change the lobby menu.
+**PartyUp and Ion.** Ion has friends' parties and private matches without port forwarding too, and brings your loadouts into them. It replaces Northstar, redesigns most menus and also plays on the official servers. PartyUp is a mod on top of Northstar: you invite Steam friends, the party follows the leader from server to server, and it has its own voice chat. The two haven't been tested together, and both change the lobby menu.
 
 The full tables, feature by feature, are on the [website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/#compare) and the [wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/How-It-Compares).
 
@@ -254,7 +254,7 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 1.7.0 is the current version. New versions are tested on the other channels first.
 
 - **1.7.1:** every page works with a controller, and D-pad Right sends a Party Ping or opens Quick Chat in a match.
-- **1.8.0:** the game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers.
+- **1.8.0:** the game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers. The manager also gets launch options, mod profiles and a way to start the official game.
 - **1.9.0:** Linux, tested on the Steam Deck and Steam Machine first, with a PartyUp Manager for Linux and larger buttons for touch.
 - **Planned, not scheduled: VR support,** for when VR multiplayer is back in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
 - **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
