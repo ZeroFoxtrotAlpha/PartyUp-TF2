@@ -65,21 +65,21 @@ Every change is in the [changelog](installer/CHANGELOG.md).
 
 These are the ways to install Northstar and its mods. All of them install and update Northstar, and get mods from Thunderstore.
 
-| | PartyUp Manager 0.3.0 | FlightCore 3.2.0 | VTOL 3.0.7 | Viper 1.13.0 | r2modman 3.2.22 | Papa 4.1.0 |
+| | PartyUp Manager 0.3.0 | FlightCore 3.2.2 | VTOL 3.0.7 | Viper 1.13.0 | r2modman 3.2.22 | Papa 4.1.0 |
 |---|---|---|---|---|---|---|
 | **Can install PartyUp** | ✓ Yes | No, it refuses mods with a plugin | Not tested | Not tested | ✓ Yes | Not tested |
-| **Server list with Join** | ✓ Yes | Not listed | Not listed | Not listed | Not listed | Not listed |
-| **Starts Northstar** | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | No |
-| **Starts the official game** | No | No | ✓ Yes | ✓ Yes | ✓ Yes | No |
-| **Mod profiles** | Uses r2modman's | Not listed | ✓ Yes | Not listed | ✓ Yes | Not listed |
+| **Server list with Join** | ✓ Yes | No, only how many are playing | No | No, only how many are playing | No | No |
+| **Starts Northstar** | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes |
+| **Starts the official game** | No | No | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes, on Steam |
+| **Mod profiles** | Uses r2modman's | ✓ Yes | ✓ Yes | No | ✓ Yes | ✓ Yes |
 | **Mods from GitHub or GitLab** | No | No | ✓ Yes | No | No | No |
-| **Launch options** | No | No | ✓ Yes | ✓ Yes | Unclear | No |
+| **Launch options** | No | No | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes |
 | **Dedicated server tools** | No | No | ✓ Yes | No | No | No |
 | **Linux** | No | ✓ Yes | No | ✓ Yes | ✓ Yes | ✓ Yes |
 | **Other games** | No | No | No | No | ✓ Yes | No |
-| **Newest version from** | December 2026 | September 2025 | November 2025 | April 2025 | December 2026 | March 2025 |
+| **Newest version from** | December 2026 | May 2026 | November 2025 | April 2025 | December 2026 | March 2025 |
 
-Checked on December 24, 2026, from [Northstar's comparison of installers](https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/), [its FAQ](https://docs.northstar.tf/Wiki/faq/), [its website](https://northstar.tf/), and each project's page. "Not listed" means the project's own pages don't mention it. Everything compared, Ion included, is on the [website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/#compare).
+Checked on December 25, 2026, from [Northstar's comparison of installers](https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/), [its FAQ](https://docs.northstar.tf/Wiki/faq/), [its website](https://northstar.tf/), each project's page, and the code of Ion and the managers. Everything compared, Ion included, is on the [website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/#compare).
 
 ## Release channels
 

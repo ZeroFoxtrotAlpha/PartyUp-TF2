@@ -17,6 +17,9 @@ Starting the game through Steam, and what that makes possible.
 - [ ] **Steam overlay (Shift+Tab)** with Northstar, without freezing the menus.
 - [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
 - [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
+- [ ] **Official game:** start Titanfall 2 for the official servers from the manager, next to Northstar.
+- [ ] **Launch options** for the game, set in the manager.
+- [ ] **Mod profiles:** make, copy and switch between sets of mods in the manager. It only uses the profiles of r2modman and Thunderstore Mod Manager today.
 
 ## 1.9.0 and Manager 0.5.0
 Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
@@ -31,7 +34,8 @@ Both depend on other people's projects, so there's no date for either.
 - [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
 
 ## Small additions, any time
-- [ ] **Translations:** move the menu text into a string file, then add languages.
+- [ ] **Translations:** move the menu text into a string file, then add languages, for the mod and the manager.
+- [ ] **Mods from GitHub and GitLab** in the manager, for mods that aren't on Thunderstore.
 - [ ] **More testing with full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, and Ask to Join from Discord.
 
 ## PartyUp Manager
