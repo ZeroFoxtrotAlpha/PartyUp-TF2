@@ -22,7 +22,7 @@ PartyUp with a controller, and fixes for 1.7.0.
 ## 1.8.0 and Manager 0.4.0
 Starting the game through Steam, and what that makes possible.
 - [ ] **Play through Steam:** the manager's Play button starts Northstar through Steam. The rest of this version needs it.
-- [ ] **Steam overlay (Shift+Tab)** with Northstar, without freezing the menus.
+- [ ] **Steam overlay (Shift+Tab)** from the manager's Play button. It already works in 1.7.0 if you start the game in Steam with the launch option `-northstar`.
 - [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
 - [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with push to talk, mute and Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
 - [ ] **Official game:** start Titanfall 2 for the official servers from the manager, next to Northstar.
@@ -38,8 +38,8 @@ Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
 - [ ] **Steam Frame:** the normal game on a flat screen in the headset. VR is separate, see below.
 
 ## Testing
-The first two decide how much work 1.8.0 and 1.9.0 are.
-- [ ] **1.7.0 started through Steam, on Windows:** does the Steam overlay open, and do the menus still work after it closes?
+The Steam Deck test decides how much work 1.9.0 is.
+- [x] **1.7.0 started through Steam, on Windows:** the Steam overlay opens, and the menus still work after it closes. *(Dec 25, 2026)*
 - [ ] **1.7.0 on a Steam Deck:** connecting to Steam, invites, private matches and voice chat.
 - [ ] **Full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, Ask to Join from Discord, and Capture the Flag on a custom map.
 - [ ] **PartyUp with [Ion](https://github.com/r2ion/Ion):** find out if they work together. Ion plays on the official servers and PartyUp brings the Steam party, but both change the lobby menu. The party couldn't follow the leader through official matchmaking.
