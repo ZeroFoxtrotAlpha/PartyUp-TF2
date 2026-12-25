@@ -253,11 +253,11 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 
 1.7.0 is the current version. New versions are tested on the other channels first.
 
-- **1.7.1:** every page works with a controller, and in a match, D-pad Right sends a Party Ping, opens Quick Chat or mutes your microphone. It also fixes loadouts that sometimes don't come through in private matches and has them ready before you load in, and makes the password box on Connect with Password visible again.
-- **1.8.0:** the game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers, with push to talk on a back button. The manager also gets launch options, mod profiles and a way to start the official game.
+- **1.7.1:** every page works with a controller, and in a match, D-pad Right sends a Party Ping, opens Quick Chat or mutes your microphone. It also fixes loadouts that sometimes don't come through in private matches and has them ready before you load in, and makes the password box on Connect with Password visible again. The plan is to make Frontier Defense playable in private matches too.
+- **1.8.0:** a VR switch next to Play in the manager, for people who have [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod. Play stays one click and keeps the VR mod up to date. After that, the game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers, with push to talk on a back button. The manager also gets launch options, mod profiles and a way to start the official game.
 - **1.9.0:** Linux, tested on the Steam Deck and Steam Machine first, with a PartyUp Manager for Linux. The manager works with touch, mouse and keyboard, or a controller, on Windows too. PartyUp gets a larger layout for touch, voice chat included.
-- **Any time:** other languages, mods from GitHub and GitLab in the manager, and more testing: full parties, PartyUp together with Ion, and Frontier Defense.
-- **Planned, not scheduled: VR support,** for when VR multiplayer is back in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
+- **Any time:** other languages, mods from GitHub and GitLab in the manager, and more testing: full parties, PartyUp together with Ion, and PartyUp in VR.
+- **Planned, not scheduled: parties in VR,** for when multiplayer is back in Titanfall 2 VR.
 - **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
 - **Planned, not scheduled: VR campaign co-op** with your party, once the two above work together.
 
