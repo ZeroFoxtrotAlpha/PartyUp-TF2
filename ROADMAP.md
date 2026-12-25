@@ -4,10 +4,10 @@ Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person 
 
 Everything here is client-side: PartyUp never needs anything on the server.
 
-**1.7.0 is the current version.** Controller support, fixes and Frontier Defense come next in 1.7.1. Manager 0.4.0 and PartyUp 1.8.0 bring VR, Steam features and one launcher for everything, and 1.9.0 brings Linux. None of them has a date yet.
+**1.7.0 is the current version.** Controller support and fixes come next in 1.7.1. Frontier Defense is its own project after that. Manager 0.4.0 and PartyUp 1.8.0 bring VR, Steam features and one launcher for everything, and 1.9.0 brings Linux. None of them has a date yet.
 
 ## 1.7.1
-PartyUp with a controller, fixes for 1.7.0, and Frontier Defense.
+PartyUp with a controller, and fixes for 1.7.0.
 
 **Controller**
 - [ ] **Every page works with a controller:** the server and friend lists scroll past the last row, everything in Party Settings can be reached, and hints match the controller.
@@ -18,9 +18,13 @@ PartyUp with a controller, fixes for 1.7.0, and Frontier Defense.
 - [ ] **Loadouts on every map:** in private matches they sometimes don't come through, because PartyUp can stop sending them when the match starts. Send them again on every map, and keep them when you download mods on the way in.
 - [ ] **Loadouts before you join:** send them to the host through the Steam party instead of the match, so they're on you before you spawn and stay there on the next map. The host only gets your loadouts, never your login. If the host has an older PartyUp, they're sent the way they are now.
 - [ ] **Connect with Password:** make the password box visible again. The darker menus in 1.7.0 hide it. Check the other darker pages for the same problem.
+- [ ] **Frontier Defense message:** say why the mode can't be picked in private matches yet. Nothing tells you that today.
 
-**Frontier Defense**
-- [ ] **Play it in private matches with your party.** Northstar locks the mode because it isn't finished, so it needs a mod on the PC that hosts. Which mod, and how you get it, isn't decided yet. No separate server is needed. Until it works, PartyUp says why it can't be picked, because nothing tells you that today.
+## Frontier Defense
+Its own project, after 1.7.1. It comes when it's ready, not with a certain version.
+- [ ] **Play it in private matches with your party.** Northstar doesn't have the finished mode, so PartyUp gets its own, written from scratch. It comes with PartyUp, so there's nothing else to install, and it needs no separate server.
+- [ ] **First version:** Forwardbase Kodai on Easy and Regular, for four players like the original.
+- [ ] **After that:** Hard, Master and Insane, then more maps.
 
 ## 1.8.0 and Manager 0.4.0
 One launcher for PartyUp, Northstar, mods and VR. VR comes first, then starting the game through Steam.
@@ -65,7 +69,6 @@ The Steam Deck test decides how much work 1.9.0 is.
 - [ ] **1.7.0 on a Steam Deck:** connecting to Steam, invites, private matches and voice chat.
 - [ ] **Full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, Ask to Join from Discord, and Capture the Flag on a custom map.
 - [ ] **PartyUp with [Ion](https://github.com/r2ion/Ion):** find out if they work together. Ion plays on the official servers and PartyUp brings the Steam party, but both change the lobby menu. The party couldn't follow the leader through official matchmaking.
-- [ ] **Frontier Defense with a party:** host [FrontierDefenseKodai](https://thunderstore.io/c/northstar/p/DeepSeekHarness/FrontierDefenseKodai/) from the Party page, and fix what breaks on PartyUp's side.
 - [ ] **PartyUp in VR:** find out if it loads in the VR mod, and if the Party page can be read and used in a headset.
 
 ## Planned, not scheduled
