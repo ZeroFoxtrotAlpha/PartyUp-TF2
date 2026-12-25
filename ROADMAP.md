@@ -10,15 +10,16 @@ Everything here is client-side: PartyUp never needs anything on the server.
 PartyUp with a controller.
 - [ ] **Every page works with a controller:** the server and friend lists scroll past the last row, everything in Party Settings can be reached, and hints match the controller.
 - [ ] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. It keeps its normal job on the scoreboard, on the respawn screen and in Frontier Defense, and Party Settings has a switch for it. Controller layouts stay as they are.
+- [ ] **Voice chat with a controller:** mute or unmute your microphone from the Quick Chat ring, and set up the whole Voice Chat page without a mouse. Always On needs no button, so PartyUp suggests it when you play with a controller.
 - [ ] **Connect with Password:** make the password box visible again. The darker menus in 1.7.0 hide it.
-- [ ] **Loadouts in private matches:** they sometimes don't come through. Find out why, and make them arrive every time.
+- [ ] **Loadouts in private matches:** they sometimes don't come through, because PartyUp can stop sending them when the match starts. Make them arrive on every map.
 
 ## 1.8.0 and Manager 0.4.0
 Starting the game through Steam, and what that makes possible.
 - [ ] **Play through Steam:** the manager's Play button starts Northstar through Steam. The rest of this version needs it.
 - [ ] **Steam overlay (Shift+Tab)** with Northstar, without freezing the menus.
 - [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
-- [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
+- [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with push to talk, mute and Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
 - [ ] **Official game:** start Titanfall 2 for the official servers from the manager, next to Northstar.
 - [ ] **Launch options** for the game, set in the manager.
 - [ ] **Mod profiles:** make, copy and switch between sets of mods in the manager. It only uses the profiles of r2modman and Thunderstore Mod Manager today.
@@ -26,8 +27,8 @@ Starting the game through Steam, and what that makes possible.
 ## 1.9.0 and Manager 0.5.0
 Linux, tested on the Steam Deck and Steam Machine first and open to any distro.
 - [ ] **PartyUp on Linux:** the game runs through Proton, so the mod stays the same. Parties, invites, private matches, Sync and Join and voice chat get tested there, and fixed where needed. Discord status may need an extra tool, and problems with the EA app on Linux are outside PartyUp's control.
-- [ ] **PartyUp Manager for Linux:** one AppImage that installs Northstar and PartyUp and starts the game through Steam. In Game Mode it works by touch and trackpad first. Full controller navigation comes later.
-- [ ] **Large Layout:** bigger rows and buttons for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. For Quick Chat, party members, Ready Up, invites, the server list, voice volume and text boxes. Touch is for menus, not for playing.
+- [ ] **PartyUp Manager for Linux:** one AppImage that installs Northstar and PartyUp and starts the game through Steam. It works with touch, mouse and keyboard, or a controller, in Desktop Mode and Game Mode, and you can switch at any time. The Windows version gets the same.
+- [ ] **Large Layout:** bigger rows and buttons for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. For Quick Chat, party members, Ready Up, invites, the server list, text boxes and voice chat: your microphone, the volume, and muting someone. Touch is for menus, not for playing.
 - [ ] **Steam Frame:** the normal game on a flat screen in the headset. VR is separate, see below.
 
 ## Planned, not scheduled
