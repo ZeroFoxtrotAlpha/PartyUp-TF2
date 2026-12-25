@@ -249,7 +249,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
         <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">Other Ways to Install</a>
       </div>
-      <p class="note">The download is the PartyUp Manager 0.3.0. It installs Northstar and PartyUp 1.7.0, and starts the game. You need Titanfall 2 on Steam.</p>
+      <p class="note">The download is the PartyUp Manager 0.3.0. It installs Northstar and PartyUp 1.7.0, and starts the game. You need Titanfall 2 on Steam and the EA app.</p>
+      <p class="note"><strong>Everyone in your party needs PartyUp.</strong> If Windows says it protected your PC, that's because the app isn't code-signed: choose More info, then Run anyway.</p>
     </div>
 
     <div class="demo cut" id="demo">
@@ -367,10 +368,10 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
           <tr><th scope="row">Inviting</th><td class="ours" data-of="PartyUp">From the game, in Steam, or by asking to join on Discord</td><td data-of="Ion">No EA invite needed to join a friend's party</td><td data-of="Northstar">Not through Steam or Origin</td></tr>
           <tr><th scope="row">The party follows the leader to a server</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">On its roadmap</td></tr>
           <tr><th scope="row">Private matches without port forwarding</th><td class="ours" data-of="PartyUp"><span class="yes">Yes, over Steam. Party members join by themselves</span></td><td data-of="Ion"><span class="yes">Yes, over Epic Online Services. Friends connect with your P2P address</span></td><td data-of="Northstar">No, UDP port 37015 has to be open</td></tr>
-          <tr><th scope="row">Your loadouts in a friend's private match</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">Not listed</td></tr>
+          <tr><th scope="row">Your loadouts in a friend's private match</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion"><span class="yes">Yes, with your whole Northstar profile</span></td><td data-of="Northstar"><span class="yes">Yes, if you join from the server browser</span></td></tr>
           <tr><th scope="row">Party voice chat across servers</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">Not listed</td></tr>
           <tr><th scope="row">Mods a server needs</th><td class="ours" data-of="PartyUp">From Thunderstore, after asking you</td><td data-of="Ion">Northstar's downloads, plus unverified mods a server sends</td><td data-of="Northstar">Its own mod downloads</td></tr>
-          <tr><th scope="row">Official servers</th><td class="ours" data-of="PartyUp">No, Northstar only</td><td data-of="Ion"><span class="yes">Yes, without a restart</span></td><td data-of="Northstar">Runs separately from them</td></tr>
+          <tr><th scope="row">Official servers</th><td class="ours" data-of="PartyUp">No, Northstar only</td><td data-of="Ion"><span class="yes">Yes, without a restart</span></td><td data-of="Northstar"><span class="yes">Yes, after a restart</span></td></tr>
           <tr><th scope="row">Menus</th><td class="ours" data-of="PartyUp">Adds party pages in the game's style</td><td data-of="Ion">Redesigns most menus</td><td data-of="Northstar">The game's own, with additions</td></tr>
         </tbody>
       </table>
@@ -382,23 +383,23 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <p class="note swipe">Swipe the table to see all of them.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Managers compared">
       <table class="tools">
-        <thead><tr><td></td><th scope="col" class="ours">PartyUp Manager<small>0.3.0</small></th><th scope="col">FlightCore<small>3.2.0</small></th><th scope="col">VTOL<small>3.0.7</small></th><th scope="col">Viper<small>1.13.0</small></th><th scope="col">r2modman<small>3.2.22</small></th><th scope="col">Papa<small>4.1.0</small></th></tr></thead>
+        <thead><tr><td></td><th scope="col" class="ours">PartyUp Manager<small>0.3.0</small></th><th scope="col">FlightCore<small>3.2.2</small></th><th scope="col">VTOL<small>3.0.7</small></th><th scope="col">Viper<small>1.13.0</small></th><th scope="col">r2modman<small>3.2.22</small></th><th scope="col">Papa<small>4.1.0</small></th></tr></thead>
         <tbody>
           <tr><th scope="row">Can install PartyUp</th><td class="ours"><span class="yes">Yes</span></td><td>No, it refuses mods with a plugin</td><td>Not tested</td><td>Not tested</td><td><span class="yes">Yes</span></td><td>Not tested</td></tr>
-          <tr><th scope="row">Server list with Join</th><td class="ours"><span class="yes">Yes</span></td><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Not listed</td><td>Not listed</td></tr>
-          <tr><th scope="row">Starts Northstar</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td></tr>
-          <tr><th scope="row">Starts the official game</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td></tr>
-          <tr><th scope="row">Mod profiles</th><td class="ours">Uses r2modman's</td><td>Not listed</td><td><span class="yes">Yes</span></td><td>Not listed</td><td><span class="yes">Yes</span></td><td>Not listed</td></tr>
+          <tr><th scope="row">Server list with Join</th><td class="ours"><span class="yes">Yes</span></td><td>No, only how many are playing</td><td>No</td><td>No, only how many are playing</td><td>No</td><td>No</td></tr>
+          <tr><th scope="row">Starts Northstar</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
+          <tr><th scope="row">Starts the official game</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes, on Steam</span></td></tr>
+          <tr><th scope="row">Mod profiles</th><td class="ours">Uses r2modman's</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
           <tr><th scope="row">Mods from GitHub or GitLab</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
-          <tr><th scope="row">Launch options</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>Unclear</td><td>No</td></tr>
+          <tr><th scope="row">Launch options</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
           <tr><th scope="row">Dedicated server tools</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
           <tr><th scope="row">Linux</th><td class="ours">No</td><td><span class="yes">Yes</span></td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
           <tr><th scope="row">Other games</th><td class="ours">No</td><td>No</td><td>No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-          <tr><th scope="row">Newest version from</th><td class="ours">December 2026</td><td>September 2025</td><td>November 2025</td><td>April 2025</td><td>December 2026</td><td>March 2025</td></tr>
+          <tr><th scope="row">Newest version from</th><td class="ours">December 2026</td><td>May 2026</td><td>November 2025</td><td>April 2025</td><td>December 2026</td><td>March 2025</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="note src">Checked on December 24, 2026, from <a href="https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/">Northstar's own comparison of installers</a>, <a href="https://docs.northstar.tf/Wiki/faq/">its FAQ</a>, <a href="https://northstar.tf/">its website</a>, and each project's page.</p>
+    <p class="note src">Checked on December 25, 2026, from <a href="https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/">Northstar's own comparison of installers</a>, <a href="https://docs.northstar.tf/Wiki/faq/">its FAQ</a>, <a href="https://northstar.tf/">its website</a>, each project's page, and the code of Ion and the managers.</p>
     <p class="note src">Something wrong or out of date? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Open an issue</a>.</p>
   </div>
 </section>
@@ -430,7 +431,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <p class="lead">Planned in this order. None of it has a date yet.</p>
     <dl class="kinds plan">
       <div><dt>1.7.1</dt><dd>PartyUp with a controller. You can use every page without a mouse. In a match, tap <span style="white-space:nowrap">D-pad</span> Right to ping a place for your party, or hold it for Quick Chat.</dd></div>
-      <div><dt>1.8.0</dt><dd>The game starts through Steam. That brings the Steam overlay, Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers.</dd></div>
+      <div><dt>1.8.0</dt><dd>The game starts through Steam. That brings the Steam overlay, Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers. The Manager also gets launch options, mod profiles and a way to start the official game.</dd></div>
       <div><dt>1.9.0</dt><dd>Linux, tested on the Steam Deck and Steam Machine first. It gets its own PartyUp Manager, and larger buttons for touch and for playing from the couch. The normal game on the Steam Frame gets tested too.</dd></div>
       <div><dt>Not scheduled</dt><dd>VR support, for when multiplayer is back in <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">Titanfall 2 VR</a>, and campaign co-op. Both depend on other people's projects.</dd></div>
     </dl>
