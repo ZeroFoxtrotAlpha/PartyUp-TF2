@@ -24,8 +24,9 @@ pub const MIST: Color32 = rgb(0xA3B4D1);
 pub const AMBER: Color32 = rgb(0xFFA93F);
 pub const STEEL: Color32 = rgb(0x6FA3E0);
 pub const STAR: Color32 = rgb(0xFFD35C);
-pub const GOOD: Color32 = rgb(0x5FD38D);
-pub const BAD: Color32 = rgb(0xFF7A6B);
+/// The same green and red as Ready and Not Ready on PartyUp's Party page.
+pub const GOOD: Color32 = rgb(0x5ADC6E);
+pub const BAD: Color32 = rgb(0xFF7068);
 /// A test build where a release is expected.
 pub const TEST: Color32 = rgb(0xF59A5B);
 /// Text on amber.
@@ -333,6 +334,23 @@ pub fn switch(ui: &mut Ui, on: bool, enabled: bool, what: &str) -> Response {
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
     } else {
         resp
+    }
+}
+
+/// A filter that's on or off, like the ones over the server list in the game.
+pub fn toggle(ui: &mut Ui, on: &mut bool, text: &str) {
+    let galley = ui.painter().layout_no_wrap(text.to_string(), semibold(14.0), Color32::PLACEHOLDER);
+    let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 32.0), Sense::click());
+    resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, *on, text));
+    let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
+    let p = ui.painter();
+    p.rect_filled(rect, 0.0, if *on { PLATE } else { mix(PANEL, PLATE, hot * 0.6) });
+    if *on {
+        p.rect_filled(Rect::from_min_max(pos2(rect.left(), rect.bottom() - 3.0), rect.max), 0.0, AMBER);
+    }
+    p.galley(rect.center() - galley.size() / 2.0, galley, if *on { TEXT } else { mix(MIST, TEXT, hot) });
+    if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+        *on = !*on;
     }
 }
 

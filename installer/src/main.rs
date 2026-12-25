@@ -122,6 +122,10 @@ fn main() {
     if !has("/replace") && sys::show_other_manager() {
         return;
     }
+    // For the PartyUp Manager button in the game.
+    if let Ok(me) = std::env::current_exe() {
+        sys::set_setting("ManagerPath", &me.to_string_lossy());
+    }
     let auto_install = !has("/manager") && game.as_deref().map(|g| installed_version(g).is_none() || northstar::northstar_version(g).is_none()).unwrap_or(false);
 
     let mut viewport = eframe::egui::ViewportBuilder::default()

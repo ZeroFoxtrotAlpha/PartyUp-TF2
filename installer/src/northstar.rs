@@ -16,6 +16,20 @@ const CORE_MODS: [&str; 3] = ["Northstar.Client", "Northstar.Custom", "Northstar
 /// Files people edit; an update keeps the existing copy.
 const KEEP_IF_PRESENT: [&str; 2] = ["ns_startup_args.txt", "ns_startup_args_dedi.txt"];
 
+/// Northstar's own Discord status. PartyUp gives it the other name to turn it off, because
+/// Northstar loads every file that ends in ".dll".
+const DISCORD: &str = "DiscordRPC.dll";
+const DISCORD_OFF: &str = "DiscordRPC.dll.off";
+
+/// Turns Northstar's own Discord status back on, for when PartyUp goes away. `r2` is the
+/// Northstar folder.
+pub fn discord_back_on(r2: &Path) {
+    let plugins = r2.join("plugins");
+    if plugins.join(DISCORD_OFF).is_file() && !plugins.join(DISCORD).exists() {
+        let _ = fs::rename(plugins.join(DISCORD_OFF), plugins.join(DISCORD));
+    }
+}
+
 #[derive(Clone)]
 pub struct NorthstarRelease {
     pub version: String,
@@ -120,7 +134,11 @@ pub fn install_northstar(game: &Path, zip_bytes: &[u8]) -> Result<String, String
         if rel.is_empty() {
             continue;
         }
-        let out = game.join(rel);
+        let mut out = game.join(rel);
+        // Turned off in PartyUp: it stays off.
+        if out.file_name().is_some_and(|n| n.eq_ignore_ascii_case(DISCORD)) && out.with_file_name(DISCORD_OFF).is_file() && !out.exists() {
+            out.set_file_name(DISCORD_OFF);
+        }
         if file.is_dir() {
             fs::create_dir_all(&out).map_err(|e| denied(&out, e))?;
             continue;

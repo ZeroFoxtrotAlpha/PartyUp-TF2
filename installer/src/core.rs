@@ -950,6 +950,7 @@ pub fn uninstall(game: &Path) -> Result<String, String> {
         fs::remove_dir_all(old).map_err(|e| format!("Can't remove {}: {e}", old.display()))?;
     }
     let _ = fs::remove_dir_all(backup_dir(game));
+    crate::northstar::discord_back_on(&northstar);
     set_enabled(&northstar, None)?;
     Ok(if found.is_empty() { "PartyUp wasn't installed. Nothing to remove.".into() } else { "PartyUp is uninstalled.".into() })
 }

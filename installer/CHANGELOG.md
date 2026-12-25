@@ -7,6 +7,9 @@ The PartyUp Manager has its own versions and releases (tags `manager-<version>`)
 Works together with PartyUp 1.7.0-labs.3.
 
 - **Servers that need mods don't restart the game anymore.** With PartyUp 1.7.0-labs.3 or newer, Titanfall 2 gets the mods, turns them on and joins while it runs, so you stay in your party. A mod with a plugin still needs a restart.
+- **The same words and filters as in the game.** Sync and Join, Browse Servers, Hide Empty, and Hide Full, which becomes Room for your whole party while you're in one.
+- **PartyUp Manager** under Help and Tools on the game's Party page opens this window.
+- Updating Northstar keeps its Discord status off if you picked **PartyUp Only** in Party Settings. Removing PartyUp or switching it off turns Northstar's status back on.
 
 ## 0.3.0-testing.3
 

@@ -539,6 +539,23 @@ fn northstar_update_keeps_your_things() {
 }
 
 #[test]
+fn northstars_discord_status_stays_off_until_partyup_goes() {
+    let r = r2("discord");
+    let game = r.parent().unwrap();
+    let (on, off) = (r.join("plugins/DiscordRPC.dll"), r.join("plugins/DiscordRPC.dll.off"));
+    let update = |dll: &str| zip(&[("NorthstarLauncher.exe", "x"), ("R2Northstar/plugins/DiscordRPC.dll", dll), ("R2Northstar/mods/Northstar.Client/mod.json", &mod_json("Northstar.Client", "1.31.16", false))]);
+    crate::northstar::install_northstar(game, &update("one")).unwrap();
+    assert!(on.is_file() && !off.exists());
+    fs::rename(&on, &off).unwrap(); // what PartyUp does
+    crate::northstar::install_northstar(game, &update("two")).unwrap();
+    assert!(!on.exists() && fs::read_to_string(&off).unwrap() == "two");
+    crate::core::uninstall(game).unwrap();
+    assert!(!off.exists() && fs::read_to_string(&on).unwrap() == "two");
+    crate::northstar::discord_back_on(&r);
+    assert!(on.is_file());
+}
+
+#[test]
 fn versions_sort_like_the_branch_guide_says() {
     let mut v = ["1.5.0-labs.10", "1.5.0", "1.5.0-labs.2", "1.6.0", "1.5.0-rc.1", "1.5.0-labs.1"];
     v.sort_by(|a, b| version_cmp(a, b));

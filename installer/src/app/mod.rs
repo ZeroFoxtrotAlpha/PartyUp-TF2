@@ -757,12 +757,18 @@ impl App {
             Action::SwitchMod(entry, on) => match modman::switch(r2, &entry, on) {
                 Ok(()) => {
                     live::forget_undo(r2, &entry);
+                    if entry.is_partyup() && !on {
+                        crate::northstar::discord_back_on(r2);
+                    }
                     self.log(format!("{} is {}.", entry.title, if on { "on" } else { "off" }));
                 }
                 Err(e) => self.error("Couldn't Switch That Mod", e),
             },
             Action::RemoveMod(entry) => match modman::remove(r2, &entry) {
                 Ok(removed) => {
+                    if entry.is_partyup() {
+                        crate::northstar::discord_back_on(r2);
+                    }
                     self.log(format!("Removed {} {}.", entry.title, entry.version));
                     self.toast(format!("{} Removed", entry.title), "", true, Some(removed));
                 }

@@ -209,7 +209,7 @@ impl App {
             ui.set_height(28.0);
             ui.label(heading("Playing Now"));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if btn(Kind::Quiet, "All Servers").size(28.0, 13.5).clicked(ui) {
+                if btn(Kind::Quiet, "Browse Servers").size(28.0, 13.5).clicked(ui) {
                     self.tab = Tab::Servers;
                 }
             });

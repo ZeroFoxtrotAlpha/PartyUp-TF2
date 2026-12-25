@@ -6,8 +6,10 @@ use crate::servers::Have;
 
 pub struct View {
     text: String,
-    /// Also servers nobody is on.
-    empty: bool,
+    /// Hide servers nobody is on.
+    hide_empty: bool,
+    /// Hide servers without room for you, or for your whole party.
+    hide_full: bool,
     mode: String,
     region: String,
     picked: Option<String>,
@@ -16,7 +18,7 @@ pub struct View {
 
 impl Default for View {
     fn default() -> Self {
-        View { text: String::new(), empty: false, mode: String::new(), region: String::new(), picked: None, password: String::new() }
+        View { text: String::new(), hide_empty: true, hide_full: true, mode: String::new(), region: String::new(), picked: None, password: String::new() }
     }
 }
 
@@ -69,12 +71,17 @@ impl App {
             egui::Panel::right("server_details").exact_size(322.0).resizable(false).show_separator_line(false).frame(egui::Frame::new().fill(PANEL).outer_margin(Margin { left: 18, right: 0, top: 0, bottom: 18 }).inner_margin(Margin::same(18))).show(ui, |ui| self.server_details(ui, &s));
         }
 
+        let party = self.state.as_ref().map(|now| now.party).unwrap_or(1).max(1);
+        // The one you're on, or are looking at, is never hidden.
+        let on = self.state.as_ref().filter(|now| now.in_match()).map(|now| now.server.clone()).unwrap_or_default();
+        let shown = |v: &View, s: &Server| (!v.hide_empty || s.players > 0) && (!v.hide_full || s.max.saturating_sub(s.players) >= party || s.name == on || v.picked.as_ref() == Some(&s.id));
         ui.horizontal(|ui| {
             let v = &mut self.servers_ui;
-            let width = (ui.available_width() - 178.0).clamp(130.0, 210.0);
+            let width = (ui.available_width() - 216.0).clamp(120.0, 210.0);
             search(ui, &mut v.text, "Search servers", width);
-            choices(ui, &mut v.empty, &[(false, "With Players".into()), (true, "All".into())]);
-            let pool: Vec<&Server> = all.iter().filter(|s| v.empty || s.players > 0).collect();
+            toggle(ui, &mut v.hide_empty, "Hide Empty");
+            toggle(ui, &mut v.hide_full, &if party > 1 { format!("Room for {party}") } else { "Hide Full".into() });
+            let pool: Vec<&Server> = all.iter().filter(|s| shown(v, s)).collect();
             let names = |of: fn(&Server) -> &str, now: &str| {
                 let mut n: Vec<String> = pool.iter().map(|s| of(s).to_string()).filter(|n| !n.is_empty()).chain((!now.is_empty()).then(|| now.to_string())).collect();
                 n.sort();
@@ -83,8 +90,10 @@ impl App {
             };
             let list = |all: &str, names: Vec<String>| std::iter::once((String::new(), all.to_string())).chain(names.into_iter().map(|n| (n.clone(), n))).collect::<Vec<_>>();
             let (modes, regions) = (names(|s| &s.mode, &v.mode), names(|s| &s.region, &v.region));
-            if ui.available_width() > 170.0 {
-                select(ui, "mode", 158.0, &mut v.mode, &list("Any Mode", modes));
+            // In a narrow list the mode matters more.
+            let left = ui.available_width();
+            if left > 140.0 {
+                select(ui, "mode", (left - 12.0).min(158.0), &mut v.mode, &list("Any Mode", modes));
             }
             if ui.available_width() > 130.0 {
                 select(ui, "region", 122.0, &mut v.region, &list("Any Region", regions));
@@ -92,19 +101,21 @@ impl App {
         });
         ui.add_space(4.0);
 
+        let any_players = all.iter().any(|s| s.players > 0);
         let v = &self.servers_ui;
         let want = v.text.to_lowercase();
         let list: Vec<Server> = all
             .into_iter()
-            .filter(|s| v.empty || s.players > 0)
+            .filter(|s| shown(v, s))
             .filter(|s| v.mode.is_empty() || s.mode == v.mode)
             .filter(|s| v.region.is_empty() || s.region == v.region)
             .filter(|s| want.split_whitespace().all(|w| [&s.name, &s.mode, &s.map, &s.region].iter().any(|t| t.to_lowercase().contains(w))))
             .collect();
         if list.is_empty() {
-            let filtered = !v.text.is_empty() || !v.mode.is_empty() || !v.region.is_empty();
+            let full = v.hide_full && any_players;
+            let filtered = full || !v.text.is_empty() || !v.mode.is_empty() || !v.region.is_empty();
             if filtered {
-                empty(ui, icon::SEARCH, "No Server Matches", "Try fewer filters, or show servers without players too.");
+                empty(ui, icon::SEARCH, "No Server Matches", "Try fewer filters.");
             } else {
                 empty(ui, icon::USERS, "Nobody's Playing Right Now", "Show all servers and be the first, or host a private match for your party.");
             }
@@ -112,8 +123,9 @@ impl App {
                 if filtered && btn(Kind::Plain, "Clear Filters").clicked(ui) {
                     let v = &mut self.servers_ui;
                     (v.text, v.mode, v.region) = Default::default();
-                } else if !self.servers_ui.empty && btn(Kind::Plain, "Show All Servers").clicked(ui) {
-                    self.servers_ui.empty = true;
+                    v.hide_full = false;
+                } else if self.servers_ui.hide_empty && btn(Kind::Plain, "Show All Servers").clicked(ui) {
+                    self.servers_ui.hide_empty = false;
                 }
             });
             return;
@@ -185,7 +197,7 @@ impl App {
         });
         if open {
             self.servers_ui.pick(&s.id);
-            self.servers_ui.empty |= s.players == 0;
+            self.servers_ui.hide_empty &= s.players > 0;
             self.tab = Tab::Servers;
         }
     }
@@ -252,7 +264,7 @@ impl App {
                 let r = ui.add(egui::TextEdit::singleline(&mut self.servers_ui.password).password(true).desired_width(f32::INFINITY).margin(Margin::symmetric(10, 8)));
                 enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             }
-            let text = if picks.is_empty() { "Join".to_string() } else { format!("Get {} and Join", super::count(picks.len(), "Mod")) };
+            let text = if picks.is_empty() { "Join".to_string() } else { "Sync and Join".into() };
             let (live, up) = (self.live(&plan), self.game_up());
             let mut blocked = self.not_now(s, &plan);
             if blocked.is_empty() && s.password && self.servers_ui.password.is_empty() {
@@ -266,6 +278,8 @@ impl App {
                 ui.label(small(if plan.changes() { "Titanfall 2 has to restart for this server's mods. With PartyUp 1.7 or newer it gets them while it runs." } else { "Titanfall 2 has to restart to join from here. With PartyUp 1.7 or newer it joins right away." }));
             } else if party > open {
                 ui.label(small(format!("Your party of {party} won't all fit: {} open.", if open == 1 { "1 slot is".into() } else { format!("{open} slots are") })));
+            } else if !picks.is_empty() {
+                ui.label(small(format!("Gets {} from Thunderstore, then joins.", super::count(picks.len(), "mod"))));
             }
             let ok = blocked.is_empty() && !self.busy();
             if btn(Kind::Primary, &text).icon(if picks.is_empty() { icon::PLAY } else { icon::DOWNLOAD }).size(48.0, 17.0).width(ui.available_width()).enabled(ok).tip(if live && plan.changes() { "Titanfall 2 gets the mods ready without restarting, then goes there. Your party follows." } else if live { "Titanfall 2 goes straight there, and your party follows." } else { "Starts Titanfall 2 and joins this server by itself." }).clicked(ui) || (enter && ok) {
