@@ -259,6 +259,7 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 - **Any time:** other languages, mods from GitHub and GitLab in the manager, and more testing: full parties, PartyUp together with Ion, and Frontier Defense.
 - **Planned, not scheduled: VR support,** for when VR multiplayer is back in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
 - **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
+- **Planned, not scheduled: VR campaign co-op** with your party, once the two above work together.
 
 None of these has a date yet. The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
