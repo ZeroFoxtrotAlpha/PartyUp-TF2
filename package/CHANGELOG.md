@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0-labs.5 (labs)
+
+- **Fixed: the Scoreboard tab after a match closed the menus** in Free for All, Gun Game, Sticks and Stones and other modes without teams. It lists everyone now, best first.
+- After a match with two teams, the Scoreboard tab shows both teams with their scores. It only listed one before.
+- **Fixed: Capture the Flag on maps without flags**, like many custom maps. The match could end for everyone at the first kill. The hosting PC now puts each team's flag where that team starts. If there's no place for one, a chat message says so and the match goes on.
+
 ## 1.7.0-labs.4 (labs)
 
 **Private matches**

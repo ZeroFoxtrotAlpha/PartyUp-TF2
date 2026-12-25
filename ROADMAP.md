@@ -2,7 +2,7 @@
 
 Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person project, and things move as time allows. Have an idea or want something prioritized? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
-Everything here is client-side: PartyUp never needs anything on the server. 1.7 to 2.0 are together in one Labs build, 1.7.0-labs.1, and move to alpha, beta and stable as they pass testing. A tick means it's in a build; what's marked 1.7.0-labs.1 still needs testing in the game.
+Everything here is client-side: PartyUp never needs anything on the server. 1.7 to 2.0 are together in one Labs build and move to alpha, beta and stable as they pass testing. A tick means it's in a build; what's marked Labs still needs testing with full parties.
 
 ## 1.6.2: private match fixes
 On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1) and later betas, then stable.
@@ -18,7 +18,7 @@ On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2
 - [x] **Party-size filter:** hide servers without room for your whole party *(part of the server picker)*. *(1.7.0-labs.1)*
 - [x] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open. *(1.7.0-labs.1)*
 - [x] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone. *(1.7.0-labs.1)*
-- [x] **Keybinds screen:** a Party section on the game's own Key Bindings page. *(1.7.0-labs.1)*
+- [x] **Keybinds screen:** a PartyUp section on the game's own Key Bindings page. *(1.7.0-labs.1)*
 - [x] **Relay ping** shown on the Party page. *(1.7.0-labs.1)*
 - [x] **Lobby chat panel like the original:** restyle the party chat panel at the bottom of the lobby to match Titanfall 2's own Network panel: a "PARTY | name" header, members in rows across the panel with a status icon, and the same fonts and spacing. *(1.7.0-labs.1)*
 - [x] **Invite recents:** Invite to Party and **Invite All Recent** from People and Recent on the Party page, and a Recent toggle in Invite Friends that includes recent players who aren't Steam friends *(1.6.1)*
@@ -26,11 +26,6 @@ On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2
 - [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
 - [x] **Party page polish, part 2:** Title Case for menu labels and ready notices *(1.6.1)*
 - [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
-
-## Parked for now
-Known issues set aside for later; not scheduled for a release.
-- [ ] **Scoreboard crash after free-for-all modes:** opening the Scoreboard tab on the post-game screen after Gun Game or Sticks and Stones in a private match crashes the menus back to the main menu. It's a bug in Northstar's scoreboard, which expects two teams; PartyUp will ship a safer copy of that screen. *(Known issue; until then, skip the Scoreboard tab after those modes.)*
-- [ ] **Capture the Flag in private matches:** reported broken, possibly from custom modes or map mods. Needs a log from a CTF match. *(Known issue.)*
 
 ## 1.8: Steam, Discord and Spotify
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
@@ -57,6 +52,12 @@ Known issues set aside for later; not scheduled for a release.
 - [x] **Borderless** in the game's Video settings and **Audio Output** in its Audio settings. *(1.7.0-labs.3)*
 - [x] **PartyUp's Discord status instead of Northstar's**, with the score, and Ask to Join answered on the Party page. *(1.7.0-labs.3)*
 
+- [x] **Private matches keep their own name,** so members always reach the leader's match, and only the leader can press Start Match. *(1.7.0-labs.4)*
+- [x] **Servers with long names** can be followed and joined. *(1.7.0-labs.4)*
+- [x] **Readable settings pages:** the game's Video, Audio, Controls, Server Browser and Mods pages over the snowy lobby. *(1.7.0-labs.4)*
+- [x] **Scoreboard after a match:** it no longer closes the menus after Free for All, Gun Game or Sticks and Stones, and shows both teams after the others. *(1.7.0-labs.5)*
+- [x] **Capture the Flag on maps without flags:** the match no longer ends at the first kill. Still needs a test on a custom map. *(1.7.0-labs.5)*
+
 ## VR support (planned, not scheduled)
 For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.
 - [ ] **PartyUp in VR:** parties, invites, following the leader and party chat working in Titanfall 2 VR, with the Party page and Invite Friends usable in a headset.
@@ -73,9 +74,9 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] Title Case across the manager's menus *(manager 0.2.0)*
 - [x] **Check for Updates** on Home, and test builds no longer show as OK *(manager 0.2.1)*
 - [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*. Servers that need mods don't restart the game *(with 1.7.0-labs.3)*
-- [ ] **Player counts:** the current number of Northstar players online (and servers up) on Home, and how many of your Steam friends are playing.
-- [ ] **Servers tab:** a list of populated Northstar servers (players, map, mode, ping), with a way to start the game and join one. Each server shows the mods it needs, and once the Mods tab can install mods (from Thunderstore), joining installs or updates any you're missing first, so you're in sync with the server.
-- [ ] **Mod manager:** browse, install, update, turn on or off, and remove Northstar mods from Thunderstore, in the game folder and in r2modman profiles, so one app covers Northstar, PartyUp and your mods.
+- [x] **Player counts:** how many pilots are on how many servers, and which of your Steam friends are playing, on Home. *(manager 0.3.0, testing)*
+- [x] **Servers tab:** populated Northstar servers with players, map, mode and the mods each one needs. Join gets what you're missing from Thunderstore first. *(manager 0.3.0, testing)*
+- [x] **Mods from Thunderstore:** search, install, update, switch on or off and remove. *(manager 0.3.0, testing)*
 
 ## In every update
 - **Controller support:** each new screen works with a controller as it's built.

@@ -85,7 +85,18 @@ void function PartyUp_HudThink()
 		PartyUp_ReadEvents( player )
 		if ( Time() >= file.scoreAt )
 			PartyUp_SendScore( player )
+		if ( !IsLobby() && GetGameState() >= eGameState.WinnerDetermined )
+			PartyUp_KeepEnding( player )
 	}
+}
+
+// How the match ended, for the Scoreboard on the post-game page (sh_postgame_data.gnut): players,
+// our team, IMC's score, Militia's score.
+void function PartyUp_KeepEnding( entity player )
+{
+	string ending = GetPlayerArray().len() + " " + player.GetTeam() + " " + GameRules_GetTeamScore( TEAM_IMC ) + " " + GameRules_GetTeamScore( TEAM_MILITIA )
+	if ( GetConVarString( "party_last_match" ) != ending )
+		SetConVarString( "party_last_match", ending )
 }
 
 // How the match is going, for Discord.

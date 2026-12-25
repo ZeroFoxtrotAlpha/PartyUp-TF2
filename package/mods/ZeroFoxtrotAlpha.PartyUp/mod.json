@@ -18,6 +18,12 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
+			"Name": "party_last_match",
+			"DefaultValue": "",
+			"HelpString": "Internal: how your last match ended, for the scoreboard after it",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
 			"Name": "party_follow_delay",
 			"DefaultValue": "8",
 			"HelpString": "Seconds before following the leader out of a match (0-30)",
@@ -350,6 +356,13 @@
 			"RunOn": "SERVER && MP",
 			"ServerCallback": {
 				"After": "PartyUp_ServerInit"
+			}
+		},
+		{
+			"Path": "server/sv_partyup_flags.nut",
+			"RunOn": "SERVER && MP",
+			"ServerCallback": {
+				"After": "PartyUp_FlagsInit"
 			}
 		}
 	],
