@@ -9,7 +9,8 @@
 //! Why 127.0.0.2: the engine treats 127.0.0.1 as its own local server and never sends real
 //! packets there, and it only accepts answers from the exact address it connected to.
 //! 127.0.0.2 is still this PC (Windows loops back all of 127/8).
-//! Members connect without master-server sign-in (ns_auth_allow_insecure 1), so loadouts reset.
+//! Members connect without master-server sign-in (ns_auth_allow_insecure 1); the scripts bring
+//! their loadouts along (ui/partyup_loadouts.nut).
 
 use std::collections::{HashMap, HashSet};
 use std::ffi::{c_int, c_void};
@@ -22,7 +23,7 @@ pub const GAME_PORT: u16 = 37015;
 /// Steam networking-messages channel for game traffic.
 const CHANNEL: c_int = 7;
 /// k_nSteamNetworkingSend_Unreliable | NoNagle | AutoRestartBrokenSession
-const SEND_FLAGS: c_int = 0 | 1 | 32;
+const SEND_FLAGS: c_int = 1 | 32;
 
 pub const CB_SESSION_REQUEST: c_int = 1250 + 1;
 pub const CB_SESSION_FAILED: c_int = 1250 + 2;
@@ -70,6 +71,8 @@ pub struct RelayApi {
     pub close: unsafe extern "C" fn(P, *const Identity) -> bool,
     pub release: unsafe extern "C" fn(*mut NetMsg),
     pub init_relay: unsafe extern "C" fn(P),
+    /// (messages, user, SteamNetConnectionInfo_t* or null, SteamNetConnectionRealTimeStatus_t*)
+    pub session_info: Option<unsafe extern "C" fn(P, *const Identity, *mut c_void, *mut c_void) -> c_int>,
 }
 unsafe impl Send for RelayApi {}
 unsafe impl Sync for RelayApi {}
@@ -77,8 +80,12 @@ unsafe impl Sync for RelayApi {}
 impl RelayApi {
     /// Sends over the relay; returns Steam's EResult (1 = OK).
     fn send_to(&self, user: u64, data: &[u8]) -> c_int {
+        self.send_on(user, data, CHANNEL, SEND_FLAGS)
+    }
+
+    pub fn send_on(&self, user: u64, data: &[u8], channel: c_int, flags: c_int) -> c_int {
         let id = Identity::steam(user);
-        unsafe { (self.send)(self.msgs, &id, data.as_ptr() as *const c_void, data.len() as u32, SEND_FLAGS, CHANNEL) }
+        unsafe { (self.send)(self.msgs, &id, data.as_ptr() as *const c_void, data.len() as u32, flags, channel) }
     }
 
     fn send_counted(&self, user: u64, data: &[u8], stats: &RelayStats) {
@@ -92,9 +99,13 @@ impl RelayApi {
     }
 
     /// Calls `f(sender, payload)` for each waiting message.
-    fn receive(&self, mut f: impl FnMut(u64, &[u8])) -> usize {
+    fn receive(&self, f: impl FnMut(u64, &[u8])) -> usize {
+        self.receive_on(CHANNEL, f)
+    }
+
+    pub fn receive_on(&self, channel: c_int, mut f: impl FnMut(u64, &[u8])) -> usize {
         let mut batch: [*mut NetMsg; 64] = [std::ptr::null_mut(); 64];
-        let n = unsafe { (self.recv)(self.msgs, CHANNEL, batch.as_mut_ptr(), batch.len() as c_int) };
+        let n = unsafe { (self.recv)(self.msgs, channel, batch.as_mut_ptr(), batch.len() as c_int) };
         let n = n.max(0) as usize;
         for &m in &batch[..n] {
             if m.is_null() {
@@ -124,6 +135,17 @@ impl RelayApi {
     pub fn close(&self, user: u64) {
         let id = Identity::steam(user);
         unsafe { (self.close)(self.msgs, &id) };
+    }
+
+    /// Round-trip time to a member over the relay in ms, or -1 if there's no open connection.
+    pub fn ping(&self, user: u64) -> i32 {
+        const CONNECTED: c_int = 3;
+        let Some(info) = self.session_info else { return -1 };
+        let id = Identity::steam(user);
+        // SteamNetConnectionRealTimeStatus_t is about 120 bytes: state, then ping, as ints.
+        let mut status = [0i32; 128];
+        let state = unsafe { info(self.msgs, &id, std::ptr::null_mut(), status.as_mut_ptr() as *mut c_void) };
+        if state == CONNECTED && (0..10_000).contains(&status[1]) { status[1] } else { -1 }
     }
 
     pub fn init_relay(&self) {
@@ -197,6 +219,8 @@ pub struct Tunnel {
     port: Arc<AtomicU16>,
     /// When a packet last came back from the other side (ms since epoch).
     last_reply: Arc<AtomicU64>,
+    /// Members whose game just opened a tunnel to us (host side), for the notice.
+    joined: Arc<Mutex<Vec<u64>>>,
     pub peer: u64, // the host's Steam ID (member side), 0 on the host
     thread: Option<std::thread::JoinHandle<()>>,
 }
@@ -208,7 +232,8 @@ impl Tunnel {
         let allowed = Arc::new(Mutex::new(allowed));
         let last_reply = Arc::new(AtomicU64::new(0));
         let stats = Arc::new(RelayStats::default());
-        let (s, a, r, st) = (stop.clone(), allowed.clone(), last_reply.clone(), stats.clone());
+        let joined = Arc::new(Mutex::new(Vec::new()));
+        let (s, a, r, st, j) = (stop.clone(), allowed.clone(), last_reply.clone(), stats.clone(), joined.clone());
         let thread = std::thread::spawn(move || {
             fine_timer();
             api.init_relay();
@@ -232,20 +257,23 @@ impl Tunnel {
                         if tunnel_ids.get(&from).map(|old| old.as_slice() != id).unwrap_or(true) {
                             peers.remove(&from);
                             tunnel_ids.insert(from, id.to_vec());
+                            if let Ok(mut g) = j.lock() {
+                                g.push(from);
+                            }
                         }
                         api.send_to(from, ACK);
                         return;
                     }
-                    let sock = peers.entry(from).or_insert_with(|| {
-                        // From 127.0.0.2, so the listen server sees an ordinary remote client.
-                        let sock = UdpSocket::bind((MEMBER_ADDR, 0))
-                            .or_else(|_| UdpSocket::bind((Ipv4Addr::LOCALHOST, 0)))
-                            .expect("local UDP socket");
-                        let _ = sock.connect(server);
-                        let _ = sock.set_nonblocking(true);
-                        sock
-                    });
-                    let _ = sock.send(data);
+                    if !peers.contains_key(&from) {
+                        // From 127.0.0.2, so the listen server sees an ordinary remote client. If
+                        // Windows has no port to give right now, their next packet tries again.
+                        let Ok(sock) = UdpSocket::bind((MEMBER_ADDR, 0)).or_else(|_| UdpSocket::bind((Ipv4Addr::LOCALHOST, 0))) else { return };
+                        if sock.connect(server).and_then(|_| sock.set_nonblocking(true)).is_err() {
+                            return;
+                        }
+                        peers.insert(from, sock);
+                    }
+                    let _ = peers[&from].send(data);
                     r.store(now_ms(), Ordering::Relaxed);
                 }) > 0;
                 for (user, sock) in &peers {
@@ -272,7 +300,7 @@ impl Tunnel {
                 api.close(*user);
             }
         });
-        Tunnel { stats, stop, allowed, port: Arc::new(AtomicU16::new(GAME_PORT)), last_reply, peer: 0, thread: Some(thread) }
+        Tunnel { stats, stop, allowed, port: Arc::new(AtomicU16::new(GAME_PORT)), last_reply, joined, peer: 0, thread: Some(thread) }
     }
 
     /// Member side: opens a local UDP port for the game and carries it to the host.
@@ -328,7 +356,7 @@ impl Tunnel {
             }
             api.close(host);
         });
-        Ok(Tunnel { stats, stop, allowed: Arc::new(Mutex::new(HashSet::new())), port, last_reply, peer: host, thread: Some(thread) })
+        Ok(Tunnel { stats, stop, allowed: Arc::new(Mutex::new(HashSet::new())), port, last_reply, joined: Arc::default(), peer: host, thread: Some(thread) })
     }
 
     pub fn set_allowed(&self, users: HashSet<u64>) {
@@ -339,6 +367,11 @@ impl Tunnel {
 
     pub fn is_allowed(&self, user: u64) -> bool {
         self.allowed.lock().map(|g| g.contains(&user)).unwrap_or(false)
+    }
+
+    /// Members who opened a tunnel since the last call.
+    pub fn take_joined(&self) -> Vec<u64> {
+        self.joined.lock().map(|mut g| std::mem::take(&mut *g)).unwrap_or_default()
     }
 
     pub fn port(&self) -> u16 {
@@ -391,9 +424,4 @@ fn network_check_now(relay: bool) -> Vec<String> {
         .into(),
     );
     lines
-}
-
-#[allow(dead_code)]
-pub fn since(t: Instant) -> u64 {
-    t.elapsed().as_secs()
 }

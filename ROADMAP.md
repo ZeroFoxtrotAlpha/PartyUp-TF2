@@ -2,65 +2,20 @@
 
 Ideas and planned work for PartyUp. Nothing here is promised: it's a one-person project, and things move as time allows. Have an idea or want something prioritized? [Open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
-Everything here is client-side: PartyUp never needs anything on the server. 1.7 to 2.0 are together in one Labs build and move to alpha, beta and stable as they pass testing. A tick means it's in a build; what's marked Labs still needs testing with full parties.
+Everything here is client-side: PartyUp never needs anything on the server.
 
-## 1.6.2: private match fixes
-On beta first, as [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1) and later betas, then stable.
-- [x] **Following the leader to a public server** when their private match hosting was left on ("the Steam relay didn't open") *(1.6.2-beta.1)*
-- [x] **Party chat in the private match lobby:** party chat doesn't work in the ready room before the match starts. *(1.7.0-labs.1)*
-- [x] **Party page and invites in the private match lobby:** the Party tab can't be opened there, so you can't invite anyone or reach party options. *(1.7.0-labs.1)*
-- [x] **Team selection in the private match lobby:** Switch Teams does nothing in modes without two teams; it now says so. *(1.7.0-labs.1)*
-- [x] **Chat on the private match team select and options screens:** the chat area in the bottom right of those screens doesn't show the chat, so you can't see or type messages there. *(1.7.0-labs.1)*
-- [x] **Loadout changes made in a match are kept:** edits made during a private match are lost when you leave, and loadouts can revert on public servers too. *(1.6.2-alpha.1)*
+**1.7 is the version that's maintained from here:** fixes and small additions. VR support and campaign co-op are planned, but not scheduled.
 
-## 1.7: Servers and comfort
-- [x] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party. *(1.7.0-labs.1)*
-- [x] **Party-size filter:** hide servers without room for your whole party *(part of the server picker)*. *(1.7.0-labs.1)*
-- [x] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open. *(1.7.0-labs.1)*
-- [x] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone. *(1.7.0-labs.1)*
-- [x] **Keybinds screen:** a PartyUp section on the game's own Key Bindings page. *(1.7.0-labs.1)*
-- [x] **Relay ping** shown on the Party page. *(1.7.0-labs.1)*
-- [x] **Lobby chat panel like the original:** restyle the party chat panel at the bottom of the lobby to match Titanfall 2's own Network panel: a "PARTY | name" header, members in rows across the panel with a status icon, and the same fonts and spacing. *(1.7.0-labs.1)*
-- [x] **Invite recents:** Invite to Party and **Invite All Recent** from People and Recent on the Party page, and a Recent toggle in Invite Friends that includes recent players who aren't Steam friends *(1.6.1)*
-- [x] **Party page polish, part 1:** "(Steam relay)" dropped from **Host Private Match**; green Ready / red Not Ready tags on members *(1.6.1)*
-- [x] **Narrower Members column** on the Party page, so it doesn't run behind the pilot *(1.6.1)*
-- [x] **Party page polish, part 2:** Title Case for menu labels and ready notices *(1.6.1)*
-- [ ] **Relay matches, more testing:** 3+ player parties, leaving and rejoining mid-game, leader hand-over while hosting.
+## Planned, not scheduled
+Both depend on other people's projects, so there's no date for either.
+- [ ] **VR support:** parties, invites, following the leader and party chat in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR port of Titanfall 2 built on Northstar, with the Party page and Invite Friends usable in a headset. For when its multiplayer is live (it's in open beta now).
+- [ ] **Campaign co-op:** play the campaign with your party: invite, start a mission together and stay together from level to level. PartyUp would bring the party, and the co-op itself would come from [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or from [CoopLab](https://github.com/Lutzemon/cooplab), whichever is ready and fits.
 
-## 1.8: Steam, Discord and Spotify
+## Small additions to 1.7
 - [ ] **Steam overlay (Shift+Tab):** make the overlay work when the game is launched through Northstar.
-- [x] **Steam's own invite window:** Invite Friends in the menus opens Steam's friend picker over the game. *(1.7.0-labs.1)*
-- [x] **Steam rich presence:** friends see your party size and match in Steam, and can join. *(1.7.0-labs.1)*
-- [x] **Discord Rich Presence and invites:** shows your party as PartyUp Northstar, and friends can join from Discord. *(1.7.0-labs.1)*
-- [x] **Spotify integration:** show the party what you're listening to, and share a Jam from the Party page. *(1.7.0-labs.1)*
-
-## 1.9: In-game
-- [x] **Party HUD:** small in-match list of party members: who's alive, and their titan's status. *(1.7.0-labs.1)*
-- [x] **AFK detection:** marks idle members so the party doesn't drag them into a match. *(1.7.0-labs.1)*
-- [x] **Party scoreboard highlight:** party members are highlighted on the scoreboard. *(1.7.0-labs.1)*
-- [x] **Party markers:** a marker over party members on your team. *(1.7.0-labs.1)*
-- [x] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help"). *(1.7.0-labs.1)*
-- [x] **Quick chat wheel:** party-only quick messages in a ring, with number keys. *(1.7.0-labs.1)*
-- [x] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping. *(1.7.0-labs.1)*
-
-## 2.0: Party voice chat
-- [x] **Party voice chat:** voice chat that works across servers, through Steam networking. *(1.7.0-labs.1)*
-- [x] **Voice Chat page:** choose the microphone and output, gain, volume, activation threshold with a live level, and Push to Talk, Always On, Muted or Off. *(1.7.0-labs.2)*
-
-## Also in 1.7.0 Labs
-- [x] **Sync and Join:** gets the mods the leader's server needs and joins without a restart, and the party sees who's missing what. *(1.7.0-labs.3)*
-- [x] **Borderless** in the game's Video settings and **Audio Output** in its Audio settings. *(1.7.0-labs.3)*
-- [x] **PartyUp's Discord status instead of Northstar's**, with the score, and Ask to Join answered on the Party page. *(1.7.0-labs.3)*
-
-- [x] **Private matches keep their own name,** so members always reach the leader's match, and only the leader can press Start Match. *(1.7.0-labs.4)*
-- [x] **Servers with long names** can be followed and joined. *(1.7.0-labs.4)*
-- [x] **Readable settings pages:** the game's Video, Audio, Controls, Server Browser and Mods pages over the snowy lobby. *(1.7.0-labs.4)*
-- [x] **Scoreboard after a match:** it no longer closes the menus after Free for All, Gun Game or Sticks and Stones, and shows both teams after the others. *(1.7.0-labs.5)*
-- [x] **Capture the Flag on maps without flags:** the match no longer ends at the first kill. Still needs a test on a custom map. *(1.7.0-labs.5)*
-
-## VR support (planned, not scheduled)
-For when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), the VR port of Titanfall 2 by CircuitLord, built on Northstar (its multiplayer is in open beta now). No version number until then.
-- [ ] **PartyUp in VR:** parties, invites, following the leader and party chat working in Titanfall 2 VR, with the Party page and Invite Friends usable in a headset.
+- [ ] **Controller support** on every page.
+- [ ] **Translations:** move the menu text into a string file, then add languages.
+- [ ] **More testing with full parties:** leaving and rejoining in the middle of a match, handing over the leader while hosting, servers with mods, and Ask to Join from Discord.
 
 ## PartyUp Manager
 The Windows app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod.
@@ -73,17 +28,58 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Self-update cleanup:** removes older copies of the manager from its folder on every start *(manager 0.2.0)*
 - [x] Title Case across the manager's menus *(manager 0.2.0)*
 - [x] **Check for Updates** on Home, and test builds no longer show as OK *(manager 0.2.1)*
-- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, testing, with PartyUp 1.7.0-labs.2)*. Servers that need mods don't restart the game *(with 1.7.0-labs.3)*
-- [x] **Player counts:** how many pilots are on how many servers, and which of your Steam friends are playing, on Home. *(manager 0.3.0, testing)*
-- [x] **Servers tab:** populated Northstar servers with players, map, mode and the mods each one needs. Join gets what you're missing from Thunderstore first. *(manager 0.3.0, testing)*
-- [x] **Mods from Thunderstore:** search, install, update, switch on or off and remove. *(manager 0.3.0, testing)*
-- [x] **Says which mod broke the game:** if the menus or a match don't load, Home names the mod and offers the way back. *(manager 0.3.0, testing)*
+- [x] **Join from the manager with PartyUp:** Join works while the game is open, the party follows, and the manager shows where you are *(manager 0.3.0, with PartyUp 1.7.0)*. Servers that need mods don't restart the game.
+- [x] **Player counts:** how many pilots are on how many servers, and which of your Steam friends are playing, on Home. *(manager 0.3.0)*
+- [x] **Servers tab:** populated Northstar servers with players, map, mode and the mods each one needs. Join gets what you're missing from Thunderstore first. *(manager 0.3.0)*
+- [x] **Mods from Thunderstore:** search, install, update, switch on or off and remove. *(manager 0.3.0)*
+- [x] **Says which mod broke the game:** if the menus or a match don't load, Home names the mod and offers the way back. *(manager 0.3.0)*
 
-## In every update
-- **Controller support:** each new screen works with a controller as it's built.
-- **Translations:** menu text still has to move into a string file; after that, each update adds its strings.
+## Released in 1.7.0
+Dec 24, 2026. What was planned as 1.7 to 2.0. The details are in the [changelog](package/CHANGELOG.md).
 
-## Done
+**Servers and menus**
+- [x] **Server picker for the party:** the leader browses servers in a PartyUp list that shows free slots, and can pick only servers with room for the whole party.
+- [x] **Party-size filter:** hide servers without room for your whole party *(part of the server picker)*.
+- [x] **"Wait for me" queue:** if the leader's server is full, members wait in a queue and join as slots open.
+- [x] **Party matchmaking:** "find a server for 4", which picks a populated server with room for everyone.
+- [x] **Keybinds screen:** a PartyUp section on the game's own Key Bindings page.
+- [x] **Relay ping** shown on the Party page.
+- [x] **Lobby chat panel like the original:** restyle the party chat panel at the bottom of the lobby to match Titanfall 2's own Network panel: a "PARTY | name" header, members in rows across the panel with a status icon, and the same fonts and spacing.
+- [x] **Sync and Join:** gets the mods the leader's server needs and joins without a restart, and the party sees who's missing what.
+- [x] **Servers with long names** can be followed and joined.
+- [x] **Borderless** in the game's Video settings and **Audio Output** in its Audio settings.
+- [x] **Readable settings pages:** the game's Video, Audio, Controls, Server Browser and Mods pages over the snowy lobby.
+- [x] **Scoreboard after a match:** it no longer closes the menus after Free for All, Gun Game or Sticks and Stones, and shows both teams after the others.
+
+**Private matches**
+- [x] **Party chat, the Party page and invites** in the private match lobby, and party chat on its map, mode and settings screens.
+- [x] **Switch Teams** says why when the mode has no teams to switch.
+- [x] **Loadout changes made in a private match are kept,** and loadouts no longer revert on public servers.
+- [x] **Following the leader to a public server** when their private match hosting was left on ("the Steam relay didn't open").
+- [x] **Private matches keep their own name,** so members always reach the leader's match, and only the leader can press Start Match.
+- [x] **Capture the Flag on maps without flags:** the match no longer ends at the first kill.
+
+**In a match**
+- [x] **Party HUD:** small in-match list of party members: who's alive, and their titan's status.
+- [x] **AFK detection:** marks idle members so the party doesn't drag them into a match.
+- [x] **Party scoreboard highlight:** party members are highlighted on the scoreboard.
+- [x] **Party markers:** a marker over party members on your team.
+- [x] **Party pings and callouts:** party-only map pings or quick callouts ("Titan ready", "Need help").
+- [x] **Quick chat wheel:** party-only quick messages in a ring, with number keys.
+- [x] **Titanfall callout:** a quick callout, shown only to the party, of where your titan is dropping.
+
+**Voice chat**
+- [x] **Party voice chat:** voice chat that works across servers, through Steam networking.
+- [x] **Voice Chat page:** choose the microphone and output, gain, volume, activation threshold with a live level, and Push to Talk, Always On, Muted or Off.
+
+**Steam, Discord and Spotify**
+- [x] **Steam's own invite window:** Invite Friends in the menus opens Steam's friend picker over the game.
+- [x] **Steam rich presence:** friends see your party size and match in Steam, and can join.
+- [x] **Discord Rich Presence and invites:** shows your party as PartyUp Northstar, and friends can join from Discord.
+- [x] **Spotify integration:** show the party what you're listening to, and share a Jam from the Party page.
+- [x] **PartyUp's Discord status instead of Northstar's**, with the score, and Ask to Join answered on the Party page.
+
+## Earlier
 - [x] **1.6.1** *(Dec 22, 2026)*: following the leader to public servers ("Authentication Failed"), loadouts in the private lobby, staying connected when a private match starts, leave and rejoin edge cases, ready-up on Rejoin Last Match, only the leader starts, Invite Recents, and Party page polish.
 - [x] **1.6.0** *(Dec 21, 2026, from the 1.5 Labs builds)*: private matches over native Steam P2P (the Steam relay: no port forwarding, IPs hidden, party members only, no passwords), loadouts that come with you, Rejoin Match for members and the leader, ready up before the leader starts, relay diagnostics, and an easier Party page and Invite Friends.
 - [x] **Party page:** Networks > Inbox became a full Party page with actions, settings and member options *(1.4.0 alpha)*
@@ -99,7 +95,7 @@ The Windows app that installs and updates PartyUp. It has its own releases (`man
 - [x] **Party name and tag:** name your party; the tag shows in party chat and the HUD. *(1.2.0 beta)*
 - [x] **Private / open parties:** open parties let friends of members join without an invite. *(1.2.0 beta)*
 - [x] **Follow delay setting:** choose the mid-match warning time (0 to 30 seconds), or "join after this match ends". *(1.2.0 beta)*
-- [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the radial wheel is still planned)
+- [x] Quick chat messages: `/p q <1-8>` (1.2.0 beta; the wheel came in 1.7.0)
 - [x] ~~**Discord webhook:** posts "Party is on <server>, come join" to a Discord channel.~~ *(1.2.0 beta; removed in 1.5.0-labs.3)*
 - [x] **Sound cues:** distinct sounds for party chat, invites, and following. *(1.2.0 beta)*
 - [x] **Colorblind-friendly party colors** for chat and markers. *(1.2.0 beta)*

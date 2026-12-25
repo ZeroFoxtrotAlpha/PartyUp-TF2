@@ -1,7 +1,7 @@
 {
 	"Name": "PartyUp",
-	"Description": "Steam parties for Northstar: invite Steam friends from an in-game list, follow the party leader to their server, and use party chat.",
-	"Version": "1.6.1",
+	"Description": "Steam parties for Titanfall 2: invite friends, stay together from match to match, host private matches, and talk.",
+	"Version": "1.7.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
 	"ConVars": [
@@ -12,20 +12,21 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
-			"Name": "party_follow_reset",
-			"DefaultValue": "0",
-			"HelpString": "Internal: bumped by /p follow to retry following after a pause"
-		},
-		{
 			"Name": "party_relay_hosting",
 			"DefaultValue": "0",
-			"HelpString": "Set while hosting through the Steam relay, so PartyUp can undo the server settings after a crash",
+			"HelpString": "Internal: set while hosting for the party, so the server settings are put back after a crash",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_last_match",
+			"DefaultValue": "",
+			"HelpString": "Internal: how your last match ended, for the scoreboard after it",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
 			"Name": "party_follow_delay",
 			"DefaultValue": "8",
-			"HelpString": "Seconds of warning before following the leader out of a match (0-30)",
+			"HelpString": "Seconds before following the leader out of a match (0-30)",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
@@ -37,7 +38,7 @@
 		{
 			"Name": "party_compact",
 			"DefaultValue": "0",
-			"HelpString": "Hide party notices from chat (they still go to the console)",
+			"HelpString": "Keep party notices out of chat (the Party page and the console still show them)",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
@@ -71,12 +72,6 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
-			"Name": "party_autorejoin",
-			"DefaultValue": "0",
-			"HelpString": "No longer used: PartyUp never rejoins a party by itself (use Rejoin Last Party)",
-			"Flags": "ARCHIVE_PLAYERPROFILE"
-		},
-		{
 			"Name": "party_blocked",
 			"DefaultValue": "",
 			"HelpString": "Internal: Steam IDs you blocked with /p block",
@@ -93,6 +88,134 @@
 			"DefaultValue": "",
 			"HelpString": "Internal: Steam IDs you added with /p fav",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_wait",
+			"DefaultValue": "1",
+			"HelpString": "Wait for a slot when the leader's server is full",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_hud",
+			"DefaultValue": "1",
+			"HelpString": "List the party during a match",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_markers",
+			"DefaultValue": "1",
+			"HelpString": "Markers over party teammates, and party pings",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice",
+			"DefaultValue": "1",
+			"HelpString": "Party voice chat: 0 off, 1 push to talk, 2 always on, 3 muted",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_last",
+			"DefaultValue": "1",
+			"HelpString": "Internal: what unmuting the party microphone goes back to",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_input",
+			"DefaultValue": "",
+			"HelpString": "Internal: the microphone for party voice chat (empty: the Windows default)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_output",
+			"DefaultValue": "",
+			"HelpString": "Internal: the output for party voice chat (empty: the Windows default)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_gain",
+			"DefaultValue": "1.0",
+			"HelpString": "Party voice microphone gain (0.0-3.0)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_threshold",
+			"DefaultValue": "25",
+			"HelpString": "Party voice activation threshold for always on (0-100)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_volume",
+			"DefaultValue": "1.0",
+			"HelpString": "Party voice volume (0.0-2.0)",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_afk",
+			"DefaultValue": "1",
+			"HelpString": "Mark you AFK after five minutes without input",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_song",
+			"DefaultValue": "0",
+			"HelpString": "Show the party what you're playing in Spotify",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_discord",
+			"DefaultValue": "1",
+			"HelpString": "Show the party on Discord: 0 off, 1 next to Northstar's status, 2 instead of it",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_discord_app",
+			"DefaultValue": "1585771273873653923",
+			"HelpString": "Internal: PartyUp's Discord application ID"
+		},
+		{
+			"Name": "party_sync_at",
+			"DefaultValue": "0",
+			"HelpString": "Internal: when mods were loaded on the way to a server"
+		},
+		{
+			"Name": "party_sync_server",
+			"DefaultValue": "",
+			"HelpString": "Internal: the server we were on the way to"
+		},
+		{
+			"Name": "party_sync_ask",
+			"DefaultValue": "",
+			"HelpString": "Internal: the PartyUp Manager's request it was for"
+		},
+		{
+			"Name": "party_sync_problem",
+			"DefaultValue": "",
+			"HelpString": "Internal: why we couldn't go there"
+		},
+		{
+			"Name": "party_sync_relay",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 if it is a private match in the party"
+		},
+		{
+			"Name": "party_sync_skip",
+			"DefaultValue": "",
+			"HelpString": "Internal: mods to play private matches without"
+		},
+		{
+			"Name": "party_display_check",
+			"DefaultValue": "",
+			"HelpString": "Internal: the display mode before the last change, and the new one"
+		},
+		{
+			"Name": "party_display_wanted",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 if borderless is waiting for the main menu"
+		},
+		{
+			"Name": "party_display_tried",
+			"DefaultValue": "",
+			"HelpString": "Internal: the size borderless was last set to"
 		}
 	],
 	"ConCommands": [
@@ -100,16 +223,36 @@
 			"Name": "party",
 			"Function": "PartyUp_ConCommand",
 			"Context": "UI",
-			"HelpString": "party menu (Party page) | create | invite | accept | leave | follow 0/1 | say <msg> | status | help (more commands)"
+			"HelpString": "party help lists every command"
+		},
+		{
+			"Name": "+partytalk",
+			"Function": "PartyUp_TalkStart",
+			"Context": "UI",
+			"HelpString": "Party voice chat: hold to talk"
+		},
+		{
+			"Name": "-partytalk",
+			"Function": "PartyUp_TalkStop",
+			"Context": "UI",
+			"HelpString": ""
 		}
 	],
 	"Scripts": [
 		{
-			"Path": "ui/partyup_invite.nut",
+			"Path": "sh_partyup_bridge.nut",
+			"RunOn": "UI || CLIENT"
+		},
+		{
+			"Path": "ui/partyup_where.nut",
 			"RunOn": "UI",
 			"UICallback": {
-				"Before": "PartyUp_AddInviteMenu"
+				"After": "PartyUp_WhereInit"
 			}
+		},
+		{
+			"Path": "ui/partyup_rows.nut",
+			"RunOn": "UI"
 		},
 		{
 			"Path": "ui/partyup_commands.nut",
@@ -123,8 +266,69 @@
 			}
 		},
 		{
+			"Path": "ui/partyup_invite.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddInviteMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_servers.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddServersMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_manager.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_sync.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_options.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_OptionsInit"
+			}
+		},
+		{
+			"Path": "ui/partyup_settings.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddSettingsMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_voice.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddVoiceMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_keys.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_wheel.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddWheelMenu"
+			}
+		},
+		{
 			"Path": "ui/partyup_loadouts.nut",
 			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_lobby.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_LobbyInit"
+			}
 		},
 		{
 			"Path": "ui/partyup_ui.nut",
@@ -137,7 +341,14 @@
 			"Path": "client/cl_partyup_chat.nut",
 			"RunOn": "CLIENT && MP",
 			"ClientCallback": {
-				"After": "PartyUp_ClientInit"
+				"After": "PartyUp_ChatInit"
+			}
+		},
+		{
+			"Path": "client/cl_partyup_hud.nut",
+			"RunOn": "CLIENT && MP",
+			"ClientCallback": {
+				"After": "PartyUp_HudInit"
 			}
 		},
 		{
@@ -145,6 +356,13 @@
 			"RunOn": "SERVER && MP",
 			"ServerCallback": {
 				"After": "PartyUp_ServerInit"
+			}
+		},
+		{
+			"Path": "server/sv_partyup_flags.nut",
+			"RunOn": "SERVER && MP",
+			"ServerCallback": {
+				"After": "PartyUp_FlagsInit"
 			}
 		}
 	],

@@ -28,12 +28,13 @@ bool function PartyUp_CC_Loadouts( entity player, array<string> args )
 {
 	if ( !PartyUp_RelayHosting() || !IsValid( player ) )
 		return true
+	bool changed = false
 	array<string> one = []
 	foreach ( arg in args )
 	{
 		if ( arg == "|" )
 		{
-			PartyUp_LoadoutsOne( player, one )
+			changed = PartyUp_LoadoutsOne( player, one ) || changed
 			one = []
 		}
 		else
@@ -41,17 +42,31 @@ bool function PartyUp_CC_Loadouts( entity player, array<string> args )
 			one.append( arg )
 		}
 	}
-	if ( one.len() > 0 )
-		PartyUp_LoadoutsOne( player, one )
+	changed = PartyUp_LoadoutsOne( player, one ) || changed
+	if ( changed )
+		thread UpdateCachedLoadouts() // once for all of them
 	return true
 }
 
-void function PartyUp_LoadoutsOne( entity player, array<string> one )
+bool function PartyUp_LoadoutsOne( entity player, array<string> one )
 {
 	if ( one.len() < 4 )
-		return
-	array<string> decoded = [ one[ 0 ], one[ 1 ], one[ 2 ], PartyUp_UnescapeValue( one[ 3 ] ) ]
-	PartyUp_CC_Loadout( player, decoded )
+		return false
+	return PartyUp_SetLoadout( player, one[ 0 ], PartyUp_Index( one[ 1 ] ), one[ 2 ], PartyUp_UnescapeValue( one[ 3 ] ) )
+}
+
+// A loadout's number, or -1 (no such loadout) if it isn't one: tointeger() errors on bad input.
+int function PartyUp_Index( string text )
+{
+	if ( text.len() == 0 || text.len() > 3 )
+		return -1
+	for ( int i = 0; i < text.len(); i++ )
+	{
+		var c = text[ i ]
+		if ( c < '0' || c > '9' )
+			return -1
+	}
+	return text.tointeger()
 }
 
 string function PartyUp_UnescapeValue( string value )
@@ -91,17 +106,18 @@ bool function PartyUp_CC_Loadout( entity player, array<string> args )
 {
 	if ( !PartyUp_RelayHosting() || !IsValid( player ) || args.len() < 4 )
 		return true
-
-	string kind = args[ 0 ]
-	if ( kind != "pilot" && kind != "titan" )
-		return true
-
-	int index = args[ 1 ].tointeger()
-	string prop = args[ 2 ]
 	string value = args[ 3 ]
 	for ( int i = 4; i < args.len(); i++ ) // names can have spaces
 		value += " " + args[ i ]
-	value = strip( value )
+	if ( PartyUp_SetLoadout( player, args[ 0 ], PartyUp_Index( args[ 1 ] ), args[ 2 ], value ) )
+		thread UpdateCachedLoadouts()
+	return true
+}
+
+// Returns whether it was set.
+bool function PartyUp_SetLoadout( entity player, string kind, int index, string prop, string text )
+{
+	string value = strip( text )
 	if ( value == "none" )
 		value = ""
 
@@ -109,19 +125,23 @@ bool function PartyUp_CC_Loadout( entity player, array<string> args )
 	if ( kind == "pilot" )
 	{
 		if ( !IsValidPilotLoadoutIndex( index ) || !IsValidPilotLoadoutProperty( prop ) )
-			return true
+			return false
 		propEnum = GetPilotLoadoutPropertyEnum( prop )
+	}
+	else if ( kind == "titan" )
+	{
+		if ( !IsValidTitanLoadoutIndex( index ) || !IsValidTitanLoadoutProperty( prop ) )
+			return false
+		propEnum = GetTitanLoadoutPropertyEnum( prop )
 	}
 	else
 	{
-		if ( !IsValidTitanLoadoutIndex( index ) || !IsValidTitanLoadoutProperty( prop ) )
-			return true
-		propEnum = GetTitanLoadoutPropertyEnum( prop )
+		return false
 	}
 
 	// Named items must exist here (another mod's weapon the host doesn't run is refused).
 	if ( propEnum != null && !PersistenceEnumValueIsValid( propEnum, value ) )
-		return true
+		return false
 
 	SetPlayerPersistentVarWithoutValidation( player, kind, index, prop, value )
 
@@ -132,7 +152,5 @@ bool function PartyUp_CC_Loadout( entity player, array<string> args )
 		player.p.pilotLoadoutChanged = true
 	else
 		player.p.titanLoadoutChanged = true
-	thread UpdateCachedLoadouts()
-
 	return true
 }

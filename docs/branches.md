@@ -7,27 +7,28 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 | Branch | Channel | What it is | Tag | Release |
 |---|---|---|---|---|
 | `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest"), Thunderstore |
-| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.7.0-beta.1` | Pre-release |
-| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.7.0-alpha.1` | Pre-release |
-| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.0-labs.5` | Pre-release, invited testers |
+| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.7.1-beta.1` | Pre-release |
+| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.7.1-alpha.1` | Pre-release |
+| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.1-labs.1` | Pre-release, invited testers |
 
 - Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`).
-- **Start `package/CHANGELOG.md` with the full tag** (`## 1.7.0-labs.1`). `manifest.json` can only hold `1.7.0`, so the manager reads that heading to tell a test build from a release.
+- **Start `package/CHANGELOG.md` with the full tag** (`## 1.7.1-labs.1`). `manifest.json` can only hold `1.7.1`, so the manager reads that heading to tell a test build from a release.
 - **Set the release's target to the matching branch**, so GitHub's "Source code" download matches the build.
 - Only stable releases go to Thunderstore. It has no pre-releases, so anything uploaded there is live for everyone.
 - Work flows upward: `labs` → `alpha` → `beta` → `main`, merging when a build has earned it.
+- After a stable release, every branch is brought up to it. A branch without a test build of its own is the same as `main`.
 
 ## The PartyUp Manager
 
 | Branch | Track | What it is | Tag | Release |
 |---|---|---|---|---|
-| `manager-stable` | **Stable** | Released manager versions | `manager-0.2.1` | Normal release |
-| `manager-testing` | **Testing** | Unstable or experimental manager builds | `manager-0.3.0-testing.1` | Pre-release |
+| `manager-stable` | **Stable** | Released manager versions | `manager-0.3.0` | Normal release |
+| `manager-testing` | **Testing** | Unstable or experimental manager builds | `manager-0.4.0-testing.1` | Pre-release |
 
-- Each manager release attaches one file: `PartyUp-Manager-<version>.exe` (for example `PartyUp-Manager-0.2.1.exe`).
+- Each manager release attaches one file: `PartyUp-Manager-<version>.exe` (for example `PartyUp-Manager-0.3.0.exe`).
 - The manager isn't tied to a mod version. It installs whatever mod channel the user picks, from GitHub or a zip file.
-- **It updates itself** from manager releases only (tags starting with `manager-`). Stable-track users get stable manager releases. Users who pick **Tools → Manager updates → Testing** also get testing builds, and any newer stable one.
-- Mod releases can attach a copy of the manager for convenience (for example `PartyUp-Manager-0.2.1-labs.exe` on a Labs release). A copy named with `labs`, `alpha` or `beta` starts on that mod channel the first time it runs. These copies are never used for self-updates.
+- **It updates itself** from manager releases only (tags starting with `manager-`). Stable-track users get stable manager releases. Users who pick **Tools → Manager Updates → Testing** also get testing builds, and any newer stable one.
+- Mod releases can attach a copy of the manager for convenience (for example `PartyUp-Manager-0.3.0-labs.exe` on a Labs release). A copy named with `labs`, `alpha` or `beta` starts on that mod channel the first time it runs. These copies are never used for self-updates.
 - Manager work starts on `manager-testing`, moves to `manager-stable` when it's proven, and is merged into the mod branches from there.
 
 ## Version numbers

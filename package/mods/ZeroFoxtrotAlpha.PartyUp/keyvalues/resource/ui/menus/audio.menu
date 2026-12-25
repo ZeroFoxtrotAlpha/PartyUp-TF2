@@ -1,0 +1,44 @@
+resource/ui/menus/audio.menu
+{
+	menu
+	{
+		// PartyUp: dark enough to read on any lobby, snow included.
+
+		PartyUpShade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			zpos					-2
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		// PartyUp: which speakers the game plays on, above the speaker setup it goes with.
+
+		SwchPartyUpOutput
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					120
+			ypos					600
+			navUp					SwchSoundClassicMusic
+			navDown					SldMasterVolume
+		}
+		SwchSpeakerConfig
+		{
+			ypos					80
+		}
+		SwchSoundClassicMusic
+		{
+			navDown					SwchPartyUpOutput
+		}
+		SldMasterVolume
+		{
+			navUp					SwchPartyUpOutput
+		}
+	}
+}

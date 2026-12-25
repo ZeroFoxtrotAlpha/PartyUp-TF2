@@ -1,348 +1,1049 @@
 resource/ui/menus/partyup_invite.menu
 {
+	// PartyUp: Invite Friends. Your Steam friends, whoever can play right now first.
 	menu
 	{
-		ControlName Frame
-		xpos 0
-		ypos 0
-		zpos 3
-		wide f0
-		tall f0
-		autoResize 0
-		visible 1
-		enabled 1
-		pinCorner 0
-		PaintBackgroundType 0
-		infocus_bgcolor_override "0 0 0 0"
-		outoffocus_bgcolor_override "0 0 0 0"
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
 
 		Vignette
 		{
-			ControlName ImagePanel
-			InheritProperties MenuVignette
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
 		}
 
 		Title
 		{
-			ControlName Label
-			InheritProperties MenuTitle
-			labelText "INVITE FRIENDS"
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"Invite Friends"
 		}
 
 		ImgTopBar
 		{
-			ControlName ImagePanel
-			InheritProperties MenuTopBar
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
 		}
 
-		// PartyUp: dark panels so the list reads over the lobby background.
-		BackTop
+		MatchmakingStatus
 		{
-			ControlName Label
-			xpos 100
-			ypos 148
-			zpos 0
-			wide 1140
-			tall 64
-			labelText ""
-			bgcolor_override "0 0 0 185"
-			visible 1
-			paintbackground 1
-		}
-		BackList
-		{
-			ControlName Label
-			xpos 100
-			ypos 222
-			zpos 0
-			wide 1140
-			tall 540
-			labelText ""
-			bgcolor_override "0 0 0 185"
-			visible 1
-			paintbackground 1
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
 		}
 
-		ButtonRowAnchor
+		LblSearch
 		{
-			ControlName Label
-			labelText ""
-
-			xpos 120
-			ypos 160
+			ControlName				Label
+			xpos					118
+			ypos					160
+			wide					110
+			tall					40
+			visible					1
+			font					Default_27
+			labelText				"Search"
+			textAlignment			"west"
+			fgcolor_override		"245 245 245 255"
 		}
 
-		BtnSearchLabel
+		TxtSearch
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText "Search friends:"
-			textAlignment west
-			wide 260
-			zpos 0
-
-			pin_to_sibling ButtonRowAnchor
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_LEFT
-			navDown BtnFriend0
+			ControlName				TextEntry
+			tabPosition				1
+			xpos					228
+			ypos					162
+			wide					420
+			tall					36
+			zpos					3
+			visible					1
+			enabled					1
+			textHidden				0
+			editable				1
+			font					Default_27
+			allowRightClickMenu		0
+			allowSpecialCharacters	0
+			unicode					1
+			navDown					BtnFriend0
 		}
 
-		// zpos 100 works around input weirdness, as in Northstar's server browser search box.
-		SearchBox
+		BtnShow
 		{
-			ControlName TextEntry
-			zpos 100
-			xpos 10
-			ypos -5
-			wide 430
-			tall 30
-			textHidden 0
-			editable 1
-			font Default_21
-			allowRightClickMenu 0
-			allowSpecialCharacters 0
-			unicode 1
-
-			pin_to_sibling BtnSearchLabel
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_RIGHT
-			navDown BtnFriend0
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					260
+			xpos					30
+			navDown					BtnFriend0
+			pin_to_sibling			TxtSearch
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
 		}
 
-		// Invite recents: show only people you've partied with lately, and invite your last party.
-		BtnRecent
+		// A row is the game's own row graphic, the texts on it, and a see-through button over them that takes the mouse.
+
+		ListBack
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText "Recent: Off"
-			wide 190
-			xpos 10
-			ypos 5
-			zpos 0
-
-			pin_to_sibling SearchBox
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_RIGHT
-			navDown BtnFriend0
-			navRight BtnInviteRecent
-		}
-
-		BtnInviteRecent
-		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText "Invite All Recent"
-			wide 210
-			xpos 10
-			zpos 0
-
-			pin_to_sibling BtnRecent
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_RIGHT
-			navDown BtnFriend0
-			navLeft BtnRecent
+			ControlName				RuiPanel
+			xpos					96
+			ypos					212
+			wide					864
+			tall					584
+			visible					1
+			rui						"ui/basic_border_box.rpak"
 		}
 
 		BtnFriend0
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 0
-			wide 1100
-			ypos 20
-
-			pin_to_sibling BtnSearchLabel
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp SearchBox
-			navDown BtnFriend1
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				0
+			visible					0
+			navUp					BtnShow
+			navDown					BtnFriend1
+			xpos					108
+			ypos					224
 		}
+
+		RowFriend0
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName0
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend0
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend0
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend1
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 1
-			wide 1100
-
-			pin_to_sibling BtnFriend0
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend0
-			navDown BtnFriend2
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				1
+			visible					0
+			navUp					BtnFriend0
+			navDown					BtnFriend2
+			pin_to_sibling			BtnFriend0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend1
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName1
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend1
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend1
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend2
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 2
-			wide 1100
-
-			pin_to_sibling BtnFriend1
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend1
-			navDown BtnFriend3
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				2
+			visible					0
+			navUp					BtnFriend1
+			navDown					BtnFriend3
+			pin_to_sibling			BtnFriend1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend2
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName2
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend2
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend2
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend3
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 3
-			wide 1100
-
-			pin_to_sibling BtnFriend2
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend2
-			navDown BtnFriend4
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				3
+			visible					0
+			navUp					BtnFriend2
+			navDown					BtnFriend4
+			pin_to_sibling			BtnFriend2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend3
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName3
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend3
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend3
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend4
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 4
-			wide 1100
-
-			pin_to_sibling BtnFriend3
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend3
-			navDown BtnFriend5
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				4
+			visible					0
+			navUp					BtnFriend3
+			navDown					BtnFriend5
+			pin_to_sibling			BtnFriend3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend4
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName4
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend4
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend4
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend5
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 5
-			wide 1100
-
-			pin_to_sibling BtnFriend4
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend4
-			navDown BtnFriend6
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				5
+			visible					0
+			navUp					BtnFriend4
+			navDown					BtnFriend6
+			pin_to_sibling			BtnFriend4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend5
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName5
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend5
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend5
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend6
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 6
-			wide 1100
-
-			pin_to_sibling BtnFriend5
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend5
-			navDown BtnFriend7
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				6
+			visible					0
+			navUp					BtnFriend5
+			navDown					BtnFriend7
+			pin_to_sibling			BtnFriend5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend6
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName6
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend6
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend6
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend7
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 7
-			wide 1100
-
-			pin_to_sibling BtnFriend6
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend6
-			navDown BtnFriend8
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				7
+			visible					0
+			navUp					BtnFriend6
+			navDown					BtnFriend8
+			pin_to_sibling			BtnFriend6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend7
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName7
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend7
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend7
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend8
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 8
-			wide 1100
-
-			pin_to_sibling BtnFriend7
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend7
-			navDown BtnFriend9
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				8
+			visible					0
+			navUp					BtnFriend7
+			navDown					BtnFriend9
+			pin_to_sibling			BtnFriend7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
+
+		RowFriend8
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName8
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend8
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend8
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
 		BtnFriend9
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			classname PartyUpFriendButton
-			scriptID 9
-			wide 1100
-
-			pin_to_sibling BtnFriend8
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend8
-			navDown BtnNextPage
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				9
+			visible					0
+			navUp					BtnFriend8
+			navDown					BtnFriend10
+			pin_to_sibling			BtnFriend8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
 		}
 
-		BtnPrevPage
+		RowFriend9
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText "< Previous"
-			wide 250
-			ypos 20
-
-			pin_to_sibling BtnFriend9
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
-			navUp BtnFriend9
-			navRight BtnNextPage
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
 		}
 
-		BtnNextPage
+		LblFriendName9
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText "Next >"
-			wide 250
-
-			pin_to_sibling BtnPrevPage
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_RIGHT
-			navUp BtnFriend9
-			navLeft BtnPrevPage
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
 		}
 
-		BtnPageLabel
+		LblFriend9
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText ""
-			wide 580
-
-			pin_to_sibling BtnNextPage
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner TOP_RIGHT
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend9
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
 		}
 
-		BtnStatus
+		BtnFriend10
 		{
-			ControlName RuiButton
-			InheritProperties RuiSmallButton
-			labelText ""
-			wide 1100
-			ypos 10
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				10
+			visible					0
+			navUp					BtnFriend9
+			navDown					BtnFriend11
+			pin_to_sibling			BtnFriend9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
 
-			pin_to_sibling BtnPrevPage
-			pin_corner_to_sibling TOP_LEFT
-			pin_to_sibling_corner BOTTOM_LEFT
+		RowFriend10
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName10
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend10
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend10
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnFriend11
+		{
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				11
+			visible					0
+			navUp					BtnFriend10
+			navDown					BtnFriend12
+			pin_to_sibling			BtnFriend10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowFriend11
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName11
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend11
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend11
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnFriend12
+		{
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				12
+			visible					0
+			navUp					BtnFriend11
+			navDown					BtnFriend13
+			pin_to_sibling			BtnFriend11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowFriend12
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName12
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend12
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend12
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		BtnFriend13
+		{
+			ControlName				BaseModHybridButton
+			wide					840
+			tall					40
+			zpos					4
+			labelText				""
+			scriptID				13
+			visible					0
+			navUp					BtnFriend12
+			navDown					BtnFriend13
+			pin_to_sibling			BtnFriend12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowFriend13
+		{
+			ControlName				RuiPanel
+			wide					840
+			tall					40
+			zpos					1
+			visible					0
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnFriend13
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriendName13
+		{
+			ControlName				Label
+			xpos					-12
+			wide					480
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_27
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnFriend13
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblFriend13
+		{
+			ControlName				Label
+			tall					40
+			zpos					2
+			visible					0
+			font					Default_21
+			labelText				""
+			xpos					-16
+			wide					400
+			textAlignment			"east"
+			fgcolor_override		"210 210 210 255"
+			pin_to_sibling			BtnFriend13
+			pin_corner_to_sibling	RIGHT
+			pin_to_sibling_corner	RIGHT
+		}
+
+		LblCount
+		{
+			ControlName				Label
+			xpos					108
+			ypos					802
+			wide					840
+			tall					36
+			visible					1
+			font					Default_21
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"210 210 210 255"
+		}
+
+		DescriptionBack
+		{
+			ControlName				RuiPanel
+			xpos					990
+			ypos					212
+			wide					826
+			tall					230
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					1014
+			ypos					228
+			wide					778
+			tall					198
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
 		}
 
 		FooterButtons
 		{
-			ControlName CNestedPanel
-			InheritProperties FooterButtons
+			ControlName				CNestedPanel
+			InheritProperties		FooterButtons
 		}
 	}
 }

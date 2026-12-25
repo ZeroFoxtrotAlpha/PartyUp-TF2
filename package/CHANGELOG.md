@@ -1,5 +1,206 @@
 # Changelog
 
+## 1.7.0
+
+Everything that changed since 1.6.1. Everyone in the party needs this version, and the Steam helper changed, so update every PC.
+
+**Menus**
+- New Party page: the party as callsign cards with ready status, free places you click to invite, and help for every button.
+- Party Settings has its own page, laid out like the game's Controls page.
+- Invite Friends scrolls, searches as you type and shows each friend's details. In the lobby and the private match lobby it opens Steam's own friend picker over the game.
+- Party invites come up in the lobby in the game's own invite pop-up, with a Join button.
+- The bar at the bottom of the lobby lists the party the way it used to list a network, and the status line at the top shows what the party is waiting for or joining.
+- The game's Key Bindings page has a **PartyUp** section. The keys also work in the lobby and in menus.
+- The game's Video, Audio, Controls and HUD pages, the Server Browser, Mods, Mod Settings and the private match screens are dark enough to read over the snowy lobby.
+
+**Servers**
+- **Find a Server** joins the busiest server with room for the whole party. **Browse Servers** lists all of them, and who would need which mods.
+- **Wait When Full:** if the leader's server is full, members wait and join as slots open.
+- **Sync and Join.** When the leader's server needs mods you don't have, PartyUp gets them from Thunderstore, turns them on and joins, without restarting the game, so you stay in the party. It asks first, and the party sees who's missing which mods. A mod with a plugin still needs a restart, and you're told so.
+
+**Private matches**
+- Party chat, the Party page and Invite Friends work in the private match lobby, and party chat shows on its map, mode and settings screens.
+- Only the leader can press Start Match or stop the countdown.
+- Loadout changes made in a private match are kept. They're saved to your own loadouts when you're back in your lobby, and carried into the next private match.
+- If you don't have the leader's mods, you can sync them or join without them.
+- Switch Teams says why when the mode has no teams to switch.
+- Stop Hosting asks first when your party is with you. If you stopped by mistake, Host Private Match opens the match you're in again.
+- The Party page shows each member's ping to the host.
+
+**In a match**
+- Party HUD: who's alive, whose Titan is ready, and who's talking.
+- Markers over party members on your team, party pings, and a marker where a party member's Titan lands.
+- Party members are highlighted on the scoreboard.
+- A quick chat wheel, and a box for party messages.
+- The countdown before you follow the leader shows on screen.
+
+**Voice chat**
+- Party voice chat, in menus and across servers: Push to Talk, Always On, Muted or Off.
+- A Voice Chat page to choose your microphone and output, with microphone gain, party volume, activation threshold, a live level and Test Microphone.
+- Unplug a headset and voice chat moves to the Windows default, then back when it returns.
+
+**Ready up**
+- AFK detection: after five minutes without input, the party doesn't wait for you, and you join when you're back.
+- Rejoin Last Match checks for newcomers on public servers too. Whoever was in the match comes straight back; anyone who joined the party since has to ready up first.
+
+**Steam, Discord and Spotify**
+- Steam and Discord show your party, match and score to friends. On Discord it says PartyUp Northstar. Discord Status in Party Settings has **Next to Northstar's**, **PartyUp Only** and **Off**.
+- When a friend asks to join from Discord, you get a notice, and **Let (name) In** on the Party page.
+- Share your Spotify song with the party, or start a Spotify Jam and give everyone a Join button.
+
+**The game's settings**
+- **Borderless** in Display Mode, on the Video page.
+- **Audio Output** on the Audio page: choose which speakers or headset the game plays on.
+
+**PartyUp Manager** (0.3.0 or newer)
+- Pick a server in the manager and the game goes there, whether it's just starting or already open, and the party follows.
+- The manager shows where you are and who's in your party. Streamer Mode leaves the names out.
+- **PartyUp Manager** under Help and Tools opens it from the game.
+
+**Fixed**
+- "The Steam relay didn't open" when following the leader to a public server while their hosting was still on.
+- Loadouts reverting on public servers.
+- A private match kept the name of the last server you were on, which could send members to that server instead.
+- Servers with long names couldn't be followed or joined.
+- The Scoreboard tab after a match closed the menus in Free for All, Gun Game, Sticks and Stones and other modes without teams. After a match with two teams it only listed one of them.
+- Capture the Flag on maps without flags could end the match for everyone at the first kill. The hosting PC now puts each team's flag where that team starts.
+- Names with accents and symbols were cut in the middle of a letter.
+- If the connection to Steam stops, PartyUp starts it again by itself. If Steam wasn't open yet, it connects once it is.
+
+**New chat commands:** `/p sync`, `/p letin`, `/p voice`, `/p find`, `/p servers`, `/p jam`, `/p settings`, `/p manager`. `/p help` lists all of them.
+
+## 1.7.0-labs.5 (labs)
+
+- **Fixed: the Scoreboard tab after a match closed the menus** in Free for All, Gun Game, Sticks and Stones and other modes without teams. It lists everyone now, best first.
+- After a match with two teams, the Scoreboard tab shows both teams with their scores. It only listed one before.
+- **Fixed: Capture the Flag on maps without flags**, like many custom maps. The match could end for everyone at the first kill. The hosting PC now puts each team's flag where that team starts. If there's no place for one, a chat message says so and the match goes on.
+
+## 1.7.0-labs.4 (labs)
+
+**Private matches**
+- **Fixed: your private match kept the name of the last server you were on.** Members could be sent to that server instead of your match. PartyUp now knows which match is your own, whatever it's called.
+- **Only the leader can press Start Match** or stop the countdown while the party's private match is open. It's greyed out for members, and older PartyUp versions can't press it either.
+- Stop Hosting asks first when your party is with you, and it's at the bottom of the list now. If you stopped by mistake, **Host Private Match** opens the match you're in again, and the same people don't have to ready up again.
+
+**Ready up**
+- **Rejoin Last Match** checks for newcomers on public servers too. Whoever was in the match comes straight back; anyone who joined the party since has to ready up first.
+- Find a Server, Browse Servers and the PartyUp Manager check once more right before joining, because looking for a server or getting mods can take a while.
+- In a match, the button says **Ready Up for the Next Match**. In the leader's private lobby it's gone, because there's nothing left to be ready for.
+
+**Joining**
+- **Fixed: servers with long names.** Members couldn't follow there ("it isn't in the server list"), and joining one from the PartyUp Manager said it timed out after you were in.
+- When someone is missing mods for your match, the party message says what they need and that Sync and Join on their Party page gets it.
+- If a server changes its name while you're joining, PartyUp still notices that you're in.
+
+**Menus**
+- The game's Video, Audio, Controls and HUD pages, the Server Browser, Mods and Mod Settings are dark enough to read over the snowy lobby.
+- When a row appears or goes away on the Party page, the highlight stays where it was, and a click that was meant for the old row doesn't count.
+- Servers and Invite Friends start in the list, so rows light up under the mouse right away. The player count, map and mode stay readable on the highlighted row.
+- The party's keys are under **PartyUp** in Key Bindings, written like the other sections.
+
+## 1.7.0-labs.3 (labs)
+
+**Servers that need mods**
+- **Sync and Join.** When the leader's server needs mods you don't have, PartyUp gets them from Thunderstore, turns them on and joins, without restarting the game, so you stay in the party. It asks first, and it's also on the Party page and under `/p sync`.
+- The party sees who's missing which mods, and when they're getting them.
+- Mods are only loaded when something has to change, so joining is quicker. If a mod still isn't on afterwards, you're told which one instead of being dropped with "Out of sync with server".
+- A mod you have twice, installed and as a download of Northstar's, no longer ends up off. The download moves to `R2Northstar\runtime\remote\partyup-copies`.
+- Private matches use the leader's mods. If you don't have them all, you can sync them or join without them.
+- Find a Server looks for one that everybody has the mods for. Browse Servers shows who would need what.
+- A mod with a plugin only loads when the game starts, so for those you're told what to do instead.
+
+**The game's settings**
+- **Borderless** in Display Mode, on the Video page: fills the screen, and switching to other programs is instant.
+- **Audio Output** on the Audio page: choose which speakers or headset the game plays on. It's the same setting as in Windows' Volume Mixer.
+
+**Discord**
+- **PartyUp instead of Northstar.** Discord Status in Party Settings has a new choice, **PartyUp Only**: Discord says Playing PartyUp Northstar, with the match, the score and your party. It turns off Northstar's own status from the next time you start the game, and picking anything else brings it back.
+- **Next to Northstar's** shows both, and is what On was before. Discord used to hide the party behind Northstar's status.
+- When someone asks to join from Discord, you get a notice, and **Let (name) In** on the Party page. There's also `/p letin`.
+
+**Party Settings**
+- Key Bindings has its own Controls heading instead of sitting under Voice Chat. Party Sounds and Voice Chat are under Audio, and AFK Detection is with following the leader.
+
+**PartyUp Manager**
+- **PartyUp Manager** under Help and Tools opens it from the game, also with `/p manager`. Needs manager 0.3.0-testing.4 or newer.
+- Can I Host? is now called Network Check, the way it is in the manager.
+
+**Fixed**
+- The menus didn't load with 1.7.0-labs.2 (a compile error in PartyUp Manager's script).
+- Steam and Discord no longer say you're in the lobby while you're in the main menu.
+- Reasons why Discord or Steam refused something are in the Northstar log.
+
+## 1.7.0-labs.2 (labs)
+
+Everyone in the party needs this version for voice chat.
+
+**Voice chat**
+- New Voice Chat page, on the Party page and in Party Settings: pick your microphone and your output, and set microphone gain, party volume and activation threshold, with a live level.
+- Four modes: Push to Talk, Always On, Muted and Off. Always On only sends you when you're louder than the threshold.
+- Test Microphone lets you hear yourself the way the party would.
+- A key to mute your microphone, next to Party Push to Talk in Key Bindings. The party list in a match shows when you're muted or talking.
+- Unplug a headset and voice chat moves to the Windows default, then back when it returns.
+
+**Keys**
+- Push to talk and the other party keys now work in the lobby and in menus. They only worked in matches before. While you type, they stay letters.
+
+**PartyUp Manager**
+- **Join from the PartyUp Manager.** Pick a server in the manager (0.3.0-testing.3 or newer) and the game goes there, whether it's just starting or already open, and the party follows. In a match it asks before you leave. The usual rules apply: only the leader picks, once everyone is ready.
+- The manager shows where you are and who's in your party. Streamer Mode leaves the names out.
+- When a server needs mods you don't have, or a password, the message says where you can join it from.
+
+**More reliable**
+- If the connection to Steam stops, PartyUp starts it again by itself. If Steam wasn't open yet, it connects once it is.
+- Inviting someone to a full party, or who's already in it, says so. Rejoin says why when there's nothing to rejoin.
+- Names with accents and symbols are no longer cut in the middle of a letter.
+
+## 1.7.0-labs.1 (labs)
+
+Everything on the roadmap up to 2.0, for playtesting. Everyone in the party needs this version.
+
+**Menus**
+- New Party page: the party as callsign cards with ready status, free places you click to invite, and help for every button.
+- Party Settings is its own page, laid out like the game's Controls page.
+- Key Bindings and the private match screens are darker, so they're readable over the snowy holiday lobby.
+- Invite Friends and Servers scroll, search as you type, and show each friend's or server's details.
+- Party invites come up in the lobby in the game's own invite pop-up, with a Join button.
+- The bar at the bottom of the lobby lists the party the way it used to list a network, and the status line at the top shows what the party is waiting for or joining.
+
+**Servers**
+- Find a Server joins the busiest server with room for the whole party. Browse Servers lists all of them.
+- Wait When Full: if the leader's server is full, members wait and join as slots open.
+
+**Private matches**
+- Party chat shows in the private match lobby, and on its map, mode and settings screens.
+- Party and Invite Friends are at the bottom of the private match lobby.
+- Switch Teams says why when the mode has no teams to switch.
+- The Party page shows each member's ping to the host.
+
+**In a match**
+- Party HUD: who's alive, whose Titan is ready, and who's talking.
+- Markers over party members on your team, party pings, and a marker where a party member's Titan lands.
+- Party members are highlighted on the scoreboard.
+- Quick chat wheel, and a box for party messages.
+- The countdown before you follow the leader shows on screen.
+
+**Voice, status and sharing**
+- Party voice chat, in menus and across servers: push to talk, open mic or off. Set the key in Key Bindings.
+- AFK detection: after five minutes without input, the party doesn't wait for you, and you join when you're back.
+- Steam and Discord show your party and match to friends. On Discord it says PartyUp Northstar, and friends with the game open can join from there. Turn it off with Discord Status in Party Settings.
+- Share your Spotify song with the party, or start a Spotify Jam and give everyone a Join button.
+- Invite Friends in the lobby and the private match lobby opens Steam's own friend picker over the game. The Party page has the full list, which also opens if Steam's can't.
+
+**Keys:** the game's Key Bindings page has a Party section.
+
+## 1.6.2-alpha.1 (alpha)
+
+- **Loadout changes made in a private match are kept.** The host's server only has a stand-in copy of your data, so edits made there used to vanish when you left. They're now saved to your own loadouts when you're back in your own lobby, and carried into your next private match if you go straight to another one. Anything you haven't unlocked yourself is reported instead of saved.
+- **Loadouts no longer revert on public servers.** PartyUp only re-sends your loadouts in a private match you joined through the relay, after that join has actually happened, never on a public server, even if the leader's hosting was left on or you joined another server from the browser.
+
+## 1.6.2-beta.1 (beta)
+
+- **Fixed: "the Steam relay didn't open" when following the leader to a public server.** If the leader's private match hosting was still on when they joined a public server straight from the server browser, members tried to reach that server through the Steam relay and failed three times. The leader now turns hosting off as soon as they're in a match that didn't start from their own private lobby, and members join any server that's in the server list the normal way, even if the leader's hosting was left on.
+
 ## 1.6.1
 
 Fixes for following the leader, joining private matches and loadouts, plus Invite Recents and clearer ready status. Install it on every PC in the party.

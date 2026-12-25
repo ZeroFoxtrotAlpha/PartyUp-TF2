@@ -1,0 +1,556 @@
+resource/ui/menus/partyup_settings.menu
+{
+	// PartyUp: Party Settings, laid out like the game's Controls page.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+		Title
+		{
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"Party Settings"
+		}
+
+		ImgTopBar
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
+		}
+
+		MatchmakingStatus
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
+		}
+
+		ImgFollowHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					160
+		}
+
+		LblFollowHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Following the Leader"
+			pin_to_sibling			ImgFollowHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchFollow
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					SwchColorblind
+			navDown					SwchDelay
+			pin_to_sibling			ImgFollowHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_follow"
+			tabPosition				1
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchDelay
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchFollow
+			navDown					SwchWait
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_follow_delay"
+			list
+			{
+				"Right Away"	0
+				"4 Seconds"	4
+				"8 Seconds"	8
+				"15 Seconds"	15
+				"30 Seconds"	30
+			}
+		}
+
+		SwchWait
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchDelay
+			navDown					SwchAfk
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_wait"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchAfk
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchWait
+			navDown					SwchHud
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_afk"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		ImgMatchHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					390
+		}
+
+		LblMatchHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"In a Match"
+			pin_to_sibling			ImgMatchHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchHud
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					SwchAfk
+			navDown					SwchMarkers
+			pin_to_sibling			ImgMatchHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_hud"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchMarkers
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchHud
+			navDown					SwchCompact
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_markers"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		ImgChatHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					96
+			ypos					540
+		}
+
+		LblChatHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Party Chat"
+			pin_to_sibling			ImgChatHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchCompact
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					SwchMarkers
+			navDown					SwchColorblind
+			pin_to_sibling			ImgChatHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_compact"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchColorblind
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchCompact
+			navDown					SwchFollow
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_colorblind"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		DescriptionBack
+		{
+			ControlName				RuiPanel
+			xpos					96
+			ypos					690
+			wide					791
+			tall					230
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					120
+			ypos					706
+			wide					743
+			tall					198
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		ImgControlsHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					160
+		}
+
+		LblControlsHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Controls"
+			pin_to_sibling			ImgControlsHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		BtnKeys
+		{
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			xpos					-22
+			navUp					SwchDiscord
+			navDown					SwchSounds
+			pin_to_sibling			ImgControlsHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		ImgAudioHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					270
+		}
+
+		LblAudioHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Audio"
+			pin_to_sibling			ImgAudioHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchSounds
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					BtnKeys
+			navDown					BtnVoice
+			pin_to_sibling			ImgAudioHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_sounds"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		BtnVoice
+		{
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			navUp					SwchSounds
+			navDown					SwchPrivate
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		ImgPrivacyHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					420
+		}
+
+		LblPrivacyHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Privacy"
+			pin_to_sibling			ImgPrivacyHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchPrivate
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					BtnVoice
+			navDown					SwchDnd
+			pin_to_sibling			ImgPrivacyHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_private"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchDnd
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchPrivate
+			navDown					SwchStreamer
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_dnd"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+				"Favorites Only"	2
+			}
+		}
+
+		SwchStreamer
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchDnd
+			navDown					SwchSong
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_streamer"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		ImgSharingHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					610
+		}
+
+		LblSharingHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Sharing"
+			pin_to_sibling			ImgSharingHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		SwchSong
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			xpos					-22
+			navUp					SwchStreamer
+			navDown					SwchDiscord
+			pin_to_sibling			ImgSharingHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_song"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchDiscord
+		{
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			navUp					SwchSong
+			navDown					BtnKeys
+			pin_to_sibling			SwchSong
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_discord"
+			list
+			{
+				"#SETTING_OFF"	0
+				"Next to Northstar's"	1
+				"PartyUp Only"	2
+			}
+		}
+
+		ImgNameHeader
+		{
+			ControlName				ImagePanel
+			InheritProperties		SubheaderBackground
+			xpos					950
+			ypos					760
+		}
+
+		LblNameHeader
+		{
+			ControlName				Label
+			InheritProperties		SubheaderText
+			labelText				"Party Name"
+			pin_to_sibling			ImgNameHeader
+			pin_corner_to_sibling	LEFT
+			pin_to_sibling_corner	LEFT
+		}
+
+		TxtName
+		{
+			ControlName				TextEntry
+			xpos					972
+			ypos					812
+			wide					560
+			tall					40
+			zpos					3
+			visible					1
+			enabled					1
+			textHidden				0
+			editable				1
+			maxchars				24
+			font					Default_27
+			allowRightClickMenu		0
+			allowSpecialCharacters	1
+			unicode					1
+		}
+
+		BtnName
+		{
+			ControlName				RuiButton
+			InheritProperties		RuiSmallButton
+			wide					170
+			xpos					10
+			pin_to_sibling			TxtName
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			InheritProperties		FooterButtons
+		}
+	}
+}

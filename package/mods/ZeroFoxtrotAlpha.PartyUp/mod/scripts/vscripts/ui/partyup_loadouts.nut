@@ -15,6 +15,7 @@ untyped
 
 global function PartyUp_LoadoutsThink
 global function PartyUp_LoadoutsRelayJoined
+global function PartyUp_LoadoutsLeftRelay
 
 const float SNAPSHOT_INTERVAL = 10.0
 const float APPLY_SETTLE = 2.0       // after a map loads, give persistence a moment
@@ -73,13 +74,44 @@ struct
 	// the player makes during the match are kept for the next map.
 	table<string, string> afterApply = {}
 	float watchAt = -99.0
+	// The relay match's server name (read once we're in it), to notice when we're on some other
+	// server. And whether the relay connect has actually taken us off the server we were on.
+	string relayServer = ""
+	bool sawReconnect = false
+	float relayJoinedAt = -99.0
+	string serverAtJoin = ""
+	int pilotSpawnAtApply = -1
+	int titanSpawnAtApply = -1
+
+	// Loadout edits made during a relay match. The host's server only has a stand-in copy of
+	// our data, so they're written to our own loadouts when we're back in our own lobby.
+	table<string, string> pending = {}
+	int pendingPilotSpawn = -1
+	int pendingTitanSpawn = -1
+	bool writingBack = false
 } file
 
 // The member's relay join started (from FollowTo).
-void function PartyUp_LoadoutsRelayJoined()
+void function PartyUp_LoadoutsRelayJoined( string serverName = "" )
 {
 	file.relayJoined = true
 	file.appliedLevel = ""
+	file.relayServer = ""
+	file.sawReconnect = false
+	file.relayJoinedAt = Time()
+	file.serverAtJoin = PartyUp_CurrentServer() // "" in our own lobby
+}
+
+// We're joining a normal (master-server) server: whatever comes next isn't a relay match, so
+// our loadouts must not be pushed there. Edits from the relay match stay pending.
+void function PartyUp_LoadoutsLeftRelay()
+{
+	file.relayJoined = false
+	file.appliedLevel = ""
+	file.afterApply = {}
+	file.relayServer = ""
+	file.sawReconnect = false
+	file.snapshotAt = -99.0
 }
 
 void function PartyUp_LoadoutsThink( table st )
@@ -87,15 +119,39 @@ void function PartyUp_LoadoutsThink( table st )
 	// The leader stopped hosting through the relay (or we left the party): whatever we're on
 	// now isn't a relay match.
 	if ( file.relayJoined && !( "hostKind" in st && st.hostKind == "relay" && "inParty" in st && st.inParty ) )
+		PartyUp_LoadoutsLeftRelay()
+	// The leader's server is in the server list: a public server, not the relay match.
+	if ( file.relayJoined && "serverId" in st && st.serverId != "" )
+		PartyUp_LoadoutsLeftRelay()
+	// We're on a different server than the relay match (joined one from the server browser).
+	if ( file.relayJoined && file.relayServer != "" && IsConnected() && IsFullyConnected() )
 	{
-		file.relayJoined = false
-		file.appliedLevel = ""
-		file.afterApply = {}
-		file.snapshotAt = -99.0
+		string here = PartyUp_CurrentServer()
+		if ( here != "" && here != file.relayServer )
+			PartyUp_LoadoutsLeftRelay()
+	}
+
+	// Until the relay connect has taken us off the server we were on, we're still on that one:
+	// never apply there. If it never happens (the join failed), forget the relay join.
+	if ( file.relayJoined && !file.sawReconnect )
+	{
+		// Off the old server: disconnected, loading, or already on another one (the UI may not
+		// get a moment during a fast load, so a different server name counts too).
+		if ( !IsConnected() || !IsFullyConnected() || PartyUp_CurrentServer() != file.serverAtJoin )
+			file.sawReconnect = true
+		else if ( Time() - file.relayJoinedAt > 30.0 )
+			PartyUp_LoadoutsLeftRelay()
 	}
 
 	if ( !file.relayJoined )
 	{
+		// Back in our own lobby with edits from a relay match: save them to our own loadouts.
+		if ( ( file.pending.len() > 0 || file.pendingPilotSpawn >= 0 || file.pendingTitanSpawn >= 0 ) && !file.writingBack
+			&& IsConnected() && IsFullyConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
+		{
+			thread PartyUp_LoadoutsWriteBack()
+			return
+		}
 		// Our own data: remember it now and then.
 		if ( Time() - file.snapshotAt >= SNAPSHOT_INTERVAL )
 		{
@@ -108,14 +164,11 @@ void function PartyUp_LoadoutsThink( table st )
 	// Back in our own lobby: the relay match is over, our own data is back.
 	if ( IsConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
 	{
-		file.relayJoined = false
-		file.appliedLevel = ""
-		file.afterApply = {}
-		file.snapshotAt = -99.0
+		PartyUp_LoadoutsLeftRelay()
 		return
 	}
 
-	if ( file.applying || !IsConnected() || !IsFullyConnected() )
+	if ( file.applying || !file.sawReconnect || !IsConnected() || !IsFullyConnected() )
 		return
 	string level = uiGlobal.loadedLevel
 	if ( level == "" )
@@ -133,7 +186,7 @@ void function PartyUp_LoadoutsThink( table st )
 	if ( file.snapshot.len() == 0 )
 	{
 		file.appliedLevel = level
-		PU_LoadoutNotice( "Couldn't bring your loadouts into this match: PartyUp hadn't seen them yet. Open your own lobby once before joining." )
+		PU_LocalNotice( "Couldn't bring your loadouts into this match: PartyUp hadn't seen them yet. Open your own lobby once before joining." )
 		return
 	}
 	thread PartyUp_LoadoutsApply( level )
@@ -179,6 +232,14 @@ void function PartyUp_LoadoutsSnapshot()
 		printt( "[PartyUp] Couldn't read your loadouts: " + ex )
 		return
 	}
+	// Edits from a relay match that aren't saved yet win over what's stored, so the next relay
+	// match brings them too.
+	foreach ( key, value in file.pending )
+		snap[ key ] <- value
+	if ( file.pendingPilotSpawn >= 0 )
+		file.pilotSpawn = file.pendingPilotSpawn
+	if ( file.pendingTitanSpawn >= 0 )
+		file.titanSpawn = file.pendingTitanSpawn
 	file.snapshot = snap
 }
 
@@ -199,6 +260,15 @@ void function PartyUp_LoadoutsApply( string level )
 	wait APPLY_SETTLE
 	if ( !PartyUp_PersistenceReady() || uiGlobal.loadedLevel != level )
 		return
+	// Only ever into the relay match: never push loadouts onto a public server, where they'd
+	// overwrite the player's real ones.
+	if ( !file.relayJoined || !file.sawReconnect )
+		return
+	string here = PartyUp_CurrentServer()
+	if ( file.relayServer == "" )
+		file.relayServer = here
+	else if ( here != "" && here != file.relayServer )
+		return
 
 	// Progression stays as the player set it (Northstar sends that preference on connect).
 
@@ -213,13 +283,13 @@ void function PartyUp_LoadoutsApply( string level )
 		table<string, string> same = {}
 		PartyUp_LoadoutsDone( level, same )
 		if ( IsLobby() )
-			PU_LoadoutNotice( "Your loadouts are ready for this match." )
+			PU_LocalNotice( "Your loadouts are ready for this match." )
 		return
 	}
 	// 1.6.1+ hosts: several values per command (PartyUp_Loadouts).
 	// Progress in party chat while waiting in the private lobby (in a match it's quiet).
 	if ( IsLobby() )
-		PU_LoadoutNotice( "Sending your loadouts to the host (" + commands.len() + " settings)..." )
+		PU_LocalNotice( "Sending your loadouts to the host (" + commands.len() + " settings)..." )
 	if ( !PartyUp_LoadoutsSendPacked( commands, level ) )
 		return
 
@@ -261,7 +331,7 @@ void function PartyUp_LoadoutsApply( string level )
 
 	if ( refused.len() == 0 )
 	{
-		PU_LoadoutNotice( "Your loadouts are ready for this match. Your loadout menus update in a moment." )
+		PU_LocalNotice( "Your loadouts are ready for this match. Your loadout menus update in a moment." )
 		return
 	}
 	array<string> shown = []
@@ -275,7 +345,7 @@ void function PartyUp_LoadoutsApply( string level )
 	string why = retry.len() == refused.len() && GetConVarBool( "ns_progression_enabled" )
 		? "The host may be on an older PartyUp: with progression on, its server sees you at level 1. Ask them to update, or turn progression off."
 		: "The host's server doesn't have them (another mod's items?)."
-	PU_LoadoutNotice( "Loadouts are back, but " + refused.len() + " item(s) couldn't be used here: " + PartyUp_JoinList( shown ) + more + ". " + why )
+	PU_LocalNotice( "Loadouts are back, but " + refused.len() + " item(s) couldn't be used here: " + PartyUp_JoinList( shown, ", " ) + more + ". " + why )
 }
 
 // The keys whose value on the host still isn't ours, after waiting `delay` for the server.
@@ -331,7 +401,7 @@ bool function PartyUp_LoadoutsSendPacked( array<string> keys, string level )
 			if ( IsLobby() && keys.len() >= 30 && i < keys.len() && percent / 25 > shownPercent / 25 && percent < 100 )
 			{
 				shownPercent = ( percent / 25 ) * 25
-				PU_LoadoutNotice( "Loadouts: " + shownPercent + "% sent..." )
+				PU_LocalNotice( "Loadouts: " + shownPercent + "% sent..." )
 			}
 			wait SEND_GAP
 		}
@@ -389,6 +459,16 @@ void function PartyUp_LoadoutsDone( string level, table<string, string> after )
 	file.afterApply = after
 	file.watchAt = Time()
 	file.appliedLevel = level
+	try
+	{
+		file.pilotSpawnAtApply = GetUIPlayer().GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
+		file.titanSpawnAtApply = GetUIPlayer().GetPersistentVarAsInt( "titanSpawnLoadout.index" )
+	}
+	catch ( ex )
+	{
+		file.pilotSpawnAtApply = -1
+		file.titanSpawnAtApply = -1
+	}
 }
 
 // Fields the server may change on its own when it fixes skin/camo pairs: not worth reporting.
@@ -405,14 +485,6 @@ string function PartyUp_DescribeKey( string key, string value )
 	if ( parts.len() < 3 )
 		return key
 	return parts[ 0 ] + " loadout " + ( parts[ 1 ].tointeger() + 1 ) + " " + parts[ 2 ] + " (" + value + ")"
-}
-
-string function PartyUp_JoinList( array<string> items )
-{
-	string out = ""
-	foreach ( i, item in items )
-		out += ( i > 0 ? ", " : "" ) + item
-	return out
 }
 
 // During a relay match: fields the player changed since we applied go into the snapshot, so
@@ -432,16 +504,114 @@ void function PartyUp_LoadoutsWatch()
 			else
 				file.snapshot[ key ] <- value
 			file.afterApply[ key ] = value
+			if ( key in file.pending )
+				file.pending[ key ] = value
+			else
+				file.pending[ key ] <- value
 		}
 	}
 	try
 	{
-		file.pilotSpawn = GetUIPlayer().GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
-		file.titanSpawn = GetUIPlayer().GetPersistentVarAsInt( "titanSpawnLoadout.index" )
+		int pilot = GetUIPlayer().GetPersistentVarAsInt( "pilotSpawnLoadout.index" )
+		int titan = GetUIPlayer().GetPersistentVarAsInt( "titanSpawnLoadout.index" )
+		file.pilotSpawn = pilot
+		file.titanSpawn = titan
+		if ( file.pilotSpawnAtApply >= 0 && pilot != file.pilotSpawnAtApply )
+			file.pendingPilotSpawn = pilot
+		if ( file.titanSpawnAtApply >= 0 && titan != file.titanSpawnAtApply )
+			file.pendingTitanSpawn = titan
 	}
 	catch ( ex )
 	{
 	}
+}
+
+// In our own lobby after a relay match: write the loadout edits made there to our own
+// loadouts, with the game's own command (our lobby is our own server, so it saves them like an
+// edit in the loadout menu). Parents go before their children, as when sending to the host.
+// Anything the game refuses here (gear we haven't unlocked ourselves) is reported and dropped.
+void function PartyUp_LoadoutsWriteBack()
+{
+	file.writingBack = true
+	OnThreadEnd( function() : ()
+	{
+		file.writingBack = false
+	} )
+
+	wait 3.0
+	if ( file.relayJoined || !IsConnected() || !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) || !PartyUp_PersistenceReady() )
+		return
+
+	entity player = GetUIPlayer()
+	table<string, string> own = {}
+	PartyUp_LoadoutsRead( player, own )
+	array<string> keys = []
+	for ( int i = 0; i < NUM_PERSISTENT_PILOT_LOADOUTS; i++ )
+		foreach ( prop in PartyUp_PilotProps() )
+			keys.append( "pilot " + i + " " + prop )
+	for ( int i = 0; i < NUM_PERSISTENT_TITAN_LOADOUTS; i++ )
+		foreach ( prop in PartyUp_TitanProps() )
+			keys.append( "titan " + i + " " + prop )
+
+	array<string> send = []
+	foreach ( key in keys )
+	{
+		if ( key in file.pending && ( !( key in own ) || own[ key ] != file.pending[ key ] ) )
+			send.append( key )
+	}
+
+	foreach ( key in send )
+	{
+		if ( file.relayJoined || !IsConnected() || !IsLobby() )
+			return // left before we finished: the rest stays pending for next time
+		ClientCommand( "SetPersistentLoadoutValue " + key + " " + file.pending[ key ] )
+		wait SEND_GAP
+	}
+	if ( file.pendingPilotSpawn >= 0 )
+	{
+		ClientCommand( "RequestPilotLoadout " + file.pendingPilotSpawn )
+		wait SEND_GAP
+	}
+	if ( file.pendingTitanSpawn >= 0 )
+	{
+		ClientCommand( "RequestTitanLoadout " + file.pendingTitanSpawn )
+		wait SEND_GAP
+	}
+
+	wait 2.0
+	if ( file.relayJoined || !IsConnected() || !IsLobby() || !PartyUp_PersistenceReady() )
+		return
+	table<string, string> after = {}
+	PartyUp_LoadoutsRead( GetUIPlayer(), after )
+	array<string> refused = []
+	foreach ( key in send )
+	{
+		if ( key in after && after[ key ] != file.pending[ key ] && !PartyUp_IsCosmeticKey( key ) )
+			refused.append( PartyUp_DescribeKey( key, file.pending[ key ] ) )
+	}
+	int saved = send.len()
+	file.pending = {}
+	file.pendingPilotSpawn = -1
+	file.pendingTitanSpawn = -1
+	file.snapshotAt = -99.0 // re-read our now-updated loadouts
+	thread PartyUp_RefreshLoadoutMenus()
+
+	if ( saved == 0 )
+		return
+	if ( refused.len() == 0 )
+	{
+		PU_LocalNotice( "Saved the loadout changes you made in the private match." )
+		return
+	}
+	array<string> shown = []
+	foreach ( item in refused )
+	{
+		if ( shown.len() == 3 )
+			break
+		shown.append( item )
+	}
+	string more = refused.len() > shown.len() ? " and " + ( refused.len() - shown.len() ) + " more" : ""
+	PU_LocalNotice( "Saved your loadout changes from the private match, except " + PartyUp_JoinList( shown, ", " ) + more + ": you haven't unlocked those yourself." )
 }
 
 // Every loadout field of the player as the connected server has it ("" on a read error).
@@ -497,11 +667,6 @@ void function PartyUp_LoadoutsDiff( entity player, string kind, int count, array
 				commands.append( key )
 		}
 	}
-}
-
-void function PU_LoadoutNotice( string text )
-{
-	PartyUp_Notice( text )
 }
 
 string function PU_Replace( string s, string from, string to )

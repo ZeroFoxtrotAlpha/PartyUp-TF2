@@ -2,6 +2,111 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0
+
+Everything that changed since 0.2.1. Works together with PartyUp 1.7.0.
+
+**New**
+- **New window.** Sidebar with Play always at the bottom, a new Home, progress for every download, Cancel, and pop-up notices. It remembers its size.
+- **Servers.** Who's playing what on Northstar right now, with search, mode and region filters, and the mods each server needs.
+- **Join** gets the mods you're missing from Thunderstore, turns them on and joins. With PartyUp 1.7.0 it works while the game is open, and your party follows. Without it, or for a mod with a plugin, the game restarts.
+- **Mods.** Browse Thunderstore's Northstar mods and install them with everything they need. Update one or all, switch on and off, go to an older version, remove (with Undo).
+- **Home** shows how many pilots are online, the busiest servers, which Steam friends are in Titanfall 2, and where you and your party are while you play.
+- **Says which mod broke the game.** If a mod keeps the game's menus or a match from loading, Home names it. For PartyUp there's a button to go back to the version you had, and any other mod can be switched off right there. A PartyUp build that didn't load isn't offered as an update again.
+- **Playing With:** use your Titanfall 2 folder or an r2modman / Thunderstore Mod Manager profile, for Play, Join and Mods.
+- **Back to Game** brings Titanfall 2 to the front, and **PartyUp Manager** on the game's Party page opens this window.
+- F5 refreshes, Ctrl+1 to Ctrl+7 switch pages, Esc closes details.
+
+**Changed**
+- Network checks by itself when you open it, and no longer shows your PC's address.
+- Nothing is downloaded while you play. The manager can minimize when the game starts.
+- Waits until Titanfall 2 has really closed before it changes files, and says so if it doesn't close.
+- If an update or a restore can't finish, for example because a file is in use, you keep the version and the backup you had.
+- Opening the manager a second time brings up the window that's already open.
+- Release dates are in your own time zone.
+- Updating Northstar keeps its Discord status off if you picked **PartyUp Only** in Party Settings. Removing PartyUp or switching it off turns Northstar's status back on.
+
+**Fixed**
+- r2modman and Thunderstore Mod Manager profiles were never found.
+- Launching a profile whose path has a space in it, which is every Thunderstore Mod Manager profile, used the wrong folder.
+- Switching a mod on or off could make Northstar throw away its mod list if that file didn't exist yet.
+
+**Good to know**
+- No ping in the server list: Northstar doesn't give out server addresses until you join.
+
+## 0.3.0-testing.6
+
+Works together with PartyUp 1.7.0-labs.5.
+
+- **Says which mod broke the game.** If a mod keeps the game's menus or a match from loading, Home names it. For PartyUp there's a button to go back to the version you had, and any other mod can be switched off right there.
+- A PartyUp build that didn't load on your PC isn't offered as an update again. You can still install it on Versions.
+
+## 0.3.0-testing.5
+
+Works together with PartyUp 1.7.0-labs.4.
+
+- **Fixed: "Couldn't join" after you got in.** Servers with long names weren't recognized, so the join looked like it had timed out. Servers also shows which one you're on again.
+- **Home knows private matches.** It says whether you're in your own or your party leader's, and whether your party can get in.
+- As party leader, Home shows how many still have to ready up before you can pick a server.
+- Release dates are in your own time zone.
+- Network Check has the same name as in the game, and no longer shows your PC's address.
+
+## 0.3.0-testing.4
+
+Works together with PartyUp 1.7.0-labs.3.
+
+- **Servers that need mods don't restart the game anymore.** With PartyUp 1.7.0-labs.3 or newer, Titanfall 2 gets the mods, turns them on and joins while it runs, so you stay in your party. A mod with a plugin still needs a restart.
+- **The same words and filters as in the game.** Sync and Join, Browse Servers, Hide Empty, and Hide Full, which becomes Room for your whole party while you're in one.
+- **PartyUp Manager** under Help and Tools on the game's Party page opens this window.
+- Updating Northstar keeps its Discord status off if you picked **PartyUp Only** in Party Settings. Removing PartyUp or switching it off turns Northstar's status back on.
+
+## 0.3.0-testing.3
+
+Works together with PartyUp 1.7.0-labs.2.
+
+- **Fixed: joining a server broke the game's menus** ("COMPILE ERROR" in PartyUp Manager Join). The manager removes the faulty script when it opens.
+- **Join works while Titanfall 2 is open.** With PartyUp 1.7.0-labs.2 or newer, the game goes straight to the server and your party follows. In a match it asks before you leave. A server that needs other mods still restarts the game.
+- PartyUp also does the joining when the game starts, so nothing extra is installed for it. An older PartyUp still gets the small script, which is removed after the game closes.
+- **Home** shows where you are (lobby, private match or server) and who's in your party. If a join fails, a notice says why.
+- **Back to Game** brings Titanfall 2 to the front.
+- Servers says so when only your party leader can pick, when someone still has to ready up, and when your party won't fit.
+- Stays out of the way while you play: nothing is downloaded, and it only checks now and then whether the game is still open.
+- Waits until Titanfall 2 has really closed before it changes files, and says so if it doesn't close.
+- If an update or a restore can't finish, for example because a file is in use, you keep the version and the backup you had.
+- Opening the manager a second time brings up the window that's already open.
+- **Network** checks by itself when you open it, and you can keep using the manager while it does.
+
+## 0.3.0-testing.2
+
+- Has the fixes from 0.2.1. Home reads PartyUp's full version from the installed files, so an unreleased build shows as unreleased, and a beta, alpha or Labs build is pointed out when it isn't from the channel you picked. Test builds installed from a zip file get offered the finished version.
+- **Check for Updates** on Home, next to Your Setup. It checks everything there again, finds Titanfall 2 if it moved, and refreshes servers and mods too.
+- Versions says so when the build you have isn't released.
+- Home no longer shows a check mark before the first online check has answered.
+
+## 0.3.0-testing.1
+
+Not released on its own; everything here is in 0.3.0-testing.2.
+
+New look, a server list, and a full mod manager. Not tried on Windows or in the game yet, so expect rough edges.
+
+**New**
+- **New window.** Sidebar with Play always at the bottom, a proper Home, progress for every download, Cancel, and pop-up notices. It remembers its size.
+- **Servers.** Who's playing what on Northstar right now, with search, mode and region filters. Pick a server to see the mods it needs. **Join** gets the missing ones from Thunderstore in the exact version, switches off what the server doesn't allow, starts the game and joins. The next normal Play puts your mods back the way they were.
+- **Mods.** Browse Thunderstore's Northstar mods and install them with everything they need. Update one or all, switch on and off, go to an older version, remove (with Undo).
+- **Home** shows how many pilots are online, the busiest servers, and which Steam friends are in Titanfall 2.
+- **Playing With:** use your Titanfall 2 folder or an r2modman / Thunderstore Mod Manager profile, for Play, Join and Mods.
+- **Tools:** the manager can minimize when the game starts.
+- F5 refreshes, Ctrl+1 to Ctrl+7 switch pages, Esc closes details.
+
+**Fixed**
+- r2modman and Thunderstore Mod Manager profiles were never found (the manager looked in the wrong folder).
+- Launching a profile whose path has a space in it, which is every Thunderstore Mod Manager profile, used the wrong folder.
+- Switching a mod on or off could make Northstar throw away its mod list if that file didn't exist yet.
+
+**Good to know**
+- No ping in the server list: Northstar doesn't give out server addresses until you join.
+- Joining a server uses a small script mod that's only there for that launch. If a join goes wrong, press Play instead; that removes it.
+
 ## 0.2.1
 
 - Fixed Home showing a test build as **OK** and "stable channel". It reads the full version from the installed files now (`1.7.0-labs.1`, not `1.7.0`), and a build that isn't on GitHub shows as **Unreleased**. A beta, alpha or Labs build shows its channel unless that's the channel you picked.

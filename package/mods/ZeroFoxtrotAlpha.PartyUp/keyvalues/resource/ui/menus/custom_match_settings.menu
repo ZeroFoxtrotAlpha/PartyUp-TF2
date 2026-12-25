@@ -1,0 +1,36 @@
+resource/ui/menus/custom_match_settings.menu
+{
+	menu
+	{
+		// PartyUp: dark enough to read on any lobby, snow included.
+
+		PartyUpShade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			zpos					-1
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		// The match lobby's chat, on this screen too.
+
+		PartyUpChat
+		{
+			ControlName				CBaseHudChat
+			InheritProperties		ChatBox
+			xpos					96
+			ypos					828
+			wide					1000
+			tall					140
+			zpos					5
+			visible					1
+			enabled					1
+			destination				"match"
+			messageModeAlwaysOn		1
+		}
+	}
+}

@@ -1,0 +1,16 @@
+{
+	"Name": "PartyUp Manager Join",
+	"Description": "Joins the server you picked in the PartyUp Manager. The manager adds this for that launch only and removes it on the next Play.",
+	"Version": "1.0.0",
+	"LoadPriority": 2,
+	"RequiredOnClient": false,
+	"Scripts": [
+		{
+			"Path": "ui/manager_join.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "ManagerJoin_Init"
+			}
+		}
+	]
+}

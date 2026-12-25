@@ -1,11 +1,12 @@
 //! Northstar itself: find the installed version, check GitHub for the newest release, and
-//! install or update it into the Titanfall 2 folder (what FlightCore does). Also lists the
-//! Northstar mods installed in a folder or a mod manager profile. No UI here.
+//! install or update it into the Titanfall 2 folder (what FlightCore does). No UI here.
 
 use crate::core::*;
+use crate::http::*;
+use crate::modman::parse_mod_json;
 use std::fs;
 use std::io::{Cursor, Read};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub const NORTHSTAR_RELEASES_API: &str = "https://api.github.com/repos/R2Northstar/Northstar/releases?per_page=10";
 pub const NORTHSTAR_RELEASES_PAGE: &str = "https://github.com/R2Northstar/Northstar/releases";
@@ -15,11 +16,24 @@ const CORE_MODS: [&str; 3] = ["Northstar.Client", "Northstar.Custom", "Northstar
 /// Files people edit; an update keeps the existing copy.
 const KEEP_IF_PRESENT: [&str; 2] = ["ns_startup_args.txt", "ns_startup_args_dedi.txt"];
 
+/// Northstar's own Discord status. PartyUp gives it the other name to turn it off, because
+/// Northstar loads every file that ends in ".dll".
+const DISCORD: &str = "DiscordRPC.dll";
+const DISCORD_OFF: &str = "DiscordRPC.dll.off";
+
+/// Turns Northstar's own Discord status back on, for when PartyUp goes away. `r2` is the
+/// Northstar folder.
+pub fn discord_back_on(r2: &Path) {
+    let plugins = r2.join("plugins");
+    if plugins.join(DISCORD_OFF).is_file() && !plugins.join(DISCORD).exists() {
+        let _ = fs::rename(plugins.join(DISCORD_OFF), plugins.join(DISCORD));
+    }
+}
+
 #[derive(Clone)]
 pub struct NorthstarRelease {
     pub version: String,
     pub zip_url: String,
-    pub notes: String,
 }
 
 /// The installed Northstar version, from Northstar.Client's mod.json. None when Northstar isn't
@@ -28,8 +42,8 @@ pub fn northstar_version(game: &Path) -> Option<String> {
     if !game.join("NorthstarLauncher.exe").is_file() {
         return None;
     }
-    let m = read_mod_json(&game.join("R2Northstar").join("mods").join("Northstar.Client").join("mod.json"))?;
-    Some(m.1).filter(|v| !v.is_empty())
+    let info = parse_mod_json(&fs::read(game.join("R2Northstar").join("mods").join("Northstar.Client").join("mod.json")).ok()?);
+    Some(info.version).filter(|v| !v.is_empty())
 }
 
 /// The newest stable Northstar release on GitHub with a release zip.
@@ -59,17 +73,16 @@ pub fn northstar_latest() -> Result<NorthstarRelease, String> {
         return Ok(NorthstarRelease {
             version: tag,
             zip_url: zip["browser_download_url"].as_str().unwrap_or("").to_string(),
-            notes: r["body"].as_str().unwrap_or("").to_string(),
         });
     }
     Err("GitHub lists no Northstar release with a download.".into())
 }
 
 /// Downloads Northstar's release zip, trying once more if what arrived isn't a whole zip.
-pub fn download_northstar(url: &str) -> Result<Vec<u8>, String> {
+pub fn download_northstar(url: &str, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<Vec<u8>, String> {
     let mut last = String::new();
     for _ in 0..2 {
-        match http_get(url, "application/octet-stream") {
+        match http_get_with(url, "application/octet-stream", 30, on_progress) {
             Ok(data) => match northstar_prefix(&data) {
                 Ok(_) => return Ok(data),
                 Err(e) => {
@@ -77,6 +90,7 @@ pub fn download_northstar(url: &str) -> Result<Vec<u8>, String> {
                     last = format!("{e} Got {:.1} MB, starting with: {start}", data.len() as f64 / 1_048_576.0);
                 }
             },
+            Err(e) if e == CANCELLED => return Err(e),
             Err(e) => last = e,
         }
     }
@@ -120,7 +134,11 @@ pub fn install_northstar(game: &Path, zip_bytes: &[u8]) -> Result<String, String
         if rel.is_empty() {
             continue;
         }
-        let out = game.join(rel);
+        let mut out = game.join(rel);
+        // Turned off in PartyUp: it stays off.
+        if out.file_name().is_some_and(|n| n.eq_ignore_ascii_case(DISCORD)) && out.with_file_name(DISCORD_OFF).is_file() && !out.exists() {
+            out.set_file_name(DISCORD_OFF);
+        }
         if file.is_dir() {
             fs::create_dir_all(&out).map_err(|e| denied(&out, e))?;
             continue;
@@ -131,7 +149,7 @@ pub fn install_northstar(game: &Path, zip_bytes: &[u8]) -> Result<String, String
         if let Some(parent) = out.parent() {
             fs::create_dir_all(parent).map_err(|e| denied(parent, e))?;
         }
-        let mut data = Vec::with_capacity(file.size() as usize);
+        let mut data = Vec::with_capacity(file.size().min(256 << 20) as usize);
         file.read_to_end(&mut data).map_err(|e| e.to_string())?;
         fs::write(&out, data).map_err(|e| denied(&out, e))?;
     }
@@ -141,91 +159,4 @@ pub fn install_northstar(game: &Path, zip_bytes: &[u8]) -> Result<String, String
 
 fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
     (s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix)).then(|| &s[prefix.len()..])
-}
-
-fn denied(path: &Path, e: std::io::Error) -> String {
-    if e.kind() == std::io::ErrorKind::PermissionDenied {
-        format!(
-            "Windows didn't allow writing {}.\n\nIf Titanfall 2 is in Program Files (EA app installs often are), close the manager and start it again with right-click > Run as administrator.",
-            path.display()
-        )
-    } else {
-        format!("Can't write {}: {e}", path.display())
-    }
-}
-
-// ---------------------------------------------------------------- installed mods
-
-#[derive(Clone)]
-pub struct InstalledMod {
-    pub name: String,
-    pub version: String,
-    pub enabled: bool,
-    /// One of Northstar's own mods (Northstar.Client, .Custom, .CustomServers).
-    pub core: bool,
-    /// Installed as a package (R2Northstar\packages), the way mod managers and PartyUp install.
-    pub package: bool,
-}
-
-/// Name and version from a mod.json. Northstar accepts comments and trailing commas there, so
-/// this falls back to picking the two strings out by hand.
-fn read_mod_json(path: &Path) -> Option<(String, String)> {
-    let text = fs::read_to_string(path).ok()?;
-    let text = text.trim_start_matches('\u{feff}');
-    if let Ok(v) = serde_json::from_str::<serde_json::Value>(text) {
-        let name = v["Name"].as_str().unwrap_or("").to_string();
-        let version = v["Version"].as_str().unwrap_or("").to_string();
-        return Some((name, version));
-    }
-    let pick = |key: &str| -> String {
-        let needle = format!("\"{key}\"");
-        text.find(&needle)
-            .and_then(|i| {
-                let rest = &text[i + needle.len()..];
-                let rest = &rest[rest.find(':')? + 1..];
-                let start = rest.find('"')? + 1;
-                let end = rest[start..].find('"')? + start;
-                Some(rest[start..end].to_string())
-            })
-            .unwrap_or_default()
-    };
-    Some((pick("Name"), pick("Version")))
-}
-
-/// Every Northstar mod in an R2Northstar folder (the game's or a profile's), Northstar's own
-/// mods first, then the rest by name.
-pub fn installed_mods(northstar: &Path) -> Vec<InstalledMod> {
-    let enabled: serde_json::Value = fs::read_to_string(northstar.join("enabledmods.json"))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_else(|| serde_json::json!({}));
-    let is_on = |name: &str, version: &str| match enabled.get(name) {
-        Some(serde_json::Value::Bool(b)) => *b,
-        Some(serde_json::Value::Object(versions)) => match versions.get(version) {
-            Some(serde_json::Value::Bool(b)) => *b,
-            _ => !versions.values().all(|v| v == &serde_json::Value::Bool(false)) || versions.is_empty(),
-        },
-        _ => true,
-    };
-    let subdirs = |p: &Path| -> Vec<PathBuf> { fs::read_dir(p).map(|e| e.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect()).unwrap_or_default() };
-
-    let mut out = Vec::new();
-    let mut add = |dir: &Path, package: bool| {
-        if let Some((name, version)) = read_mod_json(&dir.join("mod.json")) {
-            let name = if name.is_empty() { dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default() } else { name };
-            let enabled = is_on(&name, &version);
-            let core = CORE_MODS.iter().any(|c| c.eq_ignore_ascii_case(&name));
-            out.push(InstalledMod { name, version, enabled, core, package });
-        }
-    };
-    for dir in subdirs(&northstar.join("mods")) {
-        add(&dir, false);
-    }
-    for pkg in subdirs(&northstar.join("packages")) {
-        for dir in subdirs(&pkg.join("mods")) {
-            add(&dir, true);
-        }
-    }
-    out.sort_by(|a, b| b.core.cmp(&a.core).then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase())));
-    out
 }

@@ -3,11 +3,18 @@
 //! game. No UI here.
 
 use crate::core::*;
-use std::path::PathBuf;
+use crate::http::CANCELLED;
+use crate::sys;
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 pub const TF2_STEAM_INSTALL: &str = "steam://install/1237970";
-pub const TF2_STORE_PAGE: &str = "https://store.steampowered.com/app/1237970/";
+
+/// How a launch reports what it's doing, and finds out it should stop.
+pub struct Progress<'a> {
+    pub step: &'a dyn Fn(&str),
+    pub cancelled: &'a dyn Fn() -> bool,
+}
 
 /// Steam's exe: the one chosen under Tools, else the one Steam registered.
 pub fn steam_exe() -> Option<PathBuf> {
@@ -20,9 +27,7 @@ pub fn steam_installed() -> bool {
 
 /// The EA app (or the older Origin client), which Titanfall 2 starts through, Steam copies too.
 pub fn ea_exe() -> Option<PathBuf> {
-    use winreg::enums::HKEY_LOCAL_MACHINE;
-    let hklm = winreg::RegKey::predef(HKEY_LOCAL_MACHINE);
-    let reg = |key: &str, value: &str| -> Option<PathBuf> { hklm.open_subkey(key).ok()?.get_value::<String, _>(value).ok().map(PathBuf::from) };
+    let reg = |key: &str, value: &str| sys::machine_value(key, value).map(PathBuf::from);
     let pf = std::env::var_os("ProgramFiles").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Program Files"));
     let pf86 = std::env::var_os("ProgramFiles(x86)").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("C:\\Program Files (x86)"));
     let mut candidates = Vec::new();
@@ -54,54 +59,56 @@ pub fn ea_running() -> bool {
 }
 
 /// Starts Steam if it's closed, and waits until it's up and has had a moment to sign in.
-pub fn ensure_steam(log: &dyn Fn(&str)) -> Result<(), String> {
+pub fn ensure_steam(on: &Progress) -> Result<(), String> {
     let Some(steam) = steam_exe() else { return Err("Steam isn't installed. Install it from store.steampowered.com, sign in, then press Play again.".into()) };
     if steam_running() {
         return Ok(());
     }
-    log("Starting Steam");
+    (on.step)("Starting Steam");
     std::process::Command::new(&steam).arg("-silent").spawn().map_err(|e| format!("Couldn't start Steam: {e}"))?;
-    wait_for(steam_running, 30);
-    std::thread::sleep(Duration::from_secs(6));
-    Ok(())
+    wait_for(on, steam_running, 30, 6)
 }
 
 /// Starts the EA app if it's closed (Titanfall 2 starts through it), and waits for it.
-pub fn ensure_ea(log: &dyn Fn(&str)) -> Result<(), String> {
+pub fn ensure_ea(on: &Progress) -> Result<(), String> {
     let Some(ea) = ea_exe() else { return Err("The EA app isn't installed. Titanfall 2 needs it, even the Steam copy: install it from ea.com/ea-app, sign in, then press Play again.".into()) };
     if ea_running() {
         return Ok(());
     }
-    log("Starting the EA app");
+    (on.step)("Starting the EA app");
     std::process::Command::new(&ea).spawn().map_err(|e| format!("Couldn't start the EA app: {e}"))?;
-    wait_for(ea_running, 30);
-    std::thread::sleep(Duration::from_secs(5));
+    wait_for(on, ea_running, 30, 5)
+}
+
+/// Waits until `check` says yes (or `secs` pass), then `settle` seconds more. Stops on Cancel.
+fn wait_for(on: &Progress, check: fn() -> bool, secs: u64, settle: u64) -> Result<(), String> {
+    let mut until = Instant::now() + Duration::from_secs(secs);
+    let mut up = false;
+    while Instant::now() < until {
+        if (on.cancelled)() {
+            return Err(CANCELLED.into());
+        }
+        if !up && check() {
+            up = true;
+            until = Instant::now() + Duration::from_secs(settle);
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
     Ok(())
 }
 
-fn wait_for(check: fn() -> bool, secs: u64) {
-    let start = Instant::now();
-    while !check() && start.elapsed() < Duration::from_secs(secs) {
-        std::thread::sleep(Duration::from_millis(500));
-    }
-}
-
 pub fn running(names: &[&str]) -> bool {
-    procs::list().into_iter().any(|(_, n)| names.iter().any(|want| n.eq_ignore_ascii_case(want)))
+    sys::processes().into_iter().any(|(_, n)| names.iter().any(|want| n.eq_ignore_ascii_case(want)))
 }
 
 pub fn steam_running() -> bool {
     running(&["steam.exe"])
 }
 
-/// Makes sure Steam and the EA app are running, then starts NorthstarLauncher.exe.
-pub fn play(game: &std::path::Path, log: &dyn Fn(&str)) -> Result<String, String> {
-    ensure_steam(log)?;
-    ensure_ea(log)?;
-    launch_northstar(game)?;
-    Ok("Titanfall 2 is starting with Northstar. In the lobby, open PartyUp > Party.".into())
-}
-
-pub fn open_url(url: &str) {
-    let _ = std::process::Command::new("explorer.exe").arg(url).spawn();
+/// Makes sure Steam and the EA app are running, then starts Northstar with the chosen mods.
+pub fn play(game: &Path, profile: Option<&Path>, on: &Progress) -> Result<(), String> {
+    ensure_steam(on)?;
+    ensure_ea(on)?;
+    (on.step)("Starting Titanfall 2");
+    launch_northstar(game, profile)
 }

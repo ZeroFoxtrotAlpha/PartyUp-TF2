@@ -1,0 +1,177 @@
+// What the Scoreboard on the post-game page shows. It takes the place of the game's own script,
+// because of how Northstar saves a match: it notes "two teams" the wrong way round. After Free for
+// All, Gun Game or Sticks and Stones, the page then looks for a team that isn't there and closes the
+// menus. After a match with two teams it lists only one of them. So this looks at the players
+// themselves. Names and structs are the ones the page expects.
+
+global function GetPostGameData
+
+global struct postGamePlayerDef
+{
+	string name
+	string xuid
+	int callsignIconIndex
+	array<int> scores
+}
+
+global struct postGameTeamDef
+{
+	string faction
+	int score
+	int maxTeamSize
+	array<postGamePlayerDef> playersData
+}
+
+global struct postGameDataDef
+{
+	int gameMode
+	int map
+	int myTeam
+	string myXuid
+	table<int, postGameTeamDef> teamsData
+}
+
+const int PAGE_ROWS = 16
+const int PAGE_COLUMNS = 4
+const int TEAM_ROWS = 6 // empty ones included
+
+postGameDataDef function GetPostGameData()
+{
+	entity player = GetLocalClientPlayer()
+
+	postGameDataDef match
+	match.myXuid = expect string( player.GetPersistentVar( "postGameData.myXuid" ) )
+	match.map = player.GetPersistentVarAsInt( "postGameData.map" )
+	match.gameMode = PartyUp_KnownMode( player.GetPersistentVarAsInt( "postGameData.gameMode" ) )
+	match.myTeam = player.GetPersistentVarAsInt( "postGameData.myTeam" )
+	string mode = PersistenceGetEnumItemNameForIndex( "gameModes", match.gameMode )
+
+	// How it ended, as we saw it ourselves: players, our team, IMC, Militia. The saved match only has
+	// our own team's score, and keeps players of older matches after the last one of this match.
+	array<string> ending = split( GetConVarString( "party_last_match" ), " " )
+	bool twoTeams = match.myTeam == TEAM_IMC || match.myTeam == TEAM_MILITIA
+	bool imcIsOurs = match.myTeam == TEAM_IMC
+	bool saw = ending.len() == 4 && ending[ 1 ].tointeger() == match.myTeam
+	int imcScore = saw ? ending[ 2 ].tointeger() : 0
+	int militiaScore = saw ? ending[ 3 ].tointeger() : 0
+	int savedMilitia = player.GetPersistentVarAsInt( "postGameData.scoreMCOR" )
+	bool bothSaved = twoTeams && expect bool( player.GetPersistentVar( "postGameData.teams" ) )
+	if ( bothSaved ) // a Northstar that does it right
+	{
+		int savedImc = player.GetPersistentVarAsInt( "postGameData.scoreIMC" )
+		saw = saw && imcScore == savedImc && militiaScore == savedMilitia
+		imcScore = savedImc
+		militiaScore = savedMilitia
+	}
+	else if ( twoTeams )
+	{
+		saw = saw && ( imcIsOurs ? imcScore : militiaScore ) == savedMilitia
+	}
+
+	array<postGamePlayerDef> imc
+	array<postGamePlayerDef> militia
+	array<postGamePlayerDef> everyone
+	array<string> seen
+	int count = PersistenceGetArrayCount( "postGameData.players" )
+	if ( saw )
+		count = minint( count, ending[ 0 ].tointeger() )
+	int columns = minint( GameMode_GetScoreboardColumnScoreTypes( mode ).len(), PAGE_COLUMNS )
+	for ( int i = 0; i < count; i++ )
+	{
+		string slot = "postGameData.players[" + i + "]"
+		int team = player.GetPersistentVarAsInt( slot + ".team" )
+		string xuid = expect string( player.GetPersistentVar( slot + ".xuid" ) )
+		if ( team < TEAM_IMC || xuid == "" || seen.contains( xuid ) )
+			continue
+		seen.append( xuid )
+		postGamePlayerDef entry
+		entry.name = expect string( player.GetPersistentVar( slot + ".name" ) )
+		entry.xuid = xuid
+		entry.callsignIconIndex = player.GetPersistentVarAsInt( slot + ".callsignIconIndex" )
+		for ( int column = 0; column < columns; column++ )
+			entry.scores.append( player.GetPersistentVarAsInt( slot + ".scores[" + column + "]" ) )
+		PartyUp_AddByScore( everyone, entry )
+		if ( team == TEAM_IMC )
+			PartyUp_AddByScore( imc, entry )
+		else if ( team == TEAM_MILITIA )
+			PartyUp_AddByScore( militia, entry )
+	}
+
+	// Without the other team's score, or against the AI, one list is right. So it is without teams.
+	if ( !twoTeams || ( !saw && !bothSaved ) || mode.find( "fd" ) == 0 )
+	{
+		postGameTeamDef all
+		all.maxTeamSize = minint( maxint( everyone.len(), TEAM_ROWS ), PAGE_ROWS )
+		all.playersData = everyone
+		match.teamsData[ 0 ] <- all
+		return match
+	}
+
+	int size = maxint( maxint( imc.len(), militia.len() ), TEAM_ROWS )
+	array<string> factions = PartyUp_Factions( player )
+	match.teamsData[ TEAM_IMC ] <- PartyUp_Side( imc, factions[ imcIsOurs ? 0 : 1 ], imcScore, size )
+	match.teamsData[ TEAM_MILITIA ] <- PartyUp_Side( militia, factions[ imcIsOurs ? 1 : 0 ], militiaScore, size )
+	return match
+}
+
+postGameTeamDef function PartyUp_Side( array<postGamePlayerDef> players, string faction, int score, int size )
+{
+	postGameTeamDef side
+	side.faction = faction
+	side.score = score
+	side.maxTeamSize = size
+	side.playersData = players
+	return side
+}
+
+// The best first, by the mode's first column, then the next.
+void function PartyUp_AddByScore( array<postGamePlayerDef> players, postGamePlayerDef entry )
+{
+	int at = 0
+	while ( at < players.len() && !PartyUp_ScoredMore( entry, players[ at ] ) )
+		at++
+	players.insert( at, entry )
+}
+
+bool function PartyUp_ScoredMore( postGamePlayerDef a, postGamePlayerDef b )
+{
+	for ( int i = 0; i < a.scores.len() && i < b.scores.len(); i++ )
+	{
+		if ( a.scores[ i ] != b.scores[ i ] )
+			return a.scores[ i ] > b.scores[ i ]
+	}
+	return false
+}
+
+// Ours, then the other team's. The page needs two that exist.
+array<string> function PartyUp_Factions( entity player )
+{
+	string ours = expect string( player.GetPersistentVar( "postGameData.factionMCOR" ) )
+	string theirs = expect string( player.GetPersistentVar( "enemyFaction" ) )
+	for ( int i = 0; i < PersistenceGetEnumCount( "faction" ); i++ )
+	{
+		string faction = PersistenceGetEnumItemNameForIndex( "faction", i )
+		if ( !IsRefValid( faction ) )
+			continue
+		if ( !IsRefValid( ours ) )
+			ours = faction
+		if ( !IsRefValid( theirs ) || theirs == ours )
+			theirs = faction
+	}
+	array<string> both = [ ours, theirs ]
+	return both
+}
+
+// A mode from a mod that's gone or switched off by now has no columns to show.
+int function PartyUp_KnownMode( int index )
+{
+	int count = PersistenceGetEnumCount( "gameModes" )
+	if ( index >= 0 && index < count && GameMode_IsDefined( PersistenceGetEnumItemNameForIndex( "gameModes", index ) ) )
+		return index
+	for ( int i = 0; i < count; i++ )
+	{
+		if ( GameMode_IsDefined( PersistenceGetEnumItemNameForIndex( "gameModes", i ) ) )
+			return i
+	}
+	return 0
+}
