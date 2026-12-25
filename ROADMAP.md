@@ -35,7 +35,7 @@ One launcher for PartyUp, Northstar, mods and VR. VR comes first, then starting 
 The VR mod only has the campaign for now. Parties in VR are under Planned, not scheduled.
 
 **Steam**
-- [ ] **Play through Steam:** the manager's Play button starts Northstar through Steam. It's still one button. The rest of this list needs it.
+- [ ] **Play through Steam:** the manager's Play button starts Northstar through Steam. It's still one button. If Steam asks a question before every start, the manager notices and offers a toggle in Tools that stops it. The rest of this list needs this.
 - [ ] **Steam overlay (Shift+Tab)** from the manager's Play button. It already works in 1.7.0 if you start the game in Steam with the launch option `-northstar`.
 - [ ] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
 - [ ] **Controller layouts:** ready-made Steam layouts for the Steam Deck, the Steam Controller and regular controllers, with push to talk, mute and Party Ping on back buttons, Quick Chat on a trackpad, and gyro aiming. Named PartyUp actions in Steam's own controller settings aren't planned, because the game's publisher would have to turn them on.
