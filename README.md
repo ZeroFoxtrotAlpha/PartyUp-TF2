@@ -32,6 +32,20 @@ Client-side only: servers don't need it. The party leader can also host a privat
 - **Steam invites.** Friends accept from the Steam notification or your name in their friends list.
 - Up to **8 players** per party.
 
+## Coming in 1.7
+
+In [Labs](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.4) now, for playtests: new Party, Servers and Voice Chat pages, a server finder with room for the whole party, Sync and Join for servers that need mods, a party list and markers in matches, and Discord status. It moves to beta and then here once it has passed testing.
+
+![The lobby in 1.7](docs/images/1.7/lobby.jpg)
+
+![Party page in 1.7](docs/images/1.7/party-page.jpg)
+
+![Voice Chat page in 1.7](docs/images/1.7/voice-chat.jpg)
+
+**PartyUp Manager 0.3.0** is in [testing](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0-testing.5), with a server list, joining with your party, and mods from Thunderstore.
+
+![Servers in PartyUp Manager 0.3.0](docs/images/manager/servers.jpg)
+
 ## Requirements
 
 - Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in.
@@ -47,9 +61,9 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.6.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.1) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1): the relay follow fix |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | [1.6.2-alpha.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-alpha.1): keeps loadout changes from private matches |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | Same as stable (1.6.1) until the next playtest (1.7) |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | [1.7.0-labs.4](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0-labs.4): everything planned for 1.7 to 2.0 |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.2.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.2.1) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | None right now: 0.2.1 is stable |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.3.0-testing.5](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0-testing.5) |
 
 Since 1.6.1, every change goes to beta before stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
@@ -224,13 +238,10 @@ party create | invite | accept | leave | follow 0/1 | say <msg> | menu | status
 
 ## Roadmap
 
-Coming next (each is its own release):
+Coming next:
 - **1.6.2: Private match fixes** (on beta first): party chat, the Party page and invites, and team selection in the private match lobby. The relay follow fix is already in [1.6.2-beta.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.6.2-beta.1).
-- **1.7: Servers and comfort:** a PartyUp server picker with room for the whole party, a "wait for me" queue, party matchmaking, and a keybinds screen.
-- **1.8: Steam, Discord and Spotify:** the Steam overlay under Northstar, Steam's own invite window, Steam rich presence, Discord presence and invites, and Spotify integration.
-- **1.9: In-game:** a party HUD, AFK detection, scoreboard highlight, party markers, pings and callouts, a quick chat wheel and a Titanfall callout.
-- **2.0: Party voice chat** through Steam, across servers.
-- **PartyUp Manager:** the current Northstar player count, a Servers tab with populated servers and the mods each one needs (synced through the mod manager), and a mod manager for Thunderstore mods.
+- **1.7 to 2.0:** servers and comfort, Steam, Discord and Spotify, the in-match party display, and party voice chat. All of it is in Labs now and comes here as it passes testing.
+- **PartyUp Manager 0.3.0:** servers, player counts and mods from Thunderstore, in testing now.
 - **Planned, not scheduled: VR support** for when VR multiplayer is live in [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's Northstar-based VR port.
 
 The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
