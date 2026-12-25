@@ -133,11 +133,27 @@ impl App {
         match (now.step, now.at) {
             (Step::Asking, _) => ("Leave Your Match?".into(), format!("Titanfall 2 is asking before it joins {}.", now.joining)),
             (Step::Joining, _) => ("On Your Way".into(), format!("Joining {}.", now.joining)),
+            (_, Where::Match | Where::Private) if now.own && !now.hosting && !with.is_empty() => (
+                "You're in a Private Match".into(),
+                "Your party isn't in it. Host Private Match on the Party page opens it to them.".into(),
+            ),
+            (_, Where::Match) if now.private_match() => ("You're in a Private Match".into(), format!("Playing {}{with}.", if now.own { "your own match" } else { "your party leader's match" })),
             (_, Where::Match) => ("You're in a Match".into(), format!("Playing on {}{with}.", now.server)),
-            (_, Where::Private) => ("You're in a Private Match".into(), format!("In the lobby of {}{with}.", now.server)),
-            (_, Where::Lobby) if !with.is_empty() => ("You're in the Lobby".into(), format!("In a party{with}. {}", self.online_line())),
+            (_, Where::Private) if now.private_match() => ("You're in a Private Lobby".into(), if with.is_empty() { "It's just you so far.".into() } else { format!("Getting a match ready{with}.") }),
+            (_, Where::Private) => ("You're in a Private Lobby".into(), format!("On {}{with}.", now.server)),
+            (_, Where::Lobby) if !with.is_empty() => ("You're in the Lobby".into(), format!("In a party{with}. {}", self.party_line(now))),
             (_, Where::Lobby) => ("You're in the Lobby".into(), self.online_line()),
             _ => ("You're in Game".into(), self.online_line()),
+        }
+    }
+
+    /// How ready the party is while there's somebody to wait for, or else who's online.
+    fn party_line(&self, now: &crate::link::State) -> String {
+        match (now.leader, now.not_ready) {
+            (true, 0) => "Everyone is ready, so you can pick a server.".into(),
+            (true, 1) => "1 of them still has to ready up.".into(),
+            (true, n) => format!("{n} of them still have to ready up."),
+            _ => self.online_line(),
         }
     }
 

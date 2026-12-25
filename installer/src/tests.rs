@@ -439,8 +439,40 @@ fn reads_what_partyup_says() {
     assert_eq!((s.company().as_deref(), s.follower(), s.in_match()), (Some("2 others"), true, false));
     let s = parse_state(br#"{"where":"menu"}"#).unwrap();
     assert_eq!((s.company(), s.follower(), s.step), (None, false, Step::Idle));
+    // Private matches: your own, and the party leader's.
+    let s = parse_state(br#"{"where":"private","server":"Your Private Match","own":true}"#).unwrap();
+    assert!(s.own && s.private_match());
+    let s = parse_state(br#"{"where":"match","server":"Private Match","own":false}"#).unwrap();
+    assert!(!s.own && s.private_match());
     // Half a file, while the game is still writing it.
     assert!(parse_state(br#"{"where":"men"#).is_none());
+}
+
+#[test]
+fn finds_your_server_by_the_name_the_game_has() {
+    use crate::servers::{game_name, parse_servers};
+    let long = "^e0a0d000previous ikhadhonger | Aegis Titanbrawl | ran by Lexi |";
+    assert_eq!(long.len(), 64);
+    assert_eq!(game_name(long), "previous ikhadhonger | Aegis Titanbrawl | ran by Lexi");
+    assert_eq!(game_name("^FF000000Short"), "Short");
+    // Not through a letter of several bytes, nor leaving half a color behind.
+    assert_eq!(game_name(&format!("{}é", "a".repeat(62))), "a".repeat(62));
+    assert_eq!(game_name(&format!("{}^FF000000z", "a".repeat(58))), "a".repeat(58));
+    let list = parse_servers(serde_json::json!([{ "id": "1", "name": long, "playerCount": 1, "maxPlayers": 20 }, { "id": "2", "name": "Other", "playerCount": 1, "maxPlayers": 20 }]).to_string().as_bytes()).unwrap();
+    let on = |now: &str| {
+        let state = parse_state(serde_json::json!({ "where": "match", "server": now }).to_string().as_bytes()).unwrap();
+        list.iter().filter(|s| state.on(s)).map(|s| s.id.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(on("previous ikhadhonger | Aegis Titanbrawl | ran by Lexi"), ["1"]);
+    assert_eq!(on(long), ["1"], "PartyUp 1.7.0-labs.3 gives the whole name");
+    assert!(on("Private Match").is_empty() && on("").is_empty());
+}
+
+#[test]
+fn release_dates_are_days() {
+    assert_eq!(crate::core::day(&serde_json::json!("2026-12-25T12:04:00Z")), "2026-12-25");
+    assert_eq!(crate::core::day(&serde_json::json!("2026-12-25")), "2026-12-25");
+    assert_eq!(crate::core::day(&serde_json::json!(null)), "");
 }
 
 // ---------------------------------------------------------------- PartyUp and Northstar

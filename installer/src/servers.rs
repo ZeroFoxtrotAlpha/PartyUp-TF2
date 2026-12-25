@@ -40,6 +40,21 @@ impl Server {
     }
 }
 
+/// Northstar's list in the game cuts names off after this many bytes, colors included.
+const LIST_NAME_MOST: usize = 63;
+
+/// A server's name the way the game says it, from its full one.
+pub fn game_name(full: &str) -> String {
+    let mut end = full.len().min(LIST_NAME_MOST);
+    while !full.is_char_boundary(end) {
+        end -= 1;
+    }
+    let cut = &full[..end];
+    // A color at the very end that was cut off, too.
+    let half = cut.rfind('^').filter(|at| end < full.len() && cut.len() - at < 9 && cut[at + 1..].chars().all(|c| c.is_ascii_hexdigit()));
+    plain_name(&cut[..half.unwrap_or(cut.len())])
+}
+
 /// Server names carry color codes like ^FFA20000. Shows the text without them.
 pub fn plain_name(s: &str) -> String {
     let b: Vec<char> = s.chars().collect();

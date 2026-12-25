@@ -1,6 +1,6 @@
 [package]
 name = "partyup-setup"
-version = "0.3.0-testing.4"
+version = "0.3.0-testing.5"
 edition = "2021"
 description = "PartyUp Manager: launches Titanfall 2 with Northstar, finds servers, and manages PartyUp and your mods"
 license = "MIT"
@@ -21,7 +21,7 @@ zip = { version = "2", default-features = false, features = ["deflate"] }
 [target.'cfg(windows)'.dependencies]
 raw-window-handle = "0.6"
 rfd = { version = "0.15", default-features = false, features = ["common-controls-v6"] }
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading", "Win32_System_Time", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 winreg = "0.52"
 
 # Only for running and testing the manager on Linux (see src/sys.rs).

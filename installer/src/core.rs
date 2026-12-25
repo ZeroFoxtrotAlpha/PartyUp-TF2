@@ -85,7 +85,7 @@ pub fn network_check() -> NetCheck {
     let mut items = Vec::new();
     let mut add = |what: &str, how: String, fine: bool| items.push((what.to_string(), how, fine));
     let ip = local_ipv4();
-    add("This PC", ip.map(|i| format!("online as {i}")).unwrap_or_else(|| "no network found (are you online?)".into()), ip.is_some());
+    add("This PC", if ip.is_some() { "online".into() } else { "no network found (are you online?)".into() }, ip.is_some());
     add("Steam", if steam_running { "running".into() } else { "not running (start Steam and sign in)".into() }, steam_running);
     let api = steam_api.join().ok().flatten();
     add("Steam Servers", api.map(|d| format!("reachable ({} ms)", d.as_millis().max(1))).unwrap_or_else(|| "couldn't reach them".into()), api.is_some());
@@ -323,8 +323,15 @@ impl Channels {
     }
 }
 
-fn day(v: &serde_json::Value) -> String {
-    v.as_str().unwrap_or("").chars().take(10).collect()
+/// The day of a time like "2026-12-25T00:04:00Z", where you are.
+pub fn day(v: &serde_json::Value) -> String {
+    let text = v.as_str().unwrap_or("");
+    let n = |from: usize, to: usize| text.get(from..to).and_then(|t| t.parse::<u16>().ok());
+    let parts = (|| Some([n(0, 4)?, n(5, 7)?, n(8, 10)?, n(11, 13)?, n(14, 16)?]))();
+    match parts.and_then(sys::local_day) {
+        Some([y, m, d]) => format!("{y:04}-{m:02}-{d:02}"),
+        None => text.chars().take(10).collect(),
+    }
 }
 
 /// Downloadable releases, newest version first.

@@ -47,7 +47,7 @@ impl App {
                     });
                 });
                 ui.add_space(2.0);
-                ui.label(small("In the game, Can I Host? on the Party page (under Help and Tools, or /p netcheck) tests the relay itself."));
+                ui.label(small("In the game, Network Check on the Party page (under Help and Tools, or /p netcheck) tests the relay itself."));
             }
             if self.firewall == Some(true) {
                 ui.add_space(8.0);

@@ -2,6 +2,16 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.3.0-testing.5
+
+Works together with PartyUp 1.7.0-labs.4.
+
+- **Fixed: "Couldn't join" after you got in.** Servers with long names weren't recognized, so the join looked like it had timed out. Servers also shows which one you're on again.
+- **Home knows private matches.** It says whether you're in your own or your party leader's, and whether your party can get in.
+- As party leader, Home shows how many still have to ready up before you can pick a server.
+- Release dates are in your own time zone.
+- Network Check has the same name as in the game, and no longer shows your PC's address.
+
 ## 0.3.0-testing.4
 
 Works together with PartyUp 1.7.0-labs.3.

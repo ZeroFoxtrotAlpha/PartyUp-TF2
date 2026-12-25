@@ -73,8 +73,8 @@ impl App {
 
         let party = self.state.as_ref().map(|now| now.party).unwrap_or(1).max(1);
         // The one you're on, or are looking at, is never hidden.
-        let on = self.state.as_ref().filter(|now| now.in_match()).map(|now| now.server.clone()).unwrap_or_default();
-        let shown = |v: &View, s: &Server| (!v.hide_empty || s.players > 0) && (!v.hide_full || s.max.saturating_sub(s.players) >= party || s.name == on || v.picked.as_ref() == Some(&s.id));
+        let on = self.state.as_ref().and_then(|now| all.iter().find(|s| now.on(s))).map(|s| s.id.clone()).unwrap_or_default();
+        let shown = |v: &View, s: &Server| (!v.hide_empty || s.players > 0) && (!v.hide_full || s.max.saturating_sub(s.players) >= party || s.id == on || v.picked.as_ref() == Some(&s.id));
         ui.horizontal(|ui| {
             let v = &mut self.servers_ui;
             let width = (ui.available_width() - 216.0).clamp(120.0, 210.0);
@@ -204,7 +204,7 @@ impl App {
 
     /// You're on this server right now.
     fn here(&self, s: &Server) -> bool {
-        self.state.as_ref().is_some_and(|now| now.in_match() && now.server == s.name)
+        self.state.as_ref().is_some_and(|now| now.on(s))
     }
 
     /// The game is running and has everything this server needs, or a PartyUp that can get it, so it

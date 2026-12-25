@@ -494,6 +494,8 @@ impl App {
             self.asked = None;
             match new.step {
                 Step::Joined => self.log(format!("Joined {}.", new.joining)),
+                // PartyUp 1.7.0-labs.3 can miss that it got in, when the server has a long name.
+                Step::Failed if new.in_match() && new.server == new.joining => self.log(format!("Joined {}.", new.joining)),
                 Step::Failed => {
                     self.log(format!("Couldn't join {}: {}", new.joining, new.why));
                     self.toast("Couldn't Join", format!("{}\n{}", new.joining, new.why), false, None);
@@ -1486,7 +1488,7 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
                 w.step("Putting your mods back the way they were before the last server");
             }
             w.launch(|on| play(game, place.profile(), on))?;
-            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: if installed_version(&root).is_some() { "In the lobby, open PartyUp > Party.".into() } else { String::new() }, then: Then::Launched(None), ..Default::default() })
+            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: if installed_version(&root).is_some() { "Your party is under Party in the lobby.".into() } else { String::new() }, then: Then::Launched(None), ..Default::default() })
         }
         Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) => Err("That isn't a background job.".into()),
     }

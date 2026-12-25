@@ -51,6 +51,10 @@ pub enum Step {
 pub struct State {
     pub at: Where,
     pub server: String,
+    /// A private match on this PC.
+    pub own: bool,
+    /// Open to your party.
+    pub hosting: bool,
     /// How many are in your party, you included.
     pub party: u32,
     /// The others' names (none in Streamer Mode).
@@ -64,9 +68,20 @@ pub struct State {
     pub joining: String,
 }
 
+/// What PartyUp calls the private match a party leader hosts.
+const PRIVATE_MATCH: &str = "Private Match";
+
 impl State {
     pub fn in_match(&self) -> bool {
         matches!(self.at, Where::Match | Where::Private)
+    }
+    /// On this server right now. PartyUp gives the name the way the game has it, which can be shorter.
+    pub fn on(&self, s: &crate::servers::Server) -> bool {
+        self.in_match() && !self.own && !self.server.is_empty() && (self.server == s.name || self.server == crate::servers::game_name(&s.full_name))
+    }
+    /// A private match the party leader hosts, or your own.
+    pub fn private_match(&self) -> bool {
+        self.in_match() && (self.own || self.server == PRIVATE_MATCH)
     }
     pub fn follower(&self) -> bool {
         self.party > 1 && !self.leader
@@ -148,6 +163,8 @@ pub fn parse_state(body: &[u8]) -> Option<State> {
             _ => Where::Menu,
         },
         server: plain_name(&text("server")),
+        own: j["own"].as_bool().unwrap_or(false),
+        hosting: j["hosting"].as_bool().unwrap_or(false),
         party: j["party"].as_u64().unwrap_or(1) as u32,
         with: j["with"].as_array().map(|a| a.iter().filter_map(|n| n.as_str()).map(str::to_string).collect()).unwrap_or_default(),
         leader: j["leader"].as_bool().unwrap_or(true),

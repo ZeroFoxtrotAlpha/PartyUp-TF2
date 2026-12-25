@@ -47,6 +47,16 @@ mod imp {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
+    /// The day here at a time in UTC: year, month, day, hour, minute.
+    pub fn local_day([year, month, day, hour, minute]: [u16; 5]) -> Option<[u16; 3]> {
+        use windows_sys::Win32::Foundation::SYSTEMTIME;
+        use windows_sys::Win32::System::Time::SystemTimeToTzSpecificLocalTime;
+        let utc = SYSTEMTIME { wYear: year, wMonth: month, wDayOfWeek: 0, wDay: day, wHour: hour, wMinute: minute, wSecond: 0, wMilliseconds: 0 };
+        let mut here = utc;
+        let ok = unsafe { SystemTimeToTzSpecificLocalTime(std::ptr::null(), &utc, &mut here) };
+        (ok != 0).then_some([here.wYear, here.wMonth, here.wDay])
+    }
+
     pub fn setting(name: &str) -> Option<String> {
         user_value(SETTINGS_KEY, name).filter(|s| !s.is_empty())
     }
@@ -247,6 +257,10 @@ mod imp {
 mod imp {
     use super::*;
     use std::process::Command;
+
+    pub fn local_day([year, month, day, ..]: [u16; 5]) -> Option<[u16; 3]> {
+        Some([year, month, day])
+    }
 
     pub fn dev_dir() -> PathBuf {
         let d = std::env::var_os("PARTYUP_DEV").map(PathBuf::from).unwrap_or_else(|| std::env::temp_dir().join("partyup-dev"));
