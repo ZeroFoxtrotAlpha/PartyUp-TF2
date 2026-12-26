@@ -260,7 +260,8 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 - **Also planned:** PartyUp in other languages, and installing a mod in the manager by pasting its GitHub or GitLab link. These can arrive in any version.
 - **Planned, not scheduled: parties in VR,** for when multiplayer is back in Titanfall 2 VR.
 - **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
-- **Planned, not scheduled: VR campaign co-op** with your party, once the two above work together.
+- **Planned, not scheduled: AI enemies** in private matches, so you and your party can play Attrition and other modes against AI Titans, grunts and simple Pilots.
+- **Planned, not scheduled: VR campaign co-op** with your party, once parties in VR and campaign co-op both work.
 - **Planned, not scheduled: the manager in app stores.** First on Flathub, for Linux and the Steam Deck, then on Steam. Both have to accept it first. It stays free.
 
 None of these has a date yet. The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
