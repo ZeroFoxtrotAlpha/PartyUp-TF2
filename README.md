@@ -102,9 +102,11 @@ More about it is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/P
 
 Installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
 
-### Option 2: r2modman or Thunderstore Mod Manager
+### Option 2: with an r2modman or Thunderstore Mod Manager profile
 
-Pick **Northstar**, search for **PartyUp**, and install. Both managers install plugins. Thunderstore only has stable releases. After each update, PartyUp isn't listed there until a moderator approves it, so use the manager in the meantime.
+**These two don't install all of PartyUp.** They copy a mod's scripts and leave out its plugin, so you see PartyUp's menus, but parties don't work. If you have PartyUp from one of them, remove it there first. Then pick your profile in the PartyUp Manager under **Playing With**, above **Play**, and install PartyUp on **Home**. You can keep your other mods in r2modman.
+
+By hand works, too: in r2modman, open **Settings → Browse profile folder**, and extract the zip from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) into `R2Northstar\packages\zerofoxtrotalpha-PartyUp-<version>\` there.
 
 ### Option 3: By hand
 
@@ -215,7 +217,8 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 
 | Problem | Fix |
 |---|---|
-| FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager, r2modman, or install by hand (see [Install](#install)). |
+| FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager or install by hand (see [Install](#install)). |
+| PartyUp's menus are there, but it never connects, and you installed it with r2modman or the Thunderstore Mod Manager | They leave out PartyUp's plugin. See [Install](#install), Option 2. |
 | A match with a custom map or mode ends for everyone with a script error | Often the map or the mode, not PartyUp. Try the same mode on one of the game's own maps, then send your log. |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
