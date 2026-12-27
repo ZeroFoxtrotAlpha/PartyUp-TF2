@@ -61,13 +61,17 @@ Every change is in the [changelog](installer/CHANGELOG.md).
 3. If you have an older manager, **Update** on Home gets this version.
 4. To try testing builds, pick **Tools → Manager Updates → Testing**. The same switch takes you back to Stable.
 
+**In testing: [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1).** It installs itself, always shows the one next step, checks and repairs everything with one button, and has an Uninstall page. It also runs on Linux, the Steam Deck and the Steam Machine, starts the game through Steam, and has mod profiles, mods from GitHub and GitLab, launch options and the official game. Nobody has used it on a real Steam Deck yet, so testers are welcome.
+
+What your PC needs, also for split screen in 1.8.0, is in [PartyUp's README](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#what-your-pc-needs).
+
 ## How it compares
 
 These are the ways to install Northstar and its mods. All of them install and update Northstar, and get mods from Thunderstore.
 
 | | PartyUp Manager 0.3.0 | FlightCore 3.2.2 | VTOL 3.0.7 | Viper 1.13.0 | r2modman 3.2.22 | Papa 4.1.0 |
 |---|---|---|---|---|---|---|
-| **Can install PartyUp** | ✓ Yes | No, it refuses mods with a plugin | Not tested | Not tested | ✓ Yes | Not tested |
+| **Can install PartyUp** | ✓ Yes | No, it refuses mods with a plugin | Not tested | Not tested | Only its menus. It leaves out the plugin | Not tested |
 | **Server list with Join** | ✓ Yes | No, only how many are playing | No | No, only how many are playing | No | No |
 | **Starts Northstar** | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes |
 | **Starts the official game** | No | No | ✓ Yes | ✓ Yes | ✓ Yes | ✓ Yes, on Steam |
@@ -90,9 +94,9 @@ PartyUp has two things that ship separately, each with its own branches and rele
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | 1.7.0, the same as stable until the next test build |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | 1.7.0, the same as stable until the next test build |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | 1.7.0, the same as stable until the next test build |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and playtests. May not work at all | [1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1), in testing |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | Manager 0.3.0, the same as stable until the next test build |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1), in testing |
 
 Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). Beta, Alpha and Labs show up there while they have a test build that's newer than stable. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
