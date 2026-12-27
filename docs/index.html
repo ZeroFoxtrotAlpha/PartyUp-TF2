@@ -166,6 +166,40 @@ thead .ours { border-top: 3px solid var(--amber); }
 .src { margin-top: 1.5rem; }
 .src + .src { margin-top: .75rem; }
 
+/* Get it, testing, help */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.75rem, 4vw, 3.5rem); margin-top: 2.25rem; align-items: start; }
+.pair h3, .sheet h3 { margin-bottom: .75rem; }
+.list { margin: 0; padding-left: 1.2rem; color: var(--mist); }
+.list li { margin-top: .5rem; }
+.list li::marker { color: var(--amber); }
+ol.list li::marker { font-weight: 600; }
+.list b, .news b { color: var(--text); font-weight: 600; }
+.after { margin-top: 1.75rem; }
+.start { margin-top: 2.75rem; max-width: 46rem; }
+.specs th, .specs td { padding: .7rem .9rem .7rem 0; }
+.specs td { color: var(--text); }
+.specs + .after { margin-top: 1.25rem; }
+#pc .note + .note { margin-top: .75rem; }
+.testing { background: var(--rail); }
+.tag { display: inline-block; margin-bottom: .9rem; padding: .3rem .75rem; background: var(--amber); color: var(--ink); font: 600 1rem/1.3 "Chakra Petch", sans-serif; }
+.news { list-style: none; margin: 2.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem clamp(1.5rem, 3vw, 2.5rem); color: var(--mist); }
+.news b { display: block; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; margin-bottom: .3rem; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
+.shots figure { margin: 0; }
+.shots img { width: 100%; background: var(--hull); }
+.shots figcaption { margin-top: .6rem; color: var(--mist); font-size: 1rem; }
+.sheet { --cut: 14px; margin-top: 2.5rem; background: var(--panel); padding: clamp(1.25rem, 3vw, 2.25rem); }
+.sheet .pair { margin-top: 0; }
+.sheet p + p, .sheet pre + p, .sheet ol + p { margin-top: .9rem; }
+pre { margin: .75rem 0 0; padding: .9rem 1rem; background: var(--rail); overflow-x: auto; font: 400 .9375rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+pre:focus-visible { outline-offset: 0; }
+.where { min-width: 860px; }
+.where tbody th { width: 24%; }
+.open { color: var(--amber); }
+.fold { margin-top: 1.75rem; }
+.fold summary { cursor: pointer; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; padding-block: .75rem; }
+.why > div { grid-template-columns: 1fr 1.4fr; }
+
 /* Code */
 .code { background: var(--rail); }
 .hero .new { margin-top: .75rem; max-width: 52ch; }
@@ -193,18 +227,23 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
   .swipe { display: block; margin-top: .5rem; }
   .scene .stars { opacity: .6; }
   .scene .stars g { display: none; }
-  .demo-grid, .two, .credit { grid-template-columns: 1fr; }
+  .demo-grid, .two, .credit, .pair, .why > div { grid-template-columns: 1fr; }
+  .news { grid-template-columns: 1fr 1fr; }
   .kinds > div { grid-template-columns: 1fr; }
 }
 @media (max-width: 700px) {
   /* Each row of the first table becomes a short list, so nothing is off the screen */
-  .play { min-width: 0; }
-  .play thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .play, .play tbody, .play tr, .play th, .play td { display: block; width: auto; }
-  .play tbody th { width: auto; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; border: 0; padding: 1.4rem 0 .5rem; }
-  .play td { display: grid; grid-template-columns: 6.2rem 1fr; border: 0; padding: .45rem .75rem; }
-  .play td::before { content: attr(data-of); grid-column: 1; color: var(--text); font-weight: 600; margin: 0; }
-  .play tr { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  .play, .where { min-width: 0; }
+  :is(.play, .where) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .play, .where, :is(.play, .where) :is(tbody, tr, th, td) { display: block; width: auto; }
+  :is(.play, .where) tbody th { width: auto; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; border: 0; padding: 1.4rem 0 .5rem; }
+  :is(.play, .where) td { display: grid; grid-template-columns: 6.2rem 1fr; border: 0; padding: .45rem .75rem; }
+  .where td { grid-template-columns: 9.5rem 1fr; padding-block: .25rem; }
+  :is(.play, .where) td::before { content: attr(data-of); grid-column: 1; color: var(--text); font-weight: 600; margin: 0; }
+  :is(.play, .where) tr { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
+  .news, .shots { grid-template-columns: 1fr; }
+  .specs { font-size: 1rem; }
+  .specs th, .specs td { padding: .6rem .5rem .6rem 0; }
   .tools tbody th { width: 9.5rem; min-width: 9.5rem; }
   .tools { min-width: 900px; }
   .tools th, .tools td { padding-inline: .75rem; }
@@ -235,24 +274,23 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <div class="bar">
       <a class="brand" href="#top"><img src="images/icon.png" alt="" width="40" height="40">PartyUp</a>
       <nav aria-label="Page">
+        <a href="#get">Get It</a>
         <a href="#what">What It Does</a>
-        <a href="#compare">Compare</a>
-        <a href="#code">The Code</a>
+        <a href="#testing">In Testing</a>
         <a href="#next">What's Next</a>
-        <a href="#credits">Credits</a>
+        <a href="#help">Help</a>
         <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
       </nav>
     </div>
     <div class="hero" id="top">
       <h1>Keep your Steam party together in Northstar</h1>
-      <p class="lead">PartyUp is a free mod for Titanfall 2 Northstar. Invite your Steam friends, and everyone follows the leader to whatever server they pick.</p>
-      <p class="note new">New to <a href="https://northstar.tf/">Northstar</a>? It's a free, community-made version of Titanfall&nbsp;2's multiplayer, with its own servers and mods.</p>
+      <p class="lead">PartyUp is a free mod for Titanfall 2 on PC. Invite your Steam friends, and everyone follows the leader to whatever server they pick.</p>
+      <p class="note new">It's for people who play with friends on <a href="https://northstar.tf/">Northstar</a>, the free, community-made version of Titanfall&nbsp;2's multiplayer with its own servers and mods. You don't have Northstar yet? You get it along with PartyUp.</p>
       <div class="go">
         <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
-        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">Other Ways to Install</a>
+        <a class="btn" href="#get">What You Need</a>
       </div>
-      <p class="note">The download is the PartyUp Manager 0.3.0. It installs Northstar and PartyUp 1.7.0, and starts the game. You need Titanfall 2 on Steam and the EA app.</p>
-      <p class="note"><strong>Everyone in your party needs PartyUp.</strong> If Windows says it protected your PC, that's because the app isn't code-signed: choose More info, then Run anyway.</p>
+      <p class="note">The download is the PartyUp Manager 0.3.0, a small app that installs everything and starts the game.</p>
     </div>
 
     <div class="demo cut" id="demo">
@@ -278,6 +316,51 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
 </header>
 
 <main id="main">
+<section id="get">
+  <div class="wrap">
+    <h2>Get it today</h2>
+    <p class="lead">The stable versions are PartyUp 1.7.0 and PartyUp Manager 0.3.0. They're free, and for Windows PCs.</p>
+    <div class="pair">
+      <div>
+        <h3>What you need</h3>
+        <ul class="list">
+          <li><b>Titanfall 2, bought on Steam</b></li>
+          <li><b>Steam and the EA app,</b> both installed and signed in</li>
+          <li><b>Windows 10 or 11, 64-bit.</b> Linux, the Steam Deck with 2 players and the Steam Machine with 4 are <a href="#testing">in testing</a>. No ARM yet</li>
+          <li><b>Friends who have PartyUp, too.</b> Everyone in your party needs it. Servers don't</li>
+          <li><b>For split screen, one controller for each player,</b> or mouse and keyboard for one of them</li>
+        </ul>
+      </div>
+      <div id="pc">
+        <h3>What your PC needs</h3>
+        <table class="specs">
+          <thead><tr><th scope="col">Playing</th><th scope="col">Processor</th><th scope="col">Memory</th><th scope="col">Graphics memory</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Alone on your screen</th><td colspan="3"><a href="https://www.ea.com/games/titanfall/titanfall-2/pc-system-requirements">What Titanfall 2 needs</a></td></tr>
+            <tr><th scope="row">Split screen for 2</th><td>4 cores</td><td>12&nbsp;GB, better 16&nbsp;GB</td><td>4&nbsp;GB</td></tr>
+            <tr><th scope="row">Split screen for 3</th><td>5 cores</td><td>16&nbsp;GB</td><td>6&nbsp;GB</td></tr>
+            <tr><th scope="row">Split screen for 4</th><td>6 cores</td><td>16&nbsp;GB</td><td>8&nbsp;GB</td></tr>
+          </tbody>
+        </table>
+        <p class="note after">PartyUp itself needs almost nothing extra. The numbers are for split screen, because every player gets their own picture. PartyUp checks your PC by itself and says how many can play. Closing other programs helps.</p>
+        <p class="note">If the graphics are built into the processor, like in many laptops, they use the PC's memory: then it takes 16 GB for two, and 24 GB for three or four.</p>
+        <p class="note">Frame rates on other PCs haven't been tested yet. Split screen is only in the test version, 1.8.0.</p>
+      </div>
+    </div>
+    <div class="start">
+      <div>
+        <h3>How to start</h3>
+        <ol class="list">
+          <li><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download the PartyUp Manager</a></b> and open it. If Windows says it protected your PC, choose More info, then Run anyway. That's because the app isn't code-signed.</li>
+          <li><b>Click Install Everything.</b> It gets Northstar and PartyUp.</li>
+          <li><b>Click Play.</b> In the game's menu, open Party and invite your friends. Your first invite starts the party, and you're its leader.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="note after">You'd rather do it by hand, or you use another mod manager? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">All ways to install</a> are in the wiki. To take PartyUp out again, use Uninstall PartyUp under Tools in the Manager.</p>
+  </div>
+</section>
+
 <section id="what">
   <div class="wrap">
     <h2>What it does</h2>
@@ -332,15 +415,189 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
   <div class="wrap two">
     <div>
       <h2>PartyUp Manager</h2>
-      <p class="lead">One Windows app that sets everything up and starts the game.</p>
+      <p class="lead">One Windows app that sets everything up and starts the game. This is 0.3.0, the stable version.</p>
       <ul>
         <li>Installs and updates Northstar, PartyUp and your mods.</li>
         <li>Shows what's being played on Northstar right now. Join a server there and your party follows, even while the game is open.</li>
         <li>Names the mod to blame if the game's menus don't load, and lets you go back.</li>
-        <li>Works with r2modman and Thunderstore Mod Manager profiles.</li>
+        <li>Installs into r2modman and Thunderstore Mod Manager profiles, too, if you have your mods there.</li>
       </ul>
     </div>
     <img src="images/manager/servers.jpg" width="1290" height="772" loading="lazy" alt="The Servers page of the PartyUp Manager">
+  </div>
+</section>
+
+<section class="testing" id="testing">
+  <div class="wrap">
+    <p class="tag">In testing</p>
+    <h2>Next: PartyUp 1.8.0 and Manager 0.4.0</h2>
+    <p class="lead">Both pass every test on one PC. What they still need is real people: nobody has played them with friends or on a Steam Deck yet. Until then, 1.7.0 and 0.3.0 stay the versions for everyone.</p>
+    <ul class="news">
+      <li><b>Split screen for up to four</b>One PC and one screen. You keep mouse and keyboard or a controller, and in your private match lobby everyone else joins by pressing Start on theirs.</li>
+      <li><b>Your couch and friends online</b>Two of you at home, two more somewhere else, all in one match. Everyone has their own loadouts.</li>
+      <li><b>Frontier Defense</b>Protect the Harvester through five waves together, with a shop in between. Four maps, five difficulties.</li>
+      <li><b>Linux and SteamOS</b>For Linux PCs, the Steam Deck and the Steam Machine, in one party with friends on Windows.</li>
+      <li><b>Controllers and touch</b>Every page works with a controller. A Large Layout makes them big enough for a small screen or a TV.</li>
+      <li><b>Easy to install, easy to remove</b>The Manager always shows the one next step, fixes problems with one button, and takes everything out again if you like.</li>
+    </ul>
+    <div class="shots">
+      <figure><img src="images/1.8/split-screen.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in a private match"><figcaption>Four players on one screen</figcaption></figure>
+      <figure><img src="images/1.8/frontier-defense.jpg" width="1600" height="900" loading="lazy" alt="Frontier Defense in a private match"><figcaption>Frontier Defense in a private match</figcaption></figure>
+      <figure><img src="images/1.8/manager-home.jpg" width="1600" height="992" loading="lazy" alt="The PartyUp Manager's Home page: ready to play, with everything that's installed"><figcaption>The Manager says what the next step is, here Play</figcaption></figure>
+      <figure><img src="images/1.8/manager-uninstall.jpg" width="1600" height="992" loading="lazy" alt="The PartyUp Manager's Uninstall page"><figcaption>Before you uninstall, it says what goes and what stays</figcaption></figure>
+    </div>
+    <div class="pair">
+      <div>
+        <h3>What still needs real testers</h3>
+        <ul class="list">
+          <li>Private matches, split screen and Frontier Defense <b>with friends in other homes</b></li>
+          <li><b>Four players</b> on one screen, with four real controllers</li>
+          <li>A <b>Linux PC, Steam Deck, Steam Machine</b> or a <b>handheld with Windows</b></li>
+          <li><b>Windows and Linux</b> in one party</li>
+          <li>Frontier Defense from the first wave to the last: <b>too easy or too hard?</b></li>
+        </ul>
+      </div>
+      <div>
+        <h3>What it takes for split screen</h3>
+        <p class="note">The game runs once for every player, so it needs a PC with enough memory. The numbers are under <a href="#pc">What your PC needs</a>, and the Manager's PC Check says how many yours can take. It's for private matches, not for public servers.</p>
+      </div>
+    </div>
+    <div class="sheet cut">
+      <p class="tag">For testers</p>
+      <div class="pair">
+        <div>
+          <h3>Try it on Windows</h3>
+          <ol class="list">
+            <li>In the <a href="#get">PartyUp Manager</a>, open <b>Tools</b> and set <b>Manager Updates</b> to <b>Testing</b>.</li>
+            <li>Open <b>Versions</b> and set <b>PartyUp Channel</b> to <b>Labs</b>.</li>
+            <li>Update both on <b>Home</b>.</li>
+          </ol>
+          <p class="note"><b>To go back,</b> set both to <b>Stable</b>. Your settings stay.</p>
+        </div>
+        <div>
+          <h3>Try it on Linux or a Steam Deck</h3>
+          <p class="note">On a Steam Deck, switch to Desktop Mode first. Then open a terminal (on the Steam Deck it's called Konsole) and run this:</p>
+          <pre tabindex="0" aria-label="The command for testers on Linux">curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh</pre>
+          <p class="note">It asks for no password. <b>To go back,</b> run it again with <code>-s -- --uninstall</code> at the end.</p>
+        </div>
+      </div>
+      <p class="note after">Everything about them, with the files to download: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1">PartyUp 1.8.0-labs.1</a> and <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1">Manager 0.4.0-testing.1</a>. Did it work, or didn't it? <a href="#help">Tell us</a>, please.</p>
+    </div>
+  </div>
+</section>
+
+<section id="where">
+  <div class="wrap">
+    <h2>What works where</h2>
+    <p class="lead">This is about 1.8.0 and Manager 0.4.0, which are in testing. The stable versions are for Windows PCs.</p>
+    <ul class="list after">
+      <li><b>On a Windows PC,</b> everything works. Where nobody has tried it with friends online yet, the table says so.</li>
+      <li><b>On a Linux PC, a Steam Deck, a Steam Machine and a handheld with Windows,</b> everything is there, and nobody has tried it on the real thing yet. The Manager for Linux passes its tests in Ubuntu.</li>
+      <li><b>On a PC or headset with an ARM processor,</b> like the Steam Frame, it doesn't work yet. That's planned for 2.0.0.</li>
+    </ul>
+    <details class="fold" open>
+      <summary>The mod, feature by feature</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="What works where in PartyUp">
+        <table class="where">
+          <thead><tr><td></td><th scope="col">Windows PC</th><th scope="col">Linux PC</th><th scope="col">Steam Deck, Steam Machine</th><th scope="col">Windows handheld</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Parties, invites, following, party chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Voice chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Party HUD, markers, pings, quick chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Finding servers, Sync and Join</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Private matches with friends over Steam</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Your own loadouts in private matches</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Frontier Defense</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Split screen</th><td class="yes" data-of="Windows PC">Yes, up to 4</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Split screen together with friends online</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Discord status, Ask to Join</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Spotify song and Jam link</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Large Layout, by itself on Auto</th><td data-of="Windows PC"><span>On when you turn it on</span></td><td data-of="Linux PC"><span>On when you turn it on</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Controller, and touch in the Large Layout</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Borderless, Audio Output</th><td class="yes" data-of="Windows PC">Yes</td><td data-of="Linux PC"><span>No: Proton and your desktop do that</span></td><td data-of="Steam Deck, Steam Machine"><span>No: Game Mode does that</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <details class="fold" open>
+      <summary>The PartyUp Manager</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="What works where in the PartyUp Manager">
+        <table class="where">
+          <thead><tr><td></td><th scope="col">Windows PC</th><th scope="col">Linux PC</th><th scope="col">Steam Deck, Steam Machine</th><th scope="col">Windows handheld</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Installs Northstar and PartyUp, updates, repairs</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Installs itself, and removes itself</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Mods, profiles, servers, versions</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Thunderstore&#x27;s install button</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Starting the game through Steam</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">PC Check</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+    <p class="note src">"Not tested yet" means it's in there and passes our tests, but nobody has tried it for real. PartyUp says so, too, where it matters.</p>
+  </div>
+</section>
+
+<section id="vr">
+  <div class="wrap">
+    <h2>Virtual reality</h2>
+    <p class="lead">VR support for PartyUp was already in the works. After a conversation with <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">CircuitLord</a>, who makes Titanfall 2 VR, it's on hold for now. He says his next version is close to ready and coming soon, and it changes a lot. So it makes more sense to wait than to release something that would break right after. VR is still planned. Until then, you get his mod from him, and PartyUp leaves it alone.</p>
+  </div>
+</section>
+
+<section id="next">
+  <div class="wrap">
+    <h2>What's next</h2>
+    <p class="lead">In this order. None of it has a date.</p>
+    <dl class="kinds plan">
+      <div><dt>1.8.0 and Manager 0.4.0</dt><dd><a href="#testing">In testing now</a>: split screen, Frontier Defense, controllers, Linux and SteamOS, easy install and uninstall.</dd></div>
+      <div><dt>1.9.0</dt><dd>The campaign in co-op with your party. AI enemies in private matches, for friends who aren't ready for real opponents. The PartyUp Manager in the Steam store. And Remote Play Together, if Steam allows it.</dd></div>
+      <div><dt>2.0.0</dt><dd>VR support, VR multiplayer, VR co-op, and devices with an ARM processor, like the Steam Frame. It comes after CircuitLord's release, <a href="#vr">and here's why</a>.</dd></div>
+    </dl>
+
+    <h3 class="sub" id="changed">What changed in the plan, and why</h3>
+    <dl class="kinds why">
+      <div><dt>1.7.1 became part of 1.8.0, and so did Frontier Defense and Linux</dt><dd>They were finished together, so it's one update instead of several.</dd></div>
+      <div><dt>Split screen is new</dt><dd>With it, friends on the same couch can play along, too.</dd></div>
+      <div><dt>VR support, ARM and the Steam Frame moved to 2.0.0</dt><dd>VR support waits for the next version of Titanfall 2 VR. The Steam Frame is a VR headset with an ARM processor, so all of that belongs together.</dd></div>
+      <div><dt>The Steam store version of the Manager moved to 1.9.0</dt><dd>Steam has to accept it first, and nothing else should have to wait for that.</dd></div>
+      <div><dt>No Remote Play Together for now</dt><dd>Steam doesn't have it for Titanfall 2. We look again for 1.9.0.</dd></div>
+      <div><dt>Other mod managers</dt><dd>FlightCore can't install PartyUp, because it doesn't install mods with a plugin, and PartyUp needs one to talk to Steam. r2modman and the Thunderstore Mod Manager leave the plugin out, so with them it takes one more step, once 1.8.0 is on Thunderstore.</dd></div>
+      <div><dt>Some Frontier Defense maps are greyed out for now</dt><dd>War Games, Thaw, Drydock and Rise. Enemies get stuck there. Forwardbase Kodai, Black Water Canal, Homestead and Angel City work.</dd></div>
+    </dl>
+    <p class="src">The full list is in the <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">roadmap</a>. Ideas are welcome: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">open an issue</a>.</p>
+  </div>
+</section>
+
+<section class="testing" id="help">
+  <div class="wrap">
+    <h2>Known problems, and how to help</h2>
+    <div class="pair">
+      <div>
+        <h3>In the stable version, 1.7.0</h3>
+        <ul class="list">
+          <li>In a private match, friends' loadouts can go back to the default ones when the match starts. Fixed in 1.8.0.</li>
+          <li>When a server asks for a password, you can't see the box you type in. Type it anyway and press Enter, or join from the Manager's Servers page. Fixed in 1.8.0.</li>
+          <li>Installed with r2modman or the Thunderstore Mod Manager, PartyUp's menus are there, but parties don't work. Use the PartyUp Manager. It can install into their profiles, too.</li>
+          <li>PartyUp and <a href="https://github.com/r2ion/Ion">Ion</a> haven't been tested together.</li>
+        </ul>
+        <p class="note after">More answers are under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Troubleshooting</a> in the wiki.</p>
+      </div>
+      <div>
+        <h3>In testing, 1.8.0 and 0.4.0</h3>
+        <ul class="list">
+          <li>Split screen starts the game once for every player, so it needs a PC with enough memory. The first start takes a little longer for each of them.</li>
+          <li>In split screen, voice chat is only for the first player.</li>
+          <li>Frontier Defense has no Sniper Titans, mortar Spectres or Titan levels.</li>
+          <li>Windows may warn about the Manager, because it isn't code-signed.</li>
+        </ul>
+      </div>
+    </div>
+    <h3 class="sub">Found a bug, or want to test?</h3>
+    <p>You don't have to be an expert. If you have a <b>Linux PC, a Steam Deck, a Steam Machine or a handheld</b>, or <b>four people and one TV</b>, <a href="#testing">try the testing versions</a> and say how it went, also if everything worked.</p>
+    <p class="src">Write it on GitHub under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Issues</a>. In the PartyUp Manager, <b>Labs &amp; Bug Reports</b> makes a file with everything that helps to find the problem. Please add it, and say what you did right before.</p>
+    <div class="go"><a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a><a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Find an Answer</a></div>
   </div>
 </section>
 
@@ -350,7 +607,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <p class="lead">These projects do different jobs, and you can use several of them together. PartyUp is about playing together. Most of the others install Northstar and its mods.</p>
 
     <dl class="kinds">
-      <div><dt>PartyUp</dt><dd>A mod that adds Steam parties to Northstar, and a Windows app that sets it up.</dd><dd>For playing Northstar with Steam friends and staying together.</dd></div>
+      <div><dt>PartyUp</dt><dd>A mod that adds Steam parties to Northstar, and an app that sets it up.</dd><dd>For playing Northstar with Steam friends and staying together.</dd></div>
       <div><dt><a href="https://github.com/r2ion/Ion">Ion</a></dt><dd>A fork of Northstar. You use it instead of the regular one.</dd><dd>For playing on Northstar and the official servers from one client, with redesigned menus.</dd></div>
       <div><dt><a href="https://github.com/R2NorthstarTools/FlightCore">FlightCore</a></dt><dd>An installer, updater and mod manager for Northstar.</dd><dd>For a quick setup on Windows or Linux, and for testing pre-release versions of Northstar.</dd></div>
       <div><dt><a href="https://github.com/R2NorthstarTools/VTOL">VTOL</a></dt><dd>A Windows mod manager for Northstar with many extra tools.</dd><dd>For skins, running a dedicated server, and packaging your own mods.</dd></div>
@@ -359,8 +616,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
       <div><dt><a href="https://github.com/AnActualEmerald/papa">Papa</a></dt><dd>A command line tool that installs Northstar and mods.</dd><dd>For people who prefer a terminal.</dd></div>
     </dl>
 
-    <h3 class="sub">Playing with friends: PartyUp, Ion and Northstar</h3>
-    <p>"Not listed" means the project's own pages don't mention it.</p>
+    <details class="fold sub" open>
+      <summary>Playing with friends: PartyUp, Ion and Northstar</summary>
+    <p>"Not listed" means the project's own pages don't mention it. This compares the stable versions.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Playing with friends compared">
       <table class="play">
         <thead><tr><td></td><th scope="col" class="ours">PartyUp<small>1.7.0</small></th><th scope="col">Ion<small>1.31.15</small></th><th scope="col">Northstar<small>1.31.16</small></th></tr></thead>
@@ -379,15 +637,17 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
       </table>
     </div>
     <p class="note src">PartyUp and Ion haven't been tested together. Both change the lobby menu.</p>
+    </details>
 
-    <h3 class="sub">Setting up: the managers</h3>
+    <details class="fold" open>
+      <summary>Setting up: the managers</summary>
     <p>All of these install and update Northstar, and get mods from Thunderstore.</p>
     <p class="note swipe">Swipe the table to see all of them.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Managers compared">
       <table class="tools">
         <thead><tr><td></td><th scope="col" class="ours">PartyUp Manager<small>0.3.0</small></th><th scope="col">FlightCore<small>3.2.2</small></th><th scope="col">VTOL<small>3.0.7</small></th><th scope="col">Viper<small>1.13.0</small></th><th scope="col">r2modman<small>3.2.22</small></th><th scope="col">Papa<small>4.1.0</small></th></tr></thead>
         <tbody>
-          <tr><th scope="row">Can install PartyUp</th><td class="ours"><span class="yes">Yes</span></td><td>No, it refuses mods with a plugin</td><td>Not tested</td><td>Not tested</td><td><span class="yes">Yes</span></td><td>Not tested</td></tr>
+          <tr><th scope="row">Can install PartyUp</th><td class="ours"><span class="yes">Yes</span></td><td>No, it refuses mods with a plugin</td><td>Not tested</td><td>Not tested</td><td>Only its menus. It leaves out the plugin</td><td>Not tested</td></tr>
           <tr><th scope="row">Server list with Join</th><td class="ours"><span class="yes">Yes</span></td><td>No, only how many are playing</td><td>No</td><td>No, only how many are playing</td><td>No</td><td>No</td></tr>
           <tr><th scope="row">Starts Northstar</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
           <tr><th scope="row">Starts the official game</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes, on Steam</span></td></tr>
@@ -401,6 +661,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         </tbody>
       </table>
     </div>
+    <p class="note src">The Manager 0.4.0, which is <a href="#testing">in testing</a>, also has the official game, profiles of its own, mods from GitHub and GitLab, launch options, and a version for Linux.</p>
+    </details>
     <p class="note src">Checked on December 25, 2026, from <a href="https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/">Northstar's own comparison of installers</a>, <a href="https://docs.northstar.tf/Wiki/faq/">its FAQ</a>, <a href="https://northstar.tf/">its website</a>, each project's page, and the code of Ion and the managers.</p>
     <p class="note src">Something wrong or out of date? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Open an issue</a>.</p>
   </div>
@@ -409,7 +671,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
 <section class="code" id="code">
   <div class="wrap">
     <h2>The code</h2>
-    <p class="lead">PartyUp 1.7.0 and the Manager are 30,165 lines and 1,051,135 characters of code.</p>
+    <p class="lead">PartyUp 1.7.0 and the Manager 0.3.0 are 30,165 lines and 1,051,135 characters of code.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Lines of code and characters">
       <table class="count-table">
         <thead><tr><th scope="col">Part</th><th scope="col" class="barcell">Compared by lines</th><th scope="col" class="n">Lines</th><th scope="col" class="n">Characters</th></tr></thead>
@@ -424,22 +686,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     </div>
     <p class="note src">Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. The Manager, plugin and helper are written in Rust, and the game scripts in Squirrel. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.</p>
     <p class="src">All of it is <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">open source on GitHub</a>, under the MIT License.</p>
-  </div>
-</section>
-
-<section id="next">
-  <div class="wrap">
-    <h2>What's next</h2>
-    <p class="lead">The versions come in this order. None of it has a date yet.</p>
-    <dl class="kinds plan">
-      <div><dt>1.7.1</dt><dd>PartyUp with a controller. You can use every page without a mouse. In a match, tap <span style="white-space:nowrap">D-pad</span> Right to ping a place for your party, or hold it for Quick Chat and to mute your microphone. It also fixes loadouts that sometimes don't come through in private matches and has them ready before you load in, and makes the password box visible again when you join a server with a password.</dd></div>
-      <div><dt>1.8.0</dt><dd>The Manager becomes the only launcher you need. It installs, updates and starts <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">Titanfall 2 VR</a>, CircuitLord's VR mod. A small arrow next to Play picks Northstar, VR or the official game, and Play remembers it, so it stays one click. The game starts through Steam, which brings the Steam overlay, Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers, with push to talk on a back button. The Manager also gets launch options, mod profiles, mods from a file and other Northstar versions.</dd></div>
-      <div><dt>1.9.0</dt><dd>Linux, tested on the Steam Deck and Steam Machine first. It gets its own PartyUp Manager. On Linux and Windows, the Manager works with touch, mouse and keyboard, or a controller. PartyUp gets a larger layout for touch and for playing from the couch, voice chat included. The normal game on the Steam Frame gets tested too.</dd></div>
-      <div><dt>Frontier Defense</dt><dd>PartyUp gets its own version of the mode for private matches, with nothing else to install. It starts with one map and comes when it's ready, after 1.7.1.</dd></div>
-      <div><dt>Also planned</dt><dd>PartyUp in other languages, and installing a mod in the Manager by pasting its GitHub or GitLab link. These can arrive in any version.</dd></div>
-      <div><dt>Not scheduled</dt><dd>Parties in VR, for when multiplayer is back in Titanfall 2 VR. Campaign co-op with your party, on a normal screen and in VR. AI enemies in private matches, so you and your party can play Attrition and other modes against AI Titans, grunts and Pilots, with difficulty levels. The goal is Pilots that wallrun and use grenades and abilities. The Manager in app stores, first on Flathub for Linux and the Steam Deck, then on Steam. It stays free. These depend on other people's projects or approval.</dd></div>
-    </dl>
-    <p class="src">The full list is in the <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">roadmap</a>. Ideas are welcome: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">open an issue</a>.</p>
   </div>
 </section>
 
@@ -481,6 +727,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
+  if (matchMedia("(max-width: 700px)").matches) document.querySelectorAll("details.fold").forEach((d) => { d.open = false; });
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
   // What it does: a menu like the game's
