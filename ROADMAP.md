@@ -7,26 +7,32 @@ Everything here is client-side: PartyUp never needs anything on the server.
 | Version | What it brings | Where it stands |
 |---|---|---|
 | **PartyUp 1.7.0, Manager 0.3.0** | Parties, voice chat, private matches and a Windows app that sets it all up | **Stable.** This is the one to get |
-| **PartyUp 1.8.0, Manager 0.4.0** | Split screen, Frontier Defense, controllers, Linux and SteamOS, easy install and uninstall | **In testing.** Built, and waiting for real players and real devices |
+| **PartyUp 1.8.0, Manager 0.4.0** | Split screen, Frontier Defense, controllers, Linux and SteamOS, easy install and uninstall | **Planned for January 10, 2027.** In testing until then |
 | **1.9.0** | Campaign co-op, AI enemies, the manager in the Steam store | Next |
 | **2.0.0** | VR support, VR multiplayer and co-op, devices with an ARM processor | After CircuitLord's next version of Titanfall 2 VR |
 
-None of them has a date.
+1.9.0 and 2.0.0 have no date.
 
 ## What changed in the plan, and why
+- **1.8.0 is planned for January 10, 2027.** A first try on a real Steam Deck found problems that our tests hadn't. The time until then is for fixing them and for testing with real friends, controllers and devices.
+- **New versions will be closed source,** starting with the next test build. PartyUp is free, and everything up to 1.8.0-labs.1 and Manager 0.4.0-testing.1 stays open source under MIT. What that means is under [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source).
+- **New versions won't be on Thunderstore.** Mod managers leave out PartyUp's plugin or don't install it, so it never worked fully from there. You get it with the PartyUp Manager or from GitHub. PartyUp still gets other people's mods from Thunderstore.
+- **Split screen needs a controller for each player for now.** Mouse and keyboard next to a controller wasn't reliable enough.
 - **1.7.1 became part of 1.8.0, and so did Frontier Defense and Linux.** They were finished together, so it's one update instead of several.
 - **Split screen is new.** With it, friends on the same couch can play along, too.
 - **VR support, ARM and the Steam Frame moved to 2.0.0.** VR support waits for the next version of Titanfall 2 VR, as you can read under [2.0.0](#200). The Steam Frame is a VR headset with an ARM processor, so all of that belongs together.
 - **The Steam store version of the manager moved to 1.9.0.** Steam has to accept it first, and nothing else should have to wait for that.
 - **Remote Play Together:** Steam doesn't have it for Titanfall 2. We look again for 1.9.0.
-- **Other mod managers:** FlightCore can't install PartyUp, because it doesn't install mods with a plugin. r2modman and the Thunderstore Mod Manager leave the plugin out, so with them it takes one more step, once 1.8.0 is on Thunderstore.
+- **Other mod managers:** FlightCore can't install PartyUp, because it doesn't install mods with a plugin. r2modman and the Thunderstore Mod Manager leave the plugin out. The PartyUp Manager can install into their profiles.
 - **Some Frontier Defense maps are greyed out for now:** War Games, Thaw, Drydock and Rise. Enemies get stuck there.
 
-## 1.8.0 and Manager 0.4.0, in testing
-A tick means it's built and passed the tests on one Windows PC. What's still open needs real players or real devices. How to get it: [Release channels](README.md#release-channels).
+## 1.8.0 and Manager 0.4.0, planned for January 10, 2027
+A tick means it's built and passed the tests on one Windows PC. What's still open needs fixing, real players or real devices. How to get it: [Release channels](README.md#release-channels).
 
 **Split screen**
 - [x] **Up to four players on one screen,** in private matches and in Frontier Defense, each with their own loadouts, settings and pause menu. Another controller joins with Start in the private match lobby.
+- [ ] **It starts however you open the game.** In 1.8.0-labs.1 it doesn't when you use Play or Steam. Fixed for the next test build.
+- [ ] **One list with every controller,** with whose it is, also during a match. In the next test build.
 - [x] **Couches and friends online together:** a couch can host, and it can come along to a friend's match.
 - [x] **As many players as the PC can take:** PartyUp looks at it once and says so.
 - [ ] **On a Steam Machine and a Steam Deck:** four players on the Steam Machine and two on the Steam Deck are the goal.
@@ -41,7 +47,7 @@ A tick means it's built and passed the tests on one Windows PC. What's still ope
 - [x] **D-pad Right in a match:** tap it for a Party Ping where you're looking, or hold it for the Quick Chat ring, pick a line with the right stick and let go to send. It keeps its normal job wherever the game uses it itself, and Party Settings has a switch for it.
 - [x] **Voice chat with a controller:** X while the Quick Chat ring is open mutes your microphone, and the whole Voice Chat page works without a mouse.
 - [x] **On-screen keyboard:** Steam's keyboard opens for search, chat and names when you're on a controller.
-- [x] **Large Layout in the game:** for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. Touch is for menus, not for playing.
+- [x] **Large Layout in the game:** for touch on the Steam Deck and for playing from the couch, with Auto, On and Off in Party Settings. Touch is for menus, not for playing. On a real Steam Deck, taps often do nothing in 1.8.0-labs.1. Fixed for the next test build.
 - [x] **Controller layouts:** the manager shows what goes on which button of a Steam Deck, a Steam Controller and other controllers, and opens Steam's page for it.
 
 **Fixes**
@@ -49,7 +55,6 @@ A tick means it's built and passed the tests on one Windows PC. What's still ope
 - [x] **Connect with Password:** the password box is visible again.
 - [x] **Private matches are for your party only.** In 1.7.0, somebody on the same network as the host could get in.
 - [x] **Borderless with a resolution lower than the monitor's** no longer crashes the game at the start.
-- [x] **Finish Installing:** with r2modman and the Thunderstore Mod Manager, it adds the plugin they leave out. It downloads nothing.
 
 **The manager, from the install to the update**
 - [x] **Easy install and uninstall:** it installs itself, always shows the one next step, and one button fixes problems. Uninstall removes only PartyUp, or puts Titanfall 2 back to normal.
@@ -65,8 +70,9 @@ A tick means it's built and passed the tests on one Windows PC. What's still ope
 Tools for dedicated servers and other games aren't planned.
 
 **Linux and SteamOS**
-- [x] **PartyUp Manager for Linux:** one AppImage that finds Steam and the game, installs GE-Proton, Northstar and PartyUp, starts the game through Steam and updates itself. One command in Desktop Mode sets it all up and puts it in your Steam library. After that everything works from Game Mode.
-- [ ] **PartyUp on Linux:** the game runs through Proton, so the mod stays the same, and friends on Windows and on Linux play in one party. That still needs somebody who plays it there. Problems with the EA app on Linux are outside PartyUp's control.
+- [x] **PartyUp Manager for Linux:** one AppImage that finds Steam and the game, installs GE-Proton, Northstar and PartyUp, starts the game through Steam and updates itself. One command in Desktop Mode sets it all up and puts it in your Steam library. After that you play from Game Mode.
+- [ ] **The manager's window on a Steam Deck:** in 0.4.0-testing.1 it's too big in Game Mode and doesn't open in Desktop Mode. Fixed for the next test build.
+- [ ] **PartyUp on Linux:** the game runs through Proton, so the mod stays the same, and friends on Windows and on Linux play in one party. In 1.8.0-labs.1, parties don't show up on Linux. Fixed for the next test build, and it still has to be tried on a real one. Problems with the EA app on Linux are outside PartyUp's control.
 
 **Testers wanted**
 - [ ] **On a Linux PC, a Steam Deck, a Steam Machine or a Windows handheld:** connecting to Steam, invites, private matches, voice chat and split screen.
@@ -83,7 +89,7 @@ Playing together against the AI: the campaign, and private matches.
 - [ ] **AI enemies in private matches:** you and your party against AI Titans, grunts and Pilots, for friends who aren't ready for real opponents. First Attrition, Titan Brawl and Last Titan Standing, then Pilots vs. Pilots and Skirmish, then Amped Hardpoint and Bounty Hunt. It only works on maps where the AI knows its way around.
 - [ ] **AI difficulty levels:** from easy for new players to hard. They change how well the AI aims, how fast it reacts and what it uses.
 - [ ] **Smarter AI Pilots:** at first they run and shoot. After that, the goal is wallrunning, double jumps, sliding, grenades, and abilities like Grapple, Cloak and Stim. It's the hardest part, so they may never move as well as a real player.
-- [ ] **The manager in the Steam store,** for Windows and Linux. Steam has to accept it first. It stays free, and you can always download it here instead.
+- [ ] **The manager in the Steam store,** for Windows and Linux. Steam has to accept it first. You can still download it here instead.
 - [ ] **Remote Play Together,** if Steam allows it: split screen with a friend over the internet. Steam doesn't have it for Titanfall 2 today.
 
 ## 2.0.0
@@ -95,8 +101,9 @@ VR support is planned, but on hold: [CircuitLord](https://github.com/CircuitLord
 
 ## Also planned
 Smaller additions that can arrive in any version.
+- [ ] **An official copy check:** the manager and PartyUp say if you have the real PartyUp or a changed one. It works without a server and never locks anybody out.
 - [ ] **Translations:** every text is in a file of its own since 1.8.0, for the mod and the manager. It's English only for the moment.
-- [ ] **The manager on [Flathub](https://flathub.org),** the app store on the Steam Deck (Discover, in Desktop Mode) and on many Linux distros. They have to accept it first. It stays free.
+- [ ] **The manager on [Flathub](https://flathub.org),** the app store on the Steam Deck (Discover, in Desktop Mode) and on many Linux distros. They have to accept it first.
 
 ## PartyUp Manager
 The app that installs and updates PartyUp. It has its own releases (`manager-<version>`), separate from the mod. What's in testing for it is under 1.8.0 above.

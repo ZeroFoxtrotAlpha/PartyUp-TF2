@@ -6,7 +6,12 @@
 
 **[⬇ This test version: Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1)** · [The stable version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) · [Website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) · [Changelog](installer/CHANGELOG.md) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `manager-testing`, for unstable or experimental manager builds.** Right now it has [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1), which passes our tests on one PC, but nobody has used it on a real Steam Deck yet. The newest stable version is [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable). For PartyUp itself, see [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) and, for testing, [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+> **You're on `manager-testing`, for unstable or experimental manager builds.** Right now it has [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1), an early test build. The newest stable version is [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) on [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable). For PartyUp itself, see [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) and, for testing, [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs).
+
+## What's coming
+
+- **Manager 0.4.0 and PartyUp 1.8.0 are planned for January 10, 2027.**
+- **New versions will be closed source,** starting with the next test build. The manager is free, and everything that's out now stays open source. [License and source](#license-and-source)
 
 ## What's in it
 
@@ -56,6 +61,14 @@ Since 0.3.0, the stable version:
 
 Every change is in the [changelog](installer/CHANGELOG.md).
 
+## Known problems in this build
+
+- **On a Steam Deck in Game Mode,** the window is too big for the screen: Play is cut off and covers other buttons. Turning off **Large Layout** under **Tools** may help.
+- **In Desktop Mode, and on other Linux desktops with Wayland,** the window doesn't open. This starts it anyway, in a terminal: `env WAYLAND_DISPLAY= ~/.local/share/PartyUp/PartyUp-Manager-x86_64.AppImage`
+- **Split screen** in PartyUp 1.8.0-labs.1 doesn't start when you open the game with Play.
+
+All of them are fixed for the next test build, and still have to be tried on a real Steam Deck.
+
 **What still needs real testers:** a Linux PC, a Steam Deck, a Steam Machine or a handheld with Windows, and PCs with other drives, accounts and mods than ours. What works where is in [docs/platforms.md](docs/platforms.md). [Tell us how it went](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
 ## Install
@@ -63,7 +76,7 @@ Every change is in the [changelog](installer/CHANGELOG.md).
 **On Windows:**
 
 1. If you have a manager, set **Tools → Manager Updates** to **Testing** and click **Update** on Home. If not, download `PartyUp-Manager-0.4.0-testing.1.exe` from [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1) and run it.
-2. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is in [`installer/`](installer/).
+2. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed.
 3. To get the PartyUp that goes with it, set **Versions → PartyUp Channel** to **Labs**.
 
 **On Linux and the Steam Deck,** run this in a terminal. On a Steam Deck, switch to Desktop Mode first; there it's called Konsole:
@@ -98,62 +111,34 @@ Checked on December 25, 2026, from [Northstar's comparison of installers](https:
 
 ## Release channels
 
-PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the app that installs and updates it).
+The mod and the PartyUp Manager come out separately. New things are tested first, and reach stable when they've earned it.
 
 | Branch | What it is | Current release |
 |---|---|---|
-| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) |
-| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | 1.7.0, the same as stable until the next test build |
-| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | 1.7.0, the same as stable until the next test build |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and playtests. May not work at all | [1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1), in testing |
-| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1), in testing |
+| [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone | [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) |
+| [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, may have bugs | The same as stable |
+| [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Newer features, lightly tested | The same as stable |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and playtests. May not work at all | [1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1) |
+| [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable** | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing** | [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1) |
 
-Pick your mod channel in the PartyUp Manager (Versions → PartyUp Channel). Beta, Alpha and Labs show up there while they have a test build that's newer than stable. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
+In the PartyUp Manager, you pick the mod's channel under **Versions → PartyUp Channel**, and the manager's own under **Tools → Manager Updates**. Tags and file names are in [docs/branches.md](docs/branches.md).
 
-## Building from source
+## License and source
 
-Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup target add x86_64-pc-windows-gnu`).
+PartyUp is free. It has no ads, no accounts and nothing to buy.
 
-| Folder | What's in it |
-|---|---|
-| [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings; `src/voice.rs` and `src/audio.rs` are voice chat; `src/mods.rs` gets mods for Sync and Join; `src/window.rs` and `src/output.rs` are Borderless and Audio Output. |
-| [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog, PartyUp's Squirrel mod and its Frontier Defense, which is a mod of its own. The menu layouts are made by [`tools/pages.py`](tools/pages.py). The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
-| [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
+- **What's out now is open source.** Everything up to PartyUp 1.8.0-labs.1 and Manager 0.4.0-testing.1 is under the [MIT License](LICENSE), and that doesn't change. The code is in this repository.
+- **New versions will be closed source,** starting with the next test build. They get the [PolyForm Strict License](https://polyformproject.org/licenses/strict/1.0.0/): you may use PartyUp for anything that isn't commercial, but not reuse its code, change it, share your own version or sell it. Streams and videos are fine, also when they earn money.
 
-**Size:**
+You don't have to take our word for what it does: [What PartyUp Does on Your PC](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/What-PartyUp-Does-on-Your-PC) has everything it installs, saves and connects to, and how to remove it. More about the change is under [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source).
 
-| Part | Lines | Characters |
-|---|---:|---:|
-| PartyUp Manager | 18,266 | 821,896 |
-| Game scripts | 15,489 | 500,586 |
-| Menu layouts | 18,158 | 344,198 |
-| Plugin and Steam helper | 16,402 | 676,161 |
-| Texts | 1,943 | 134,703 |
-| **Total** | **70,258** | **2,477,544** |
+How the open versions are built is under [Building from Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Building-from-Source).
 
-Counted in PartyUp 1.8.0 and the Manager 0.4.0, with blank lines and comments. Without blank lines it's 64,876. The menu layouts are made by a program, [`tools/pages.py`](tools/pages.py). Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.
-
-**Package:**
-1. Put `steam_api64.dll` from the Steamworks SDK (`redistributable_bin/win64`) in `package/bin/`.
-2. Run `python tools/build.py <folder> partyup`. It builds the plugin and the helper, puts them in `package/`, and makes the zip.
-
-Use [`tools/build.py`](tools/build.py) for anything you share. A plain `cargo build` works too, but it leaves your user name inside the programs, as part of file paths.
-
-**Manager:** `python tools/build.py <folder> manager` makes `PartyUp-Manager-<version>.exe`. It downloads releases from GitHub; only its fonts, icons and the small join script ([`installer/join-mod/`](installer/join-mod/)) are built in. `cargo test` runs its tests, and with `PARTYUP_DEV=<folder>` it runs with a made-up PC in that folder instead of the real one (see `installer/src/sys/dev.rs`). For Linux, `tools/linux/build.sh` makes the AppImage. With `PARTYUP_STORE=Flathub` it builds the version for that app store, which never updates itself, and `OFFLINE=1` builds from vendored sources.
-
-For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` or `/alpha` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success.
-
-**Release:**
-1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.
-2. Add a `CHANGELOG.md` entry.
-3. Upload the zip to Thunderstore under team `zerofoxtrotalpha`.
-4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe` and the AppImage.
-
-## Credits and license
+## Credits
 
 PartyUp and the PartyUp Manager are designed, built and maintained by **David Vernon** ([ZeroFoxtrotAlpha](https://github.com/ZeroFoxtrotAlpha)). Development is AI-assisted, given the size of the project.
 
-MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt). The licenses of the Manager's fonts and icons are in [`installer/THIRD-PARTY.txt`](installer/THIRD-PARTY.txt).
+Built with [rrplug](https://crates.io/crates/rrplug), Valve's Steamworks SDK and the [Opus](https://opus-codec.org) codec. The lobby menu is a modified copy of Northstar.Client's (MIT, R2Northstar), and `sh_postgame_data.gnut` takes the place of the game's script of the same name. The manager uses the fonts [Barlow](https://github.com/jpt/barlow) and [Chakra Petch](https://github.com/cadsondemak/Chakra-Petch) (SIL Open Font License) and icons from [Lucide](https://lucide.dev) (ISC). Their licenses are in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt) and [`installer/THIRD-PARTY.txt`](installer/THIRD-PARTY.txt).
 
-`package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar), and `sh_postgame_data.gnut` takes the place of the game's script of the same name. Built with [rrplug](https://crates.io/crates/rrplug) and Valve's Steamworks SDK. Not affiliated with Respawn, EA, Valve or the Northstar team.
+© 2026 David Vernon. Not affiliated with Respawn, EA, Valve or the Northstar team.
