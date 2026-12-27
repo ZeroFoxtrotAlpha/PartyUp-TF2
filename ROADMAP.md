@@ -47,6 +47,9 @@ A tick means it's built and passed the tests on one Windows PC. What's still ope
 **Fixes**
 - [x] **Your loadouts in private matches:** they're on you before you spawn, and stay there on every map. The host only gets your loadouts, never your login.
 - [x] **Connect with Password:** the password box is visible again.
+- [x] **Private matches are for your party only.** In 1.7.0, somebody on the same network as the host could get in.
+- [x] **Borderless with a resolution lower than the monitor's** no longer crashes the game at the start.
+- [x] **Finish Installing:** with r2modman and the Thunderstore Mod Manager, it adds the plugin they leave out. It downloads nothing.
 
 **The manager, from the install to the update**
 - [x] **Easy install and uninstall:** it installs itself, always shows the one next step, and one button fixes problems. Uninstall removes only PartyUp, or puts Titanfall 2 back to normal.
