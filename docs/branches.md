@@ -6,7 +6,7 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 
 | Branch | Channel | What it is | Tag | Release |
 |---|---|---|---|---|
-| `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest"), Thunderstore |
+| `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest") |
 | `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.8.0-beta.1` | Pre-release |
 | `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.8.0-alpha.1` | Pre-release |
 | `labs` | **Labs** | Experiments and playtests. May not work at all | `1.8.0-labs.1` | Pre-release, invited testers |
@@ -14,7 +14,8 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 - Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`).
 - **Start `package/CHANGELOG.md` with the full tag** (`## 1.8.0-labs.1`). `manifest.json` can only hold `1.8.0`, so the manager reads that heading to tell a test build from a release.
 - **Set the release's target to the matching branch**, so GitHub's "Source code" download matches the build.
-- Only stable releases go to Thunderstore. It has no pre-releases, so anything uploaded there is live for everyone.
+- **The next test build is closed source.** From then on, these branches have the README, the changelogs, pictures, documents and licenses, and no new source. The open versions stay here, in the history and under their tags.
+- New versions don't go to Thunderstore. PartyUp 1.7.0 is the last one there.
 - Work flows upward: `labs` → `alpha` → `beta` → `main`, merging when a build has earned it.
 - The manager lists Beta, Alpha and Labs only while they have a build that's newer than stable.
 - After a stable release, every branch is brought up to it. A branch without a test build of its own is the same as `main`.
