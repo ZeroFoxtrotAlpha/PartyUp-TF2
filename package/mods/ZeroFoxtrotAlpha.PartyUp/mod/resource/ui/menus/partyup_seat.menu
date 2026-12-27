@@ -1,0 +1,46 @@
+resource/ui/menus/partyup_seat.menu
+{
+	// PartyUp: where a hidden copy waits until it's in the match. Nobody ever sees it.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			InheritProperties		FooterButtons
+		}
+	}
+}

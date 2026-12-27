@@ -58,6 +58,9 @@ impl Idle {
 /// "Artist - Song" from the Spotify app's window title, or "" when it's paused or closed.
 /// The title is all PartyUp reads: no Spotify sign-in, no account access.
 pub fn spotify_song() -> String {
+    if crate::outside::proton() {
+        return tidy(&crate::outside::song());
+    }
     unsafe extern "system" fn each(hwnd: HWND, out: LPARAM) -> BOOL {
         let out = &mut *(out as *mut String);
         if IsWindowVisible(hwnd) == 0 {
@@ -79,6 +82,10 @@ pub fn spotify_song() -> String {
     }
     let mut song = String::new();
     unsafe { EnumWindows(Some(each), &mut song as *mut String as LPARAM) };
+    tidy(&song)
+}
+
+fn tidy(song: &str) -> String {
     song.chars().filter(|c| !c.is_control()).take(80).collect()
 }
 
@@ -187,11 +194,51 @@ pub struct Activity {
     pub join: Option<u64>,
 }
 
+/// The way to the Discord app on this PC.
+enum Way {
+    Pipe(std::fs::File),
+    /// Under Proton, by way of the PartyUp Manager.
+    Outside(std::net::TcpStream),
+}
+
+impl Way {
+    /// And the number of the program that Discord shows this for.
+    fn open() -> Option<(Way, u32)> {
+        let pipe = (0..10).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok());
+        match pipe {
+            Some(p) => Some((Way::Pipe(p), std::process::id())),
+            None if crate::outside::proton() => crate::outside::connect("discord").map(|(line, id)| (Way::Outside(line), id)),
+            None => None,
+        }
+    }
+
+    fn write(&mut self, data: &[u8]) -> std::io::Result<()> {
+        match self {
+            Way::Pipe(p) => p.write_all(data),
+            Way::Outside(line) => line.write_all(data),
+        }
+    }
+
+    /// Only what's already there: waiting for more would stall the helper. None once Discord is gone.
+    fn arrived(&mut self) -> Option<Vec<u8>> {
+        let pipe = match self {
+            Way::Outside(line) => return crate::outside::arrived(line),
+            Way::Pipe(p) => p,
+        };
+        let mut waiting = 0u32;
+        let ok = unsafe { PeekNamedPipe(pipe.as_raw_handle() as *mut c_void as _, std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut waiting, std::ptr::null_mut()) };
+        let mut buf = vec![0u8; waiting as usize];
+        (ok != 0 && pipe.read_exact(&mut buf).is_ok()).then_some(buf)
+    }
+}
+
 /// Talks to the Discord app on this PC over its local pipe. Needs a Discord application ID.
 #[derive(Default)]
 pub struct Discord {
     app: String,
-    pipe: Option<std::fs::File>,
+    pipe: Option<Way>,
+    /// The program that Discord shows this for.
+    program: u32,
     ready: bool,
     next_try: Option<Instant>,
     sent: Option<Activity>,
@@ -264,7 +311,7 @@ impl Discord {
         if id.is_empty() || !id.chars().all(|c| c.is_ascii_digit()) || self.asks.len() >= MOST_ASKS || self.asks.iter().any(|a| a.0 == id) {
             return false;
         }
-        let name = ["global_name", "username"].iter().filter_map(|k| user[*k].as_str()).map(str::trim).find(|n| !n.is_empty()).unwrap_or("Someone");
+        let name = ["global_name", "username"].iter().filter_map(|k| user[*k].as_str()).map(str::trim).find(|n| !n.is_empty()).unwrap_or(t!("common.someone"));
         let name: String = name.chars().filter(|c| !c.is_control()).take(32).collect();
         self.asks.push((id.to_string(), name, Instant::now()));
         true
@@ -275,7 +322,7 @@ impl Discord {
         frame.extend_from_slice(&op.to_le_bytes());
         frame.extend_from_slice(&(json.len() as u32).to_le_bytes());
         frame.extend_from_slice(json.as_bytes());
-        if self.pipe.as_mut().map(|p| p.write_all(&frame).is_err()).unwrap_or(false) {
+        if self.pipe.as_mut().map(|p| p.write(&frame).is_err()).unwrap_or(false) {
             self.close();
         }
     }
@@ -290,8 +337,8 @@ impl Discord {
                 return None;
             }
             self.next_try = Some(Instant::now() + Duration::from_secs(15));
-            self.pipe = (0..10).find_map(|i| std::fs::OpenOptions::new().read(true).write(true).open(format!(r"\\.\pipe\discord-ipc-{i}")).ok());
-            if self.pipe.is_some() {
+            if let Some((pipe, program)) = Way::open() {
+                (self.pipe, self.program) = (Some(pipe), program);
                 let hello = format!("{{\"v\":1,\"client_id\":\"{}\"}}", self.app);
                 self.write(0, &hello);
             }
@@ -314,7 +361,7 @@ impl Discord {
                 self.since = Some((what, now));
             }
             let kind = if self.plain || self.alone { PLAYING } else { COMPETING };
-            let body = activity_json(want, kind, self.since.as_ref().map(|s| s.1).unwrap_or(0));
+            let body = activity_json(want, kind, self.since.as_ref().map(|s| s.1).unwrap_or(0), self.program);
             self.write(1, &body);
             self.sent = want.cloned();
             self.sent_at = Some(Instant::now());
@@ -323,22 +370,11 @@ impl Discord {
     }
 
     fn read(&mut self) -> Option<u64> {
-        let mut waiting = 0u32;
-        let pipe = self.pipe.as_mut()?;
-        // Only read what's already there: a blocking read would stall the helper.
-        let ok = unsafe { PeekNamedPipe(pipe.as_raw_handle() as *mut c_void as _, std::ptr::null_mut(), 0, std::ptr::null_mut(), &mut waiting, std::ptr::null_mut()) };
-        if ok == 0 {
+        let Some(new) = self.pipe.as_mut()?.arrived() else {
             self.close();
             return None;
-        }
-        if waiting > 0 {
-            let mut buf = vec![0u8; waiting as usize];
-            if pipe.read_exact(&mut buf).is_err() {
-                self.close();
-                return None;
-            }
-            self.inbox.extend(buf);
-        }
+        };
+        self.inbox.extend(new);
         let mut join = None;
         while let Some((op, body)) = take_frame(&mut self.inbox) {
             match op {
@@ -393,7 +429,7 @@ fn secret_lobby(body: &str) -> Option<u64> {
 
 /// What we're doing, then how it's going and who with: "Attrition on Kodai", "Score 212 to 187, In
 /// a Party (2 of 8)". Discord only adds the size by itself for games.
-fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
+fn activity_json(a: Option<&Activity>, kind: u32, since: u64, program: u32) -> String {
     let q = crate::party::json_str;
     let activity = match a {
         None => "null".to_string(),
@@ -404,8 +440,8 @@ fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
             }
             // Discord refuses texts shorter than two characters.
             let with = match &a.party {
-                Some((_, n, most)) if kind != PLAYING => format!("In a Party ({n} of {most})"),
-                Some(_) => "In a Party".to_string(),
+                Some((_, n, most)) if kind != PLAYING => t!("presence.in_a_party_of", n, most),
+                Some(_) => t!("presence.in_a_party").to_string(),
                 None => String::new(),
             };
             let state = [a.score.as_str(), &with].iter().filter(|t| !t.is_empty()).copied().collect::<Vec<_>>().join(", ");
@@ -423,7 +459,7 @@ fn activity_json(a: Option<&Activity>, kind: u32, since: u64) -> String {
             format!("{{{}}}", parts.join(","))
         }
     };
-    format!("{{\"cmd\":\"SET_ACTIVITY\",\"args\":{{\"pid\":{},\"activity\":{activity}}},\"nonce\":\"activity\"}}", std::process::id())
+    format!("{{\"cmd\":\"SET_ACTIVITY\",\"args\":{{\"pid\":{},\"activity\":{activity}}},\"nonce\":\"activity\"}}", program)
 }
 
 #[cfg(test)]
@@ -459,14 +495,14 @@ mod tests {
         assert_eq!(take_frame(&mut inbox).unwrap(), (3, "x".into()));
         assert!(take_frame(&mut inbox).is_none());
         let mut a = Activity { place: "On \"Kodai\"".into(), score: String::new(), party: Some(("p".into(), 2, 8)), join: Some(109775) };
-        let json = activity_json(Some(&a), COMPETING, 1798150000);
+        let json = activity_json(Some(&a), COMPETING, 1798150000, 7);
         assert!(json.contains("\\\"Kodai\\\"") && json.contains("\"size\":[2,8]") && json.contains("\"type\":5") && json.contains("\"start\":1798150000") && json.contains("\"state\":\"In a Party (2 of 8)\""));
-        assert!(activity_json(Some(&a), PLAYING, 0).contains("\"state\":\"In a Party\"")); // Discord adds the size
+        assert!(activity_json(Some(&a), PLAYING, 0, 7).contains("\"state\":\"In a Party\"")); // Discord adds the size
         a.score = "Score 2 to 1".into();
-        assert!(activity_json(Some(&a), PLAYING, 0).contains("\"state\":\"Score 2 to 1, In a Party\""));
+        assert!(activity_json(Some(&a), PLAYING, 0, 7).contains("\"state\":\"Score 2 to 1, In a Party\""));
         (a.party, a.score) = (None, String::new());
         a.place = "x".into(); // too short for Discord
-        let alone = activity_json(Some(&a), PLAYING, 0);
+        let alone = activity_json(Some(&a), PLAYING, 0, 7);
         assert!(!alone.contains("\"state\"") && !alone.contains("\"details\"") && !alone.contains("timestamps"));
         assert_eq!(secret_lobby(&json), Some(109775));
         assert_eq!(secret_lobby("{}"), None);

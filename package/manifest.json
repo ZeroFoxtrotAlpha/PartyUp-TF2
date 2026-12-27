@@ -1,7 +1,7 @@
 {
     "name": "PartyUp",
-    "version_number": "1.7.0",
+    "version_number": "1.8.0",
     "website_url": "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2",
-    "description": "Steam parties for Northstar. Invite Steam friends from an in-game list with search, follow the leader to their server, party chat, and private matches over native Steam P2P with no port forwarding.",
+    "description": "Steam parties for Northstar: invite friends, follow the leader to any server, party and voice chat, private matches without port forwarding, split screen for up to four, and Frontier Defense.",
     "dependencies": []
 }

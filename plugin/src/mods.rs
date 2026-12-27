@@ -24,6 +24,7 @@ const FRESH: Duration = Duration::from_secs(30 * 60);
 const LIMIT: u64 = 2 * 1024 * 1024 * 1024;
 /// What the manager puts back on your next normal Play.
 const UNDO_FILE: &str = "partyup-join-undo.json";
+/// Not shown: partyup_sync.nut knows it by this.
 const CANCELLED: &str = "Cancelled.";
 
 /// A mod by its in-game name and version, the way servers ask for it.
@@ -60,7 +61,7 @@ impl Sync {
         self.cancel();
         self.runs += 1;
         self.cancel = Arc::default();
-        self.progress = Arc::new(Mutex::new(Progress { step: Step::Working, text: "Looking on Thunderstore".into() }));
+        self.progress = Arc::new(Mutex::new(Progress { step: Step::Working, text: t!("mods.looking_on_thunderstore").into() }));
         let (progress, cancel) = (self.progress.clone(), self.cancel.clone());
         std::thread::spawn(move || {
             let say = |text: String| {
@@ -69,7 +70,7 @@ impl Sync {
                 }
             };
             let work = || packages_root().and_then(|r2| get_all(&r2, &needs, &cancel, &say));
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err("Something went wrong while getting the mods.".into()));
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work)).unwrap_or_else(|_| Err(t!("mods.something_went_wrong_while_getting").into()));
             if let Ok(mut p) = progress.lock() {
                 *p = match result {
                     Ok(()) => Progress { step: Step::Done, text: String::new() },
@@ -101,21 +102,24 @@ pub fn parse_needs(text: &str) -> Vec<Need> {
     text.split('|').filter_map(|n| n.rsplit_once('/')).filter(|(n, v)| !n.is_empty() && !v.is_empty()).map(|(n, v)| (n.into(), v.into())).collect()
 }
 
-/// This program is in <Northstar profile>/packages/<PartyUp>/bin.
+/// The Northstar folder. This program is in <Northstar>/packages/<PartyUp>/bin, or in <Northstar>/bin if a mod
+/// manager doesn't keep packages.
 pub fn packages_root() -> Result<PathBuf, String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    exe.ancestors()
-        .find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("packages")))
-        .and_then(|p| p.parent())
-        .map(Path::to_path_buf)
-        .ok_or_else(|| "PartyUp isn't in Northstar's packages folder, so it can't add mods there.".into())
+    root_of(&exe).map(Path::to_path_buf).ok_or_else(|| t!("mods.partyup_isnt_in_northstars_packages").into())
+}
+
+fn root_of(exe: &Path) -> Option<&Path> {
+    let packages = exe.ancestors().find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("packages")));
+    let loose = || exe.parent()?.parent().filter(|r2| r2.join("Northstar.dll").is_file());
+    packages.and_then(Path::parent).or_else(loose)
 }
 
 fn get_all(r2: &Path, needs: &[Need], cancel: &AtomicBool, say: &dyn Fn(String)) -> Result<(), String> {
     let catalog = Catalog::load(needs, cancel, say)?;
     let mut picks: Vec<Pick> = Vec::new();
     for need in needs {
-        let pick = catalog.find(need).ok_or_else(|| format!("{} {} isn't on Thunderstore. Ask the server's owner where to get it.", need.0, need.1))?;
+        let pick = catalog.find(need).ok_or_else(|| t!("mods.isnt_on_thunderstore_ask_the", need = need.0, need2 = need.1))?;
         match picks.iter_mut().find(|p| p.id == pick.id) {
             Some(p) => p.needs.push(need.clone()),
             None => picks.push(pick),
@@ -125,17 +129,17 @@ fn get_all(r2: &Path, needs: &[Need], cancel: &AtomicBool, say: &dyn Fn(String))
     let result = (|| {
         for (i, pick) in picks.iter().enumerate() {
             let title = pick.id.name.replace('_', " ");
-            let which = if picks.len() > 1 { format!("  ({} of {})", i + 1, picks.len()) } else { String::new() };
+            let which = if picks.len() > 1 { t!("mods.of", i = i + 1, picks = picks.len()) } else { String::new() };
             say(format!("{title}{which}"));
             let mut shown = 0;
             let data = http_get(&pick.url, cancel, &mut |so_far, total| {
                 let percent = total.filter(|t| *t > 0).map(|t| so_far * 100 / t).unwrap_or(0);
                 if percent != shown {
                     shown = percent;
-                    say(format!("{title}{which}\n{percent}% of {}", size_text(total.unwrap_or(0))));
+                    say(t!("mods.of_2", title, which, percent, total = size_text(total.unwrap_or(0))));
                 }
             })?;
-            say(format!("Installing {title}{which}"));
+            say(t!("mods.installing", title, which));
             check(pick, &data)?;
             if let Some(dir) = install(r2, &pick.id, &data)? {
                 added.push(dir);
@@ -253,9 +257,9 @@ impl Catalog {
             c.packages = packages;
             return Ok(c);
         }
-        say("Loading Thunderstore's list of mods".into());
+        say(t!("mods.loading_thunderstores_list_of_mods").into());
         let index = http_get(INDEX_URL, cancel, &mut |_, _| {})?;
-        c.packages = serde_json::from_slice(&index).map_err(|_| "Thunderstore sent something unexpected. Try again in a moment.")?;
+        c.packages = serde_json::from_slice(&index).map_err(|_| t!("mods.thunderstore_sent_something_unexpected_try"))?;
         let _ = std::fs::create_dir_all(cache_dir());
         let _ = std::fs::write(&file, &index);
         Ok(c)
@@ -331,13 +335,13 @@ fn http_get(url: &str, cancel: &AtomicBool, on_progress: &mut dyn FnMut(u64, Opt
     // No limit on the whole download, only on connecting and on each read stalling.
     let agent = ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(20)).timeout_read(Duration::from_secs(60)).redirects(10).build();
     let resp = agent.get(url).set("User-Agent", "PartyUp").call().map_err(|e| match e {
-        ureq::Error::Status(404, _) => format!("{who} doesn't have that file any more."),
-        ureq::Error::Status(code, _) => format!("{who} answered with error {code}. Try again in a few minutes."),
-        ureq::Error::Transport(_) => format!("Couldn't reach {who}. Check your connection and try again."),
+        ureq::Error::Status(404, _) => t!("mods.doesnt_have_that_file_any", who),
+        ureq::Error::Status(code, _) => t!("mods.answered_with_error_try_again", who, code),
+        ureq::Error::Transport(_) => t!("mods.couldnt_reach_check_your_connection", who),
     })?;
     let total: Option<u64> = resp.header("Content-Length").and_then(|v| v.trim().parse().ok());
     if total.unwrap_or(0) > LIMIT {
-        return Err("The download is bigger than expected, so it was stopped.".into());
+        return Err(t!("mods.the_download_is_bigger_than").into());
     }
     let mut data = Vec::new();
     let mut reader = resp.into_reader();
@@ -346,18 +350,18 @@ fn http_get(url: &str, cancel: &AtomicBool, on_progress: &mut dyn FnMut(u64, Opt
         if cancel.load(Ordering::Relaxed) {
             return Err(CANCELLED.into());
         }
-        let n = reader.read(&mut buf).map_err(|_| "The download stopped partway. Check your connection and try again.")?;
+        let n = reader.read(&mut buf).map_err(|_| t!("mods.the_download_stopped_partway_check"))?;
         if n == 0 {
             break;
         }
         data.extend_from_slice(&buf[..n]);
         if data.len() as u64 > LIMIT {
-            return Err("The download is bigger than expected, so it was stopped.".into());
+            return Err(t!("mods.the_download_is_bigger_than").into());
         }
         on_progress(data.len() as u64, total);
     }
     if total.is_some_and(|t| t != data.len() as u64) {
-        return Err("The download was cut off. Check your connection and try again.".into());
+        return Err(t!("mods.the_download_was_cut_off").into());
     }
     Ok(data)
 }
@@ -376,22 +380,22 @@ fn check(pick: &Pick, data: &[u8]) -> Result<(), String> {
     if let Some(want) = &pick.sha256 {
         let got: String = sha2::Sha256::digest(data).iter().map(|b| format!("{b:02x}")).collect();
         if &got != want {
-            return Err(format!("{title} doesn't match Northstar's checksum for it, so it wasn't installed."));
+            return Err(t!("mods.doesnt_match_northstars_checksum_for", title));
         }
     }
     let (mods, plugin) = contents(data)?;
     if let Some((name, version)) = pick.needs.iter().find(|n| !mods.contains(n)) {
-        return Err(format!("{title} on Thunderstore doesn't contain {name} {version}, so it wasn't installed. Ask the server's owner where to get it."));
+        return Err(t!("mods.on_thunderstore_doesnt_contain_so", title, name, version));
     }
     if plugin {
-        return Err(format!("{title} has a plugin, and those only load when the game starts. Close Titanfall 2, then press Join on this server in the PartyUp Manager."));
+        return Err(t!("mods.has_a_plugin_and_those", title));
     }
     Ok(())
 }
 
 /// The mods in a package, by name and version, and whether it has a plugin.
 fn contents(data: &[u8]) -> Result<(Vec<Need>, bool), String> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(data)).map_err(|_| "The download isn't a zip file.")?;
+    let mut zip = zip::ZipArchive::new(Cursor::new(data)).map_err(|_| t!("mods.the_download_isnt_a_zip"))?;
     let mut plugin = false;
     let mut files = Vec::new();
     for name in zip.file_names() {
@@ -455,9 +459,9 @@ fn unpack(data: &[u8], to: &Path) -> Result<(), String> {
 fn cant_write(path: &Path, e: std::io::Error) -> String {
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     match e.kind() {
-        std::io::ErrorKind::PermissionDenied => format!("Windows didn't allow writing {name} in the Titanfall 2 folder."),
-        std::io::ErrorKind::StorageFull => "There isn't enough space on the drive Titanfall 2 is on.".into(),
-        _ => format!("Couldn't write {name}: {e}"),
+        std::io::ErrorKind::PermissionDenied => t!("mods.windows_didnt_allow_writing_in", name),
+        std::io::ErrorKind::StorageFull => t!("mods.there_isnt_enough_space_on").into(),
+        _ => t!("mods.couldnt_write", name, e),
     }
 }
 

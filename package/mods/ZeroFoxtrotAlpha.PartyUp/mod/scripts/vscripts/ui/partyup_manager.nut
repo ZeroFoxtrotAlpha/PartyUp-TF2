@@ -86,7 +86,7 @@ void function PartyUp_ManagerJoin( string id, string name, string password )
 	CloseAllDialogs()
 	if ( !PartyUp_MayPickServer() )
 	{
-		PartyUp_ManagerStep( "failed", follower ? "Your party leader picks the server." : "Not everyone in your party is ready." )
+		PartyUp_ManagerStep( "failed", follower ? Localize( "#PU_YOUR_PARTY_LEADER_PICKS_THE" ) : Localize( "#PU_MANAGER_NOT_EVERYONE_IN_YOUR_PARTY" ) )
 		return
 	}
 	if ( PartyUp_InRemoteGame() && !PartyUp_ManagerMayLeave() )
@@ -101,7 +101,7 @@ void function PartyUp_ManagerJoin( string id, string name, string password )
 	if ( file.sync )
 		PartyUp_SyncChoose( name )
 	if ( !PartyUp_JoinServerWith( name, id, password, PartyUp_ManagerCancelled, PartyUp_ManagerDone ) )
-		PartyUp_ManagerFailed( "PartyUp is already joining a server." )
+		PartyUp_ManagerFailed( Localize( "#PU_MANAGER_PARTYUP_IS_ALREADY_JOINING_A" ) )
 }
 
 // From the main menu to the lobby, the way Launch Northstar does it. Joining needs the lobby first.
@@ -119,7 +119,7 @@ bool function PartyUp_ManagerToLobby()
 			since = Time()
 		if ( Time() - since > SIGN_IN_TIME )
 		{
-			PartyUp_ManagerFailed( "Northstar couldn't sign in. Restart the game to try again." )
+			PartyUp_ManagerFailed( Localize( "#PU_MANAGER_NORTHSTAR_COULDNT_SIGN_IN_RESTART" ) )
 			return false
 		}
 		wait 0.1
@@ -156,7 +156,7 @@ bool function PartyUp_ManagerToLobby()
 		loaded = true
 		if ( Time() > until )
 		{
-			PartyUp_ManagerFailed( "The lobby didn't load." )
+			PartyUp_ManagerFailed( Localize( "#PU_MANAGER_THE_LOBBY_DIDNT_LOAD" ) )
 			return false
 		}
 		wait 0.1
@@ -174,10 +174,10 @@ bool function PartyUp_ManagerMayLeave()
 	file.leave = false
 	bool party = expect array( PartyUp_GetStatus().members ).len() > 1
 	DialogData dialogData
-	dialogData.header = "LEAVE THIS MATCH?"
-	dialogData.message = "You picked " + file.shown + " in the PartyUp Manager." + ( party ? " Your party follows you there." : "" )
-	AddDialogButton( dialogData, "Leave and Join", PartyUp_ManagerLeave )
-	AddDialogButton( dialogData, "Stay Here" )
+	dialogData.header = Localize( "#PU_MANAGER_LEAVE_THIS_MATCH" )
+	dialogData.message = party ? Localize( "#PU_MANAGER_YOU_PICKED_IN_THE_PARTYUP", file.shown ) : Localize( "#PU_MANAGER_YOU_PICKED_IN_THE_PARTYUP_MANAGER", file.shown )
+	AddDialogButton( dialogData, Localize( "#PU_MANAGER_LEAVE_AND_JOIN" ), PartyUp_ManagerLeave )
+	AddDialogButton( dialogData, Localize( "#PU_STAY_HERE" ) )
 	OpenDialog( dialogData )
 	while ( !file.leave && uiGlobal.activeMenu != null && IsDialog( uiGlobal.activeMenu ) )
 		WaitFrame()
@@ -197,7 +197,7 @@ void function PartyUp_ManagerConnecting()
 	dialogData.showSpinner = true
 	dialogData.forceChoice = true
 	dialogData.header = "#CONNECTING"
-	dialogData.message = "Joining " + file.shown
+	dialogData.message = Localize( "#PU_MANAGER_JOINING", file.shown )
 	AddDialogButton( dialogData, "#CANCEL", PartyUp_ManagerCancel )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	OpenDialog( dialogData )
@@ -276,7 +276,7 @@ void function PartyUp_ManagerReport( table st )
 	else if ( PartyUp_InRemoteGame() )
 		where = "private"
 	if ( where == "match" || where == "private" )
-		server = PartyUp_InOwnMatch() ? "Your Private Match" : PartyUp_CurrentServer()
+		server = PartyUp_InOwnMatch() ? Localize( "#PU_MANAGER_YOUR_PRIVATE_MATCH" ) : PartyUp_CurrentServer()
 	if ( server != PARTY_PRIVATE_MATCH )
 		server = PartyUp_ShownServer( server )
 
@@ -286,12 +286,18 @@ void function PartyUp_ManagerReport( table st )
 	if ( st.inParty )
 	{
 		array members = expect array( st.members )
-		size = members.len()
+		size = expect int( st.peopleCount )
 		leader = st.leader == true
 		foreach ( i, name in members )
 		{
-			if ( name != st.me && !GetConVarBool( "party_streamer" ) )
+			if ( i != PartyUp_MyIndex( st ) && !GetConVarBool( "party_streamer" ) )
 				others.append( PartyUp_ShownMember( st, i ) )
+		}
+		foreach ( entry in expect array( st.couchList ) )
+		{
+			table guest = expect table( entry )
+			if ( guest.member != PartyUp_MyIndex( st ) && !GetConVarBool( "party_streamer" ) )
+				others.append( expect string( guest.shown ) )
 		}
 	}
 	int notReady = expect array( st.notReady ).len()

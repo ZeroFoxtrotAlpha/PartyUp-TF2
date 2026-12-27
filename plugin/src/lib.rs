@@ -5,20 +5,33 @@
 //! game's input. It starts the PartyUpSteam helper (bin/PartyUpSteam.exe) and relays
 //! the PartyUp_* script functions to it over a pipe. See src/bin/PartyUpSteam.rs.
 
+#[macro_use]
+mod text;
 #[path = "copies.rs"]
 mod copies;
+mod files;
+mod gate;
+mod log;
+mod manager;
+mod older;
+mod pc;
+mod shared;
+mod split;
 mod window;
 
 use parking_lot::Mutex;
 use rrplug::prelude::*;
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 const QUEUE_CAP: usize = 64;
+/// More than fit in a party, so a member who joins again finds room.
+const GUESTS_CAP: usize = 16;
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// A helper that stops is started again this many times, after a short wait.
 const MAX_RESTARTS: u32 = 3;
@@ -32,6 +45,7 @@ struct Bridge {
     child: Option<Child>,
     stdin: Option<ChildStdin>,
     ready: bool,
+    nonsense: bool,
     state: String,
     error: String,
     chat: VecDeque<String>,
@@ -39,6 +53,8 @@ struct Bridge {
     notices: VecDeque<String>,
     friends: String,
     level: i32,
+    /// While we host: party members' loadouts, by the code their game shows the match.
+    guests: VecDeque<(String, String)>,
 }
 
 static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
@@ -49,6 +65,7 @@ static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     child: None,
     stdin: None,
     ready: false,
+    nonsense: false,
     state: String::new(),
     error: String::new(),
     chat: VecDeque::new(),
@@ -56,6 +73,7 @@ static BRIDGE: Mutex<Bridge> = Mutex::new(Bridge {
     notices: VecDeque::new(),
     friends: String::new(),
     level: 0,
+    guests: VecDeque::new(),
 });
 
 fn json_str(s: &str) -> String {
@@ -101,11 +119,27 @@ fn plugin_dir() -> Option<PathBuf> {
     }
 }
 
-/// The Northstar folder this plugin is in: <Northstar>/packages/<PartyUp>/plugins.
+/// The Northstar folder this plugin is in.
 fn northstar_dir() -> Option<PathBuf> {
-    let dir = plugin_dir()?;
-    let packages = dir.ancestors().find(|p| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("packages")))?;
-    packages.parent().map(|p| p.to_path_buf())
+    northstar_of(&plugin_dir()?)
+}
+
+/// <Northstar>/packages/<PartyUp>/plugins, or <Northstar>/plugins if a mod manager doesn't keep packages.
+fn northstar_of(plugins: &Path) -> Option<PathBuf> {
+    let named = |p: &Path, name: &str| p.file_name().is_some_and(|n| n.eq_ignore_ascii_case(name));
+    let packages = plugins.ancestors().nth(2).filter(|p| named(p, "packages"));
+    packages.or(Some(plugins).filter(|p| named(p, "plugins")))?.parent().map(PathBuf::from)
+}
+
+/// Where your own match listens: 37015, unless the launch options say something else.
+fn game_port() -> u16 {
+    static PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+    *PORT.get_or_init(|| port_in(std::env::args()))
+}
+
+fn port_in(args: impl Iterator<Item = String>) -> u16 {
+    let mut args = args.skip_while(|a| !a.eq_ignore_ascii_case("-port"));
+    args.nth(1).and_then(|p| p.parse().ok()).filter(|p| *p != 0).unwrap_or(37015)
 }
 
 fn module_loaded(name: &str) -> bool {
@@ -115,6 +149,10 @@ fn module_loaded(name: &str) -> bool {
 }
 
 fn start_helper(b: &mut Bridge) {
+    // Discord, the party, voice chat and Spotify belong to player one's game alone.
+    if split::seat::player().is_some() {
+        return;
+    }
     let again = b.restart_at.map(|t| Instant::now() >= t).unwrap_or(false);
     if b.started && !again {
         return;
@@ -123,11 +161,11 @@ fn start_helper(b: &mut Bridge) {
     b.restart_at = None;
 
     let Some(exe) = plugin_dir().map(|d| d.join("..").join("bin").join("PartyUpSteam.exe")) else {
-        b.error = "Couldn't find the PartyUp folder.".into();
+        b.error = t!("lib.couldnt_find_the_partyup_folder").into();
         return;
     };
     if !exe.exists() {
-        b.error = format!("Missing {}. Reinstall PartyUp.", exe.display());
+        b.error = t!("lib.missing_reinstall_partyup", exe = exe.display());
         log::error!("{}", b.error);
         return;
     }
@@ -139,6 +177,7 @@ fn start_helper(b: &mut Bridge) {
     }
     // Lets the helper notice if the game dies without closing the pipe.
     cmd.arg("--parent").arg(std::process::id().to_string());
+    cmd.env("PARTYUP_GAME_PORT", game_port().to_string());
     // Discord only shows one game, so it has to know whether Northstar's own status is running.
     if module_loaded("DiscordRPC.dll") {
         cmd.arg("--northstar-discord");
@@ -152,6 +191,7 @@ fn start_helper(b: &mut Bridge) {
         }
     }
 
+    gate::keep_ports();
     match cmd.spawn() {
         Ok(mut child) => {
             b.stdin = child.stdin.take();
@@ -163,20 +203,40 @@ fn start_helper(b: &mut Bridge) {
             }
         }
         Err(e) => {
-            b.error = format!("Couldn't start the Steam helper: {e}");
+            b.error = t!("lib.couldnt_start_the_steam_helper", e);
             log::error!("{}", b.error);
         }
     }
 }
 
+/// Anything a script reads as JSON has to be a whole object: a script stops at the first mistake in
+/// one, and the menus start over, again and again.
+fn whole(body: &str) -> bool {
+    body.starts_with('{') && serde_json::from_str::<serde::de::IgnoredAny>(body).is_ok()
+}
+
 fn read_helper(stdout: std::process::ChildStdout) {
-    for line in BufReader::new(stdout).lines() {
+    for line in BufReader::new(stdout).split(b'\n') {
         let Ok(line) = line else { break };
-        let (kind, body) = line.split_once('\t').unwrap_or((line.as_str(), ""));
+        let line = String::from_utf8_lossy(&line);
+        let line = line.trim_end_matches('\r');
+        let (kind, body) = line.split_once('\t').unwrap_or((line, ""));
         let mut b = BRIDGE.lock();
+        if matches!(kind, "STATE" | "CHAT" | "EVENT" | "FRIENDS") && !whole(body) {
+            if kind == "STATE" {
+                b.state.clear();
+                b.error = t!("lib.partyups_steam_helper_is_damaged").into();
+            }
+            if !b.nonsense {
+                b.nonsense = true;
+                log::error!("The Steam helper sent a {kind} line that isn't valid");
+            }
+            continue;
+        }
         match kind {
             "READY" => {
                 b.ready = true;
+                HELPERS.fetch_add(1, Ordering::Relaxed);
                 b.ready_at = Some(Instant::now());
                 b.error.clear();
                 log::info!("Steam ready as {body}");
@@ -195,6 +255,20 @@ fn read_helper(stdout: std::process::ChildStdout) {
             "FRIENDS" => b.friends = body.to_string(),
             "LOG" => log::info!("{body}"),
             "LEVEL" => b.level = body.trim().parse().unwrap_or(0),
+            "MEMBER" => match body.split_once(' ') {
+                Some((code, loadouts)) => {
+                    b.guests.retain(|(c, _)| c != code);
+                    if b.guests.len() >= GUESTS_CAP {
+                        b.guests.pop_front();
+                    }
+                    b.guests.push_back((code.to_string(), loadouts.to_string()));
+                }
+                None => b.guests.clear(),
+            },
+            "SEAT" => {
+                drop(b); // the couch asks for the helper's state itself
+                split::remove(body.trim());
+            }
             _ => {}
         }
     }
@@ -202,7 +276,16 @@ fn read_helper(stdout: std::process::ChildStdout) {
     b.ready = false;
     b.state.clear();
     b.stdin = None;
-    let how = b.child.take().and_then(|mut c| c.wait().ok()).map(|s| s.to_string()).unwrap_or_default();
+    b.guests.clear();
+    let how = b
+        .child
+        .take()
+        .and_then(|mut c| {
+            let _ = c.kill(); // or waiting for one that only closed its output would never end
+            c.wait().ok()
+        })
+        .map(|s| s.to_string())
+        .unwrap_or_default();
     log::warn!("Steam helper exited ({how})");
     // It ran fine for a good while: that's a new problem, not the same one again.
     if b.ready_at.take().map(|t| t.elapsed() > Duration::from_secs(600)).unwrap_or(false) {
@@ -211,10 +294,10 @@ fn read_helper(stdout: std::process::ChildStdout) {
     if b.restarts < MAX_RESTARTS {
         b.restarts += 1;
         b.restart_at = Some(Instant::now() + RESTART_WAIT);
-        b.error = "Reconnecting to Steam...".into();
-        local_notice(&mut b, "PartyUp lost its Steam connection and is reconnecting. If you were in a party, Rejoin Last Party on the Party page gets you back in.");
+        b.error = t!("lib.reconnecting_to_steam").into();
+        local_notice(&mut b, t!("lib.partyup_lost_its_steam_connection"));
     } else {
-        b.error = "PartyUp lost its Steam connection. Restart the game to reconnect.".into();
+        b.error = t!("lib.partyup_lost_its_steam_connection_restart_the_game_to").into();
     }
 }
 
@@ -238,9 +321,24 @@ fn send(command: &str, args: &[&str]) -> bool {
     ok
 }
 
+/// How often the helper has started. It knows nothing then.
+pub static HELPERS: AtomicU32 = AtomicU32::new(0);
+
+/// One of the helper's own commands. False if it isn't running.
+pub fn to_helper(name: &str, arg: &str) -> bool {
+    send("CMD", &[name, arg])
+}
+
+pub fn party_state() -> String {
+    BRIDGE.lock().state.clone()
+}
+
 fn state_has(flag: &str) -> bool {
     BRIDGE.lock().state.contains(flag)
 }
+
+/// There's a newer PartyUp next to this one, so this one does nothing.
+static OLDER: AtomicBool = AtomicBool::new(false);
 
 pub struct PartyUpPlugin;
 
@@ -248,6 +346,24 @@ impl Plugin for PartyUpPlugin {
     const PLUGIN_INFO: PluginInfo = PluginInfo::new(c"PartyUp", c"PARTYUP  ", c"PARTYUP", PluginContext::CLIENT);
 
     fn new(_reloaded: bool) -> Self {
+        log::begin();
+        std::panic::set_hook(Box::new(|p| log::error!("something broke inside PartyUp: {p}")));
+        // Before anything else, and before the mods are loaded. Hidden copies share your own game's.
+        if let Some(own) = plugin_dir().filter(|_| split::seat::player().is_none()).and_then(|d| d.parent().map(PathBuf::from)) {
+            match older::put_away(&own) {
+                older::Here::Older => {
+                    log::info!("There's a newer PartyUp in this Northstar folder, so this one does nothing.");
+                    OLDER.store(true, Ordering::Relaxed);
+                    return Self;
+                }
+                older::Here::Newest(gone) if !gone.is_empty() => {
+                    let old = gone.join(", ");
+                    local_notice(&mut BRIDGE.lock(), &t!("lib.an_older_partyup_was_there", old));
+                }
+                _ => {}
+            }
+        }
+        split::begin();
         register_sq_functions(partyup_status);
         register_sq_functions(partyup_create);
         register_sq_functions(partyup_leave);
@@ -267,11 +383,54 @@ impl Plugin for PartyUpPlugin {
         register_sq_functions(partyup_get_server_convar);
         register_sq_functions(partyup_window);
         register_sq_functions(partyup_own_server);
+        register_sq_functions(partyup_keep);
+        register_sq_functions(partyup_kept);
+        register_sq_functions(partyup_member_loadouts);
+        register_sq_functions(partyup_shared);
+        register_sq_functions(partyup_couch);
+        register_sq_functions(partyup_proton);
+        register_sq_functions(partyup_split);
+        register_sq_functions(partyup_can_split);
+        register_sq_functions(partyup_only_the_party);
+        // A hidden copy for split screen uses what your own game has checked, and has no window to look after.
+        if split::seat::player().is_some() {
+            return Self;
+        }
+        if let Some(mods) = plugin_dir().map(|d| d.join("..").join("mods")) {
+            match files::repair(&mods) {
+                0 => {}
+                1 => local_notice(&mut BRIDGE.lock(), t!("lib.1_of_partyups_files_was")),
+                n => local_notice(&mut BRIDGE.lock(), &t!("lib.of_partyups_files_were_damaged", n)),
+            }
+        }
         window::start();
         Self
     }
 
+    fn on_dll_load(&self, _engine: Option<&EngineData>, library: &DLLPointer, _engine_token: EngineToken) {
+        if OLDER.load(Ordering::Relaxed) {
+            return;
+        }
+        let name = match library.which_dll() {
+            WhichDll::Engine => "engine.dll",
+            WhichDll::Client => "client.dll",
+            WhichDll::Server => "server.dll",
+            WhichDll::Other(name) => name,
+        };
+        split::seat::loaded(name, library.get_dll_ptr() as usize);
+    }
+
+    fn on_sqvm_destroyed(&self, vm: &CSquirrelVMHandle, _engine_token: EngineToken) {
+        if vm.get_context() == ScriptContext::UI && !OLDER.load(Ordering::Relaxed) {
+            split::menus_gone();
+        }
+    }
+
     fn runframe(&self, _engine_token: EngineToken) {
+        log::pass_on();
+        if OLDER.load(Ordering::Relaxed) {
+            return;
+        }
         let mut b = BRIDGE.lock();
         start_helper(&mut b);
     }
@@ -282,13 +441,18 @@ entry!(PartyUpPlugin);
 /// JSON snapshot of the party for Squirrel's DecodeJSON.
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Status")]
 fn partyup_status() -> Result<String, String> {
+    if let Some(s) = split::status() {
+        return Ok(s);
+    }
     let mut b = BRIDGE.lock();
     start_helper(&mut b);
     if b.ready && !b.state.is_empty() {
         return Ok(b.state.clone());
     }
-    let error = if !b.error.is_empty() { b.error.clone() } else { "Connecting to Steam...".to_string() };
-    Ok(format!("{{\"steam\":false,\"error\":{}}}", json_str(&error)))
+    // Normal for the first moments, so the menus don't report it.
+    let connecting = b.error.is_empty();
+    let error = if connecting { t!("lib.connecting_to_steam").to_string() } else { b.error.clone() };
+    Ok(format!("{{\"steam\":false,\"connecting\":{connecting},\"error\":{}}}", json_str(&error)))
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Create")]
@@ -337,42 +501,14 @@ fn partyup_set_server(server: String, password: String) -> Result<bool, String> 
 fn partyup_command(name: String, argument: String) -> Result<bool, String> {
     match name.trim() {
         // Works without Steam, too, so it doesn't go through the helper.
-        "MANAGER" => return Ok(open_manager()),
+        "MANAGER" => return Ok(manager::open()),
+        "MANAGERHERE" => return Ok(manager::here()),
+        "MANAGERUPDATES" => return Ok(manager::updates()),
         // Has to be done before the script goes on.
         "MODCOPIES" => return Ok(northstar_dir().is_some_and(|r2| copies::step_aside(&r2))),
         _ => {}
     }
     Ok(send("CMD", &[name.trim(), &argument]))
-}
-
-/// The PartyUp Manager, wherever it was when it was last open. An open one comes to the front.
-/// False if it isn't there.
-fn open_manager() -> bool {
-    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
-    use windows_sys::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let mut buf = [0u16; 1024];
-    let mut size = std::mem::size_of_val(&buf) as u32;
-    let r = unsafe { RegGetValueW(HKEY_CURRENT_USER, wide("Software\\ZeroFoxtrotAlpha\\PartyUp").as_ptr(), wide("ManagerPath").as_ptr(), RRF_RT_REG_SZ, std::ptr::null_mut(), buf.as_mut_ptr() as *mut _, &mut size) };
-    if r != 0 {
-        return false;
-    }
-    let len = buf.iter().position(|c| *c == 0).unwrap_or(0);
-    let path = PathBuf::from(String::from_utf16_lossy(&buf[..len]));
-    if !path.is_absolute() || !path.is_file() || !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("exe")) {
-        return false;
-    }
-    // Through Explorer, so it's a program of its own: Steam would count one started here as part of
-    // the game, and wait for it when you quit.
-    let explorer = std::env::var_os("SystemRoot").map(|r| PathBuf::from(r).join("explorer.exe")).unwrap_or_else(|| "explorer.exe".into());
-    unsafe { AllowSetForegroundWindow(ASFW_ANY) };
-    match Command::new(explorer).raw_arg(format!("\"{}\"", path.display())).spawn() {
-        Ok(_) => true,
-        Err(e) => {
-            log::warn!("Couldn't open the PartyUp Manager: {e}");
-            false
-        }
-    }
 }
 
 #[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Say")]
@@ -413,13 +549,15 @@ fn partyup_local_notice(text: String) -> Result<(), String> {
 }
 
 /// The display mode the game doesn't offer itself (see window.rs): "borderless", "windowed" or
-/// "fullscreen" to change it, "fit <width> <height>" once the picture has its size. Always answers
+/// "fullscreen" to change it, "fit <width> <height>" once the picture has its size, "loaded" once the
+/// main menu is there. Always answers
 /// "<mode> <monitor width> <monitor height> <scaled>".
 #[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Window")]
 fn partyup_window(change: String) -> Result<String, String> {
     let words: Vec<&str> = change.split_whitespace().collect();
     match words[..] {
         [mode @ ("borderless" | "windowed" | "fullscreen")] => window::set(mode),
+        ["loaded"] => window::loaded(),
         ["fit", w, h] => window::fit(w.parse().unwrap_or(0), h.parse().unwrap_or(0)),
         _ => {}
     }
@@ -430,6 +568,70 @@ fn partyup_window(change: String) -> Result<String, String> {
 #[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_OwnServer")]
 fn partyup_own_server() -> Result<bool, String> {
     Ok(own_server())
+}
+
+/// Texts the menu scripts keep here, because loading mods starts them over.
+static KEPT: Mutex<Option<HashMap<String, String>>> = Mutex::new(None);
+const KEPT_NAMES: [&str; 3] = ["loadouts", "pending", "server"];
+const KEPT_BYTES: usize = 64 * 1024;
+
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Keep")]
+fn partyup_keep(name: String, text: String) -> Result<bool, String> {
+    let fits = KEPT_NAMES.contains(&name.as_str()) && text.len() <= KEPT_BYTES;
+    if fits && name == "loadouts" {
+        split::seat::keep_loadouts(&text);
+    }
+    if fits {
+        KEPT.lock().get_or_insert_with(HashMap::new).insert(name, text);
+    }
+    Ok(fits)
+}
+
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Kept")]
+fn partyup_kept(name: String) -> Result<String, String> {
+    if let Some(seat) = split::seat::mine().filter(|_| name == "loadouts") {
+        return Ok(seat.loadouts.get());
+    }
+    Ok(kept(&name))
+}
+
+fn kept(name: &str) -> String {
+    KEPT.lock().as_ref().and_then(|k| k.get(name).cloned()).unwrap_or_default()
+}
+
+/// One of the settings the PartyUp Manager has, too (see shared.rs). With a value, it's changed first.
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Shared")]
+fn partyup_shared(name: String, value: String) -> Result<String, String> {
+    if !value.is_empty() {
+        shared::set(&name, &value);
+    }
+    Ok(shared::get(&name))
+}
+
+/// Are you on a Steam Deck, or in Steam's Game Mode?
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Couch")]
+fn partyup_couch() -> Result<bool, String> {
+    Ok(shared::couch())
+}
+
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_Proton")]
+fn partyup_proton() -> Result<bool, String> {
+    Ok(shared::proton())
+}
+
+/// Split screen (see split/mod.rs): a few words in, JSON out.
+#[rrplug::sqfunction(VM = "UI | CLIENT", ExportName = "PartyUp_Split")]
+fn partyup_split(words: String) -> Result<String, String> {
+    Ok(split::ask(&words))
+}
+
+/// For the match we host: the loadouts of the party member who shows this code, or "".
+#[rrplug::sqfunction(VM = "SERVER", ExportName = "PartyUp_MemberLoadouts")]
+fn partyup_member_loadouts(code: String) -> Result<String, String> {
+    if let Some(l) = split::loadouts(&code).filter(|_| !code.is_empty()) {
+        return Ok(l);
+    }
+    Ok(BRIDGE.lock().guests.iter().find(|(c, _)| !code.is_empty() && *c == code).map(|(_, l)| l.clone()).unwrap_or_default())
 }
 
 /// Where the engine keeps the state of a server it runs itself: 0 when there's none, then loading,
@@ -453,7 +655,7 @@ fn own_server() -> bool {
 }
 
 /// How much memory a loaded program file takes, from its own header.
-fn image_size(base: usize) -> Option<usize> {
+pub(crate) fn image_size(base: usize) -> Option<usize> {
     if base == 0 {
         return None;
     }
@@ -468,12 +670,13 @@ fn image_size(base: usize) -> Option<usize> {
 }
 
 /// The server settings PartyUp may change while hosting a private match.
-const HOST_CONVARS: [&str; 5] = [
+const HOST_CONVARS: [&str; 6] = [
     "ns_auth_allow_insecure",
     "ns_report_server_to_masterserver",
     "ns_server_password",
     "ns_server_name",
     "ns_private_match_only_host_can_start",
+    "idleKick_enable",
 ];
 
 /// Sets one of the hosting server settings directly in the engine. A console command from
@@ -496,6 +699,18 @@ fn partyup_set_server_convar(name: String, value: String) -> Result<bool, String
             Ok(false)
         }
     }
+}
+
+/// While sign-in is off for your party: nobody else gets into your match. False if that can't be done.
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_OnlyTheParty")]
+fn partyup_only_the_party(on: bool) -> Result<bool, String> {
+    Ok(gate::shut(on))
+}
+
+/// Can this game split its screen at all?
+#[rrplug::sqfunction(VM = "UI", ExportName = "PartyUp_CanSplit")]
+fn partyup_can_split() -> Result<bool, String> {
+    Ok(split::possible())
 }
 
 /// Reads one of the hosting server settings (for diagnostics).

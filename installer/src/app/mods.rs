@@ -40,6 +40,11 @@ impl View {
         self.side = Side::Installed;
         self.close();
     }
+    /// A package's details, in the catalog.
+    pub fn show_package(&mut self, key: String) {
+        self.side = Side::Browse;
+        self.open_package(key);
+    }
     fn open_package(&mut self, key: String) {
         self.close();
         self.package = Some(key);
@@ -50,33 +55,34 @@ const ROW: f32 = 62.0;
 
 impl App {
     pub(super) fn mods_page(&mut self, ui: &mut egui::Ui) {
-        page_title(ui, "Mods", "", |ui| {
+        page_title(ui, t!("common.mods"), "", |ui| {
             if self.places.len() > 1 {
-                self.place_picker(ui, "mods_place", 240.0);
+                self.place_picker(ui, t!("mods.mods_of"), 240.0);
             }
+            self.profile_menu(ui);
         });
         if self.game.is_none() {
-            return empty(ui, icon::PUZZLE, "Titanfall 2 Wasn't Found", "Choose its folder on Home, and your mods show up here.");
+            return empty(ui, icon::PUZZLE, t!("mods.titanfall_2_wasnt_found"), t!("mods.choose_its_folder_on_home"));
         }
         let updates = self.updates.clone();
         let mut side = self.mods_ui.side;
         ui.horizontal(|ui| {
             let mine = self.entries.iter().filter(|e| !e.is_core() && !e.is_join_helper()).count();
-            if choices(ui, &mut side, &[(Side::Installed, format!("Installed ({mine})")), (Side::Browse, "Browse Thunderstore".into())]) {
+            if choices(ui, &mut side, &[(Side::Installed, t!("mods.installed", mine)), (Side::Browse, t!("mods.browse_thunderstore").into())]) {
                 self.mods_ui.side = side;
                 self.mods_ui.close();
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if side == Side::Installed && !updates.is_empty() {
-                    let text = if updates.len() == 1 { "Update 1 Mod".into() } else { format!("Update All {}", updates.len()) };
+                    let text = if updates.len() == 1 { t!("mods.update_1_mod").into() } else { t!("mods.update_all", updates = updates.len()) };
                     if btn(Kind::Primary, &text).icon(icon::ARROW_UP).enabled(!self.busy()).clicked(ui) {
-                        self.start(Action::GetMods { title: format!("Updating {}", count(updates.len(), "mod")), picks: updates.iter().map(|u| u.1.clone()).collect() });
+                        self.start(Action::GetMods { title: t!("mods.updating", updates = mods(updates.len())), picks: updates.iter().map(|u| u.1.clone()).collect(), update: true });
                     }
                 }
                 if side == Side::Browse {
                     if self.checking_catalog {
                         ui.add(egui::Spinner::new().size(16.0).color(STEEL));
-                    } else if icon_btn(icon::REFRESH, "Refresh").clicked(ui) {
+                    } else if icon_btn(icon::REFRESH, t!("common.refresh")).clicked(ui) {
                         self.check_catalog(true);
                     }
                 }
@@ -105,8 +111,9 @@ impl App {
     fn installed_mods(&mut self, ui: &mut egui::Ui, updates: &[(Entry, Pick)]) {
         let r2 = self.r2();
         ui.horizontal(|ui| {
-            search(ui, &mut self.mods_ui.find, "Search your mods", 230.0);
-            if btn(Kind::Quiet, "Open Folder").icon(icon::FOLDER).clicked(ui) {
+            search(ui, &mut self.mods_ui.find, t!("mods.search_your_mods"), 230.0);
+            self.add_menu(ui);
+            if btn(Kind::Quiet, t!("common.open_folder")).icon(icon::FOLDER).clicked(ui) {
                 if let Some(r) = &r2 {
                     sys::open_folder(r);
                 }
@@ -114,10 +121,10 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let on = self.mods_ui.show_core;
                 if ui.available_width() > 210.0 {
-                    if switch(ui, on, true, "Show Northstar's Own Mods").clicked() {
+                    if switch(ui, on, true, t!("mods.show_northstars_own_mods")).clicked() {
                         self.mods_ui.show_core = !on;
                     }
-                    ui.label(weak("Show Northstar's Own Mods"));
+                    ui.label(weak(t!("mods.show_northstars_own_mods")));
                 }
             });
         });
@@ -125,8 +132,11 @@ impl App {
         if !self.doubled.is_empty() {
             egui::Frame::new().fill(PANEL).inner_margin(Margin::symmetric(16, 10)).show(ui, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(glyph(icon::WARN, 16.0, STAR));
-                    ui.add(egui::Label::new(format!("{} on in more than one copy. Northstar turns every copy off, so keep one and switch off or remove the rest.", if self.doubled.len() == 1 { format!("{} is", self.doubled[0]) } else { format!("{} are", self.doubled.join(", ")) })).wrap());
+                    glyph(ui, icon::WARN, 16.0, STAR);
+                    ui.add(egui::Label::new(match self.doubled.as_slice() {
+                        [name] => t!("mods.is_on_in_more_than", name),
+                        names => t!("mods.are_on_in_more_than", names = names.join(", ")),
+                    }).wrap());
                 });
             });
         }
@@ -140,14 +150,14 @@ impl App {
             .collect();
         if list.is_empty() {
             if want.is_empty() {
-                empty(ui, icon::PACKAGE, "No Mods Yet", "Browse Thunderstore for maps, skins, titans and more. They install with everything they need.");
+                empty(ui, icon::PACKAGE, t!("mods.no_mods_yet"), t!("mods.browse_thunderstore_for_maps_skins"));
                 ui.vertical_centered(|ui| {
-                    if btn(Kind::Action, "Browse Thunderstore").clicked(ui) {
+                    if btn(Kind::Action, t!("mods.browse_thunderstore")).clicked(ui) {
                         self.mods_ui.side = Side::Browse;
                     }
                 });
             } else {
-                empty(ui, icon::SEARCH, "No Mod Matches", "Nothing you have installed has that in its name.");
+                empty(ui, icon::SEARCH, t!("mods.no_mod_matches"), t!("mods.nothing_you_have_installed_has"));
             }
             return;
         }
@@ -168,7 +178,7 @@ impl App {
 
     fn installed_row(&mut self, ui: &mut egui::Ui, e: &Entry, update: Option<&Pick>) {
         let picked = self.mods_ui.folder.as_ref() == Some(&e.dir);
-        let (r, resp) = row(ui, ROW, picked, &e.title);
+        let (r, resp) = row(ui, ROW, picked, &e.title, &e.dir);
         if !ui.is_rect_visible(r) {
             return;
         }
@@ -181,26 +191,26 @@ impl App {
         let w = line_at(ui, pos2(x, r.center().y - 10.0), right - x - 60.0, &e.title, semibold(15.0), ink);
         line_at(ui, pos2(x + w + 8.0, r.center().y - 9.5), 90.0, &e.version, body(13.0), MIST);
         let about = if e.mods.iter().any(|m| m.info.name == "Mod Settings") {
-            "Part of Northstar now, so Northstar skips this copy. You can remove it."
-        } else if e.is_partyup() { "Updates come from Home and Versions." } else { e.description.as_str() };
+            t!("mods.part_of_northstar_now_so")
+        } else if e.is_partyup() { t!("mods.updates_come_from_home_and") } else { e.description.as_str() };
         line_at(ui, pos2(x, r.center().y + 11.0), right - x, about, body(13.0), MIST);
 
         let mut act = None;
-        right_side(ui, r, 200.0, |ui| {
+        right_side(ui, &resp, 200.0, |ui| {
             let free = !self.busy();
             if !self.can_remove(e) {
                 ui.add_space(42.0);
-            } else if icon_btn(icon::TRASH, "Remove").enabled(free).clicked(ui) {
+            } else if icon_btn(icon::TRASH, t!("common.remove")).enabled(free).clicked(ui) {
                 act = Some(Action::RemoveMod(e.clone()));
             }
             if e.mods.is_empty() {
-                ui.label(small("Plugin"));
+                ui.label(small(t!("mods.plugin")));
             } else if switch(ui, e.on(), free && !e.is_core(), &e.title).clicked() {
                 act = Some(Action::SwitchMod(e.clone(), !e.on()));
             }
             if let Some(p) = update {
-                if btn(Kind::Plain, "Update").tip(&format!("Version {} is out.", p.id.version)).enabled(free).clicked(ui) {
-                    act = Some(Action::GetMods { title: format!("Updating {}", e.title), picks: vec![p.clone()] });
+                if btn(Kind::Plain, t!("common.update")).tip(&t!("mods.version_is_out", version = p.id.version)).enabled(free).clicked(ui) {
+                    act = Some(Action::GetMods { title: t!("mods.updating_2", title = e.title), picks: vec![p.clone()], update: true });
                 }
             }
         });
@@ -219,39 +229,39 @@ impl App {
         let Some(catalog) = self.catalog.clone() else {
             return match self.catalog_error.clone() {
                 Some(e) => {
-                    empty(ui, icon::PACKAGE, "Thunderstore Didn't Load", &e);
+                    empty(ui, icon::PACKAGE, t!("common.thunderstore_didnt_load"), &e);
                     ui.vertical_centered(|ui| {
-                        if btn(Kind::Plain, "Try Again").icon(icon::REFRESH).enabled(!self.checking_catalog).clicked(ui) {
+                        if btn(Kind::Plain, t!("common.try_again")).icon(icon::REFRESH).enabled(!self.checking_catalog).clicked(ui) {
                             self.check_catalog(true);
                         }
                     });
                 }
-                None => empty(ui, icon::PACKAGE, "Loading Thunderstore", "Getting the list of Northstar mods. It's kept on this PC, so next time it opens straight away."),
+                None => empty(ui, icon::PACKAGE, t!("mods.loading_thunderstore"), t!("mods.getting_the_list_of_northstar")),
             };
         };
-        let categories: Vec<(String, String)> = std::iter::once((String::new(), "All Categories".to_string())).chain(catalog.categories.iter().map(|c| (c.clone(), c.clone()))).collect();
-        let sorts: Vec<(Sort, String)> = Sort::ALL.iter().map(|(s, l)| (*s, l.to_string())).collect();
+        let categories: Vec<(String, String)> = std::iter::once((String::new(), t!("mods.all_categories").to_string())).chain(catalog.categories.iter().map(|c| (c.clone(), c.clone()))).collect();
+        let sorts: Vec<(Sort, String)> = Sort::all().iter().map(|(s, l)| (*s, l.to_string())).collect();
         ui.horizontal(|ui| {
             let q = &mut self.mods_ui.query;
             let width = ui.available_width().min(230.0);
-            search(ui, &mut q.text, "Search Thunderstore", width);
+            search(ui, &mut q.text, t!("mods.search_thunderstore"), width);
             if ui.available_width() > 170.0 {
-                select(ui, "category", 150.0, &mut q.category, &categories);
+                select(ui, t!("mods.category"), 150.0, &mut q.category, &categories);
             }
             if ui.available_width() > 180.0 {
-                select(ui, "sort", 164.0, &mut q.sort, &sorts);
+                select(ui, t!("mods.order"), 164.0, &mut q.sort, &sorts);
             }
             if ui.available_width() > 130.0 {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if switch(ui, q.nsfw, true, "Show NSFW").clicked() {
+                    if switch(ui, q.nsfw, true, t!("mods.show_nsfw")).clicked() {
                         q.nsfw = !q.nsfw;
                     }
-                    ui.label(weak("Show NSFW"));
+                    ui.label(weak(t!("mods.show_nsfw")));
                 });
             }
         });
         if self.catalog_error.is_some() {
-            ui.label(small("Thunderstore can't be reached right now. This is the list from last time."));
+            ui.label(small(t!("mods.thunderstore_cant_be_reached_right")));
         }
         ui.add_space(4.0);
         let v = &mut self.mods_ui;
@@ -262,7 +272,7 @@ impl App {
         }
         let hits = std::mem::take(&mut v.hits);
         if hits.is_empty() {
-            empty(ui, icon::SEARCH, "No Mod Matches", "Try fewer words, or look in all categories.");
+            empty(ui, icon::SEARCH, t!("mods.no_mod_matches"), t!("mods.try_fewer_words_or_look"));
         } else {
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut area = egui::ScrollArea::vertical().id_salt("browse").auto_shrink([false, false]);
@@ -289,7 +299,7 @@ impl App {
 
     fn package_row(&mut self, ui: &mut egui::Ui, p: &Arc<Package>) {
         let picked = self.mods_ui.package.as_ref() == Some(&p.key());
-        let (r, resp) = row(ui, ROW, picked, &p.title);
+        let (r, resp) = row(ui, ROW, picked, &p.title, p.key());
         if !ui.is_rect_visible(r) {
             return;
         }
@@ -302,7 +312,7 @@ impl App {
         let with_button = r.width() > 430.0;
         let right = r.right() - if with_button { 130.0 } else if have.is_some() { 40.0 } else { 6.0 } - if numbers { 84.0 } else { 0.0 };
         let w = line_at(ui, pos2(x, r.center().y - 10.0), (right - x) * 0.68, &p.title, semibold(15.0), TEXT);
-        line_at(ui, pos2(x + w + 8.0, r.center().y - 9.5), right - x - w - 12.0, &format!("by {}", p.owner), body(13.0), MIST);
+        line_at(ui, pos2(x + w + 8.0, r.center().y - 9.5), right - x - w - 12.0, &t!("mods.by", owner = p.owner), body(13.0), MIST);
         line_at(ui, pos2(x, r.center().y + 11.0), right - x - 8.0, &p.description, body(13.0), MIST);
         if numbers {
             ui.painter().text(pos2(right + 74.0, r.center().y), Align2::RIGHT_CENTER, short_number(p.downloads), semibold(13.5), MIST);
@@ -310,20 +320,20 @@ impl App {
             ui.painter().text(g, Align2::CENTER_CENTER, icon::DOWNLOAD, icons(12.0), MIST);
         }
         let mut get = false;
-        right_side(ui, r, 124.0, |ui| {
+        right_side(ui, &resp, 124.0, |ui| {
             let free = !self.busy();
             if !with_button {
                 if have.is_some() {
-                    ui.label(glyph(icon::CHECK, 16.0, GOOD));
+                    glyph(ui, icon::CHECK, 16.0, GOOD);
                 }
                 return;
             }
             match &have {
                 Some(e) if e.is_partyup() || version_cmp(&p.newest().number, &e.version).is_le() => {
-                    status(ui, icon::CHECK, "Installed", GOOD);
+                    status(ui, icon::CHECK, t!("common.installed"), GOOD);
                 }
-                Some(_) => get = btn(Kind::Plain, "Update").icon(icon::ARROW_UP).width(104.0).enabled(free).clicked(ui),
-                None => get = btn(Kind::Action, "Install").width(104.0).enabled(free).tip(&size_text(p.newest().size)).clicked(ui),
+                Some(_) => get = btn(Kind::Plain, t!("common.update")).icon(icon::ARROW_UP).width(104.0).enabled(free).clicked(ui),
+                None => get = btn(Kind::Action, t!("common.install")).width(104.0).enabled(free).tip(&size_text(p.newest().size)).clicked(ui),
             }
         });
         if get {
@@ -338,7 +348,7 @@ impl App {
         let Some(c) = self.catalog.clone() else { return };
         let v = p.versions.iter().find(|v| v.number == version).unwrap_or(p.newest());
         let picks = c.with_dependencies(p, v, &self.entries);
-        self.start(Action::GetMods { title: format!("Installing {}", p.title), picks });
+        self.start(Action::GetMods { title: t!("common.installing", title = p.title), picks, update: false });
     }
 
     fn package_details(&mut self, ui: &mut egui::Ui, p: &Arc<Package>) {
@@ -349,36 +359,35 @@ impl App {
         let partyup = p.key().eq_ignore_ascii_case(&format!("{AUTHOR}-{MOD_NAME}"));
         egui::Panel::bottom("package_install").resizable(false).show_separator_line(false).frame(egui::Frame::new().inner_margin(Margin { left: 0, right: 0, top: 12, bottom: 0 })).show(ui, |ui| {
             if partyup {
-                ui.label(small("PartyUp installs from Home and Versions, on the channel you picked."));
+                ui.label(small(t!("mods.partyup_installs_from_home_and")));
                 return;
             }
             if !also.is_empty() {
-                ui.label(small(format!("Also installs {}.", also.iter().map(|x| x.id.name.replace('_', " ")).collect::<Vec<_>>().join(", "))));
+                ui.label(small(t!("mods.also_installs", what = also.iter().map(|x| x.id.name.replace('_', " ")).collect::<Vec<_>>().join(", "))));
             }
             ui.horizontal(|ui| {
-                let versions: Vec<(String, String)> = p.versions.iter().enumerate().map(|(i, v)| (if i == 0 { String::new() } else { v.number.clone() }, if i == 0 { format!("{} (Newest)", v.number) } else { v.number.clone() })).collect();
-                ui.label(weak("Version"));
-                select(ui, "version", 170.0, &mut self.mods_ui.version, &versions);
+                let versions: Vec<(String, String)> = p.versions.iter().enumerate().map(|(i, v)| (if i == 0 { String::new() } else { v.number.clone() }, if i == 0 { t!("mods.newest", number = v.number) } else { v.number.clone() })).collect();
+                ui.label(weak(t!("common.version")));
+                select(ui, t!("common.version"), 170.0, &mut self.mods_ui.version, &versions);
             });
-            let text = match &have {
-                None => "Install",
+            let (text, kind) = match &have {
+                None => (t!("common.install"), Kind::Primary),
                 Some(e) => match version_cmp(&chosen.number, &e.version) {
-                    std::cmp::Ordering::Greater => "Update",
-                    std::cmp::Ordering::Less => "Downgrade",
-                    std::cmp::Ordering::Equal => "Reinstall",
+                    std::cmp::Ordering::Greater => (t!("common.update"), Kind::Primary),
+                    std::cmp::Ordering::Less => (t!("common.downgrade"), Kind::Plain),
+                    std::cmp::Ordering::Equal => (t!("common.reinstall"), Kind::Plain),
                 },
             };
-            let kind = if text == "Reinstall" || text == "Downgrade" { Kind::Plain } else { Kind::Primary };
             if btn(kind, text).icon(icon::DOWNLOAD).size(48.0, 17.0).width(ui.available_width()).enabled(!self.busy()).clicked(ui) {
                 self.get_package(p, &chosen.number);
             }
         });
         let mut close = false;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            close = self.details_top(ui, Some(&p.icon), &p.title, &format!("by {}", p.owner));
+            close = self.details_top(ui, Some(&p.icon), &p.title, &t!("mods.by", owner = p.owner));
             ui.add_space(4.0);
             if let Some(e) = &have {
-                status(ui, icon::CHECK, &format!("{} installed", e.version), GOOD);
+                status(ui, icon::CHECK, &t!("mods.installed_2", version = e.version), GOOD);
             }
             ui.label(&p.description);
             ui.add_space(6.0);
@@ -388,20 +397,20 @@ impl App {
                     ui.add(egui::Label::new(v).wrap());
                     ui.end_row();
                 };
-                fact("Downloads", thousands(p.downloads));
-                fact("Likes", thousands(p.likes));
-                fact("Size", size_text(chosen.size));
-                fact("Updated", p.updated.chars().take(10).collect());
+                fact(t!("mods.downloads"), thousands(p.downloads));
+                fact(t!("mods.likes"), thousands(p.likes));
+                fact(t!("mods.size"), size_text(chosen.size));
+                fact(t!("mods.updated"), p.updated.chars().take(10).collect());
             });
             if !p.categories.is_empty() {
                 ui.label(small(p.categories.join(", ")));
             }
             ui.add_space(4.0);
-            if btn(Kind::Quiet, "Thunderstore Page").icon(icon::LINK).flush().clicked(ui) {
+            if btn(Kind::Quiet, t!("mods.thunderstore_page")).icon(icon::LINK).flush().clicked(ui) {
                 sys::open_url(&p.page);
             }
             if let Some(e) = &have {
-                if self.can_remove(e) && btn(Kind::Quiet, "Remove").icon(icon::TRASH).flush().enabled(!self.busy()).clicked(ui) {
+                if self.can_remove(e) && btn(Kind::Quiet, t!("common.remove")).icon(icon::TRASH).flush().enabled(!self.busy()).clicked(ui) {
                     self.start(Action::RemoveMod(e.clone()));
                 }
             }
@@ -418,19 +427,25 @@ impl App {
         let mut act = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             let by = match (&e.package, &self.place) {
-                (Some(p), _) => format!("by {}", p.owner),
-                (None, Some(Place { manager: Some(m), .. })) => format!("In the profile, from {m}"),
-                _ => "In the mods folder".into(),
+                (Some(p), _) => t!("mods.by", owner = p.owner),
+                (None, Some(Place { manager: Some(m), .. })) => t!("mods.in_the_profile_from", m),
+                _ => t!("mods.in_the_mods_folder").into(),
             };
             close = self.details_top(ui, info.as_deref().map(|p| p.icon.as_str()), &e.title, &by);
-            ui.label(weak(format!("Version {}", if e.version.is_empty() { "unknown" } else { &e.version })));
+            ui.label(weak(t!("mods.version", version = if e.version.is_empty() { t!("mods.unknown") } else { &e.version })));
+            if let Some(s) = &e.source {
+                ui.label(small(t!("mods.from_a_link_nobody_has")));
+                if btn(Kind::Quiet, t!("mods.open_its_page")).icon(icon::LINK).flush().clicked(ui) {
+                    sys::open_url(&s.page);
+                }
+            }
             if !e.description.is_empty() {
                 ui.label(&e.description);
             }
             ui.add_space(6.0);
             let free = !self.busy();
             if e.mods.len() > 1 {
-                ui.label(heading(format!("{} Mods Inside", e.mods.len())));
+                ui.label(heading(t!("mods.mods_inside", mods = e.mods.len())));
                 for m in &e.mods {
                     ui.horizontal(|ui| {
                         if switch(ui, m.enabled, free, &m.info.name).clicked() {
@@ -442,24 +457,24 @@ impl App {
                 ui.add_space(6.0);
             }
             if e.mods.iter().any(|m| m.info.required_on_client) && !e.is_core() {
-                ui.label(small("Everyone in a match needs this one. While it's on, friends without it can't join your private matches."));
+                ui.label(small(t!("mods.everyone_in_a_match_needs")));
             }
             if let (None, Some(m), false) = (&e.package, self.place.as_ref().and_then(|p| p.manager.as_ref()), e.is_core()) {
-                ui.label(small(format!("{m} installed this one and keeps track of it, so update or remove it there. Switching it on and off works here.")));
+                ui.label(small(t!("mods.installed_this_one_and_keeps", m)));
             }
             if e.plugin {
-                ui.label(small("Contains a plugin, which runs with the game even when its mods are off. Remove it to stop it."));
+                ui.label(small(t!("mods.contains_a_plugin_which_runs")));
             }
             ui.add_space(6.0);
             if let Some(p) = &info {
-                if btn(Kind::Quiet, "Versions and Info").icon(icon::HISTORY).flush().clicked(ui) {
+                if btn(Kind::Quiet, t!("mods.versions_and_info")).icon(icon::HISTORY).flush().clicked(ui) {
                     self.mods_ui.open_package(p.key());
                 }
             }
-            if btn(Kind::Quiet, "Open Folder").icon(icon::FOLDER).flush().clicked(ui) {
+            if btn(Kind::Quiet, t!("common.open_folder")).icon(icon::FOLDER).flush().clicked(ui) {
                 sys::open_folder(&e.dir);
             }
-            if self.can_remove(e) && btn(Kind::Quiet, "Remove").icon(icon::TRASH).flush().enabled(free).clicked(ui) {
+            if self.can_remove(e) && btn(Kind::Quiet, t!("common.remove")).icon(icon::TRASH).flush().enabled(free).clicked(ui) {
                 act = Some(Action::RemoveMod(e.clone()));
             }
         });
@@ -485,7 +500,7 @@ impl App {
                     ui.add(egui::Label::new(weak(by)).wrap());
                 });
             });
-            close = icon_btn(icon::X, "Close").size(28.0, 12.0).width(28.0).clicked(ui);
+            close = icon_btn(icon::X, t!("common.close")).size(28.0, 12.0).width(28.0).clicked(ui);
         });
         close
     }

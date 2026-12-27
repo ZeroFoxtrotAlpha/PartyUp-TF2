@@ -4,7 +4,6 @@ untyped
 
 global function PartyUp_AddInviteMenu
 
-const int INVITE_ROWS = 14
 const float FRIENDS_TIMEOUT = 10.0
 
 struct
@@ -27,7 +26,7 @@ struct
 
 void function PartyUp_AddInviteMenu()
 {
-	AddMenu( "PartyUpInviteMenu", $"resource/ui/menus/partyup_invite.menu", PartyUp_InitInviteMenu )
+	PartyUp_AddMenu( "PartyUpInviteMenu", $"resource/ui/menus/partyup_invite.menu", $"resource/ui/menus/partyup_invite_large.menu", PartyUp_InitInviteMenu )
 }
 
 void function PartyUp_InitInviteMenu()
@@ -39,24 +38,27 @@ void function PartyUp_InitInviteMenu()
 	file.showButton = Hud_GetChild( file.menu, "BtnShow" )
 	file.countLabel = Hud_GetChild( file.menu, "LblCount" )
 	file.description = Hud_GetChild( file.menu, "Description" )
-	for ( int i = 0; i < INVITE_ROWS; i++ )
+	file.buttons = []
+	file.labels = []
+	for ( int i = 0; i < PartyUp_CountRows( file.menu, "BtnFriend" ); i++ )
 	{
 		var button = Hud_GetChild( file.menu, "BtnFriend" + i )
 		file.buttons.append( button )
 		file.labels.append( Hud_GetChild( file.menu, "LblFriend" + i ) )
 		array<var> labels = [ Hud_GetChild( file.menu, "LblFriendName" + i ), file.labels[ i ] ]
 		PartyUp_AddRow( button, Hud_GetChild( file.menu, "RowFriend" + i ), labels )
-		AddButtonEventHandler( button, UIE_CLICK, PartyUp_FriendClicked )
+		PartyUp_OnButton( button, UIE_CLICK, PartyUp_FriendClicked )
 	}
-	AddButtonEventHandler( file.searchBox, UIE_CHANGE, PartyUp_InviteSearch )
-	AddButtonEventHandler( file.showButton, UIE_CLICK, PartyUp_InviteShow )
+	PartyUp_ListEnds( file.menu, "Friends", file.showButton, file.buttons, PartyUp_InviteScroll )
+	PartyUp_OnButton( file.searchBox, UIE_CHANGE, PartyUp_InviteSearch )
+	PartyUp_OnButton( file.showButton, UIE_CLICK, PartyUp_InviteShow )
 
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, PartyUp_InviteOpened )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, PartyUp_InviteClosed )
-	AddMenuFooterOption( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
-	AddMenuFooterOption( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
-	AddMenuFooterOption( file.menu, BUTTON_X, "%[X_BUTTON|]% Refresh", "Refresh", PartyUp_InviteRefresh )
-	AddMenuFooterOption( file.menu, BUTTON_Y, "%[Y_BUTTON|]% Invite Your Last Party", "Invite Your Last Party", PartyUp_InviteLastParty )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_OPEN, PartyUp_InviteOpened )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_CLOSE, PartyUp_InviteClosed )
+	PartyUp_Footer( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
+	PartyUp_Footer( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+	PartyUp_Footer( file.menu, BUTTON_X, Localize( "#PU_X_BUTTON_REFRESH" ), Localize( "#PU_REFRESH" ), PartyUp_InviteRefresh )
+	PartyUp_Footer( file.menu, BUTTON_Y, Localize( "#PU_INVITE_Y_BUTTON_INVITE_YOUR_LAST" ), Localize( "#PU_INVITE_YOUR_LAST_PARTY" ), PartyUp_InviteLastParty )
 }
 
 void function PartyUp_InviteOpened()
@@ -70,7 +72,7 @@ void function PartyUp_InviteOpened()
 	Hud_SetText( file.searchBox, "" )
 	file.recentOnly = false
 	file.justOpened = true
-	PartyUp_InviteHelp( "Click a friend to invite them. They get it in Steam, and in the game if they're in the lobby.\n\nFriends in Titanfall 2 and people you've played with lately are at the top." )
+	PartyUp_InviteHelp( Localize( "#PU_INVITE_PICK_A_FRIEND_TO_INVITE" ) )
 	PartyUp_InviteRefresh( null )
 }
 
@@ -103,11 +105,11 @@ void function PartyUp_InviteLoad()
 
 	file.friends = []
 	file.top = 0
-	file.status = "Loading your Steam friends..."
+	file.status = Localize( "#PU_INVITE_LOADING_YOUR_STEAM_FRIENDS" )
 	PartyUp_InviteFilter()
 	if ( !PU_RequestFriends() )
 	{
-		file.status = "Steam isn't connected yet. Refresh in a moment."
+		file.status = Localize( "#PU_INVITE_STEAM_ISNT_CONNECTED_YET_REFRESH" )
 		PartyUp_InviteFilter()
 		return
 	}
@@ -134,28 +136,28 @@ void function PartyUp_InviteLoad()
 		}
 		wait 0.1
 	}
-	file.status = "Steam didn't send your friends list. Refresh to try again."
+	file.status = Localize( "#PU_INVITE_STEAM_DIDNT_SEND_YOUR_FRIENDS" )
 	PartyUp_InviteFilter()
 }
 
 string function PartyUp_FriendState( table f )
 {
 	if ( f.inParty )
-		return "In Your Party"
+		return Localize( "#PU_IN_YOUR_PARTY" )
 	if ( "invited" in f )
-		return "Invited"
+		return Localize( "#PU_INVITE_INVITED" )
 	if ( f.tf2 )
-		return "In Titanfall 2"
+		return Localize( "#PU_INVITE_IN_TITANFALL_2" )
 	if ( !f.friend )
-		return "Not a Steam Friend"
+		return Localize( "#PU_INVITE_NOT_A_STEAM_FRIEND" )
 	var state = f.state
 	if ( state == 0 )
-		return "Offline"
+		return Localize( "#PU_INVITE_OFFLINE" )
 	if ( state == 2 )
-		return "Busy"
+		return Localize( "#PU_INVITE_BUSY" )
 	if ( state == 3 || state == 4 )
-		return "Away"
-	return f.game ? "In Another Game" : "Online"
+		return Localize( "#PU_INVITE_AWAY" )
+	return f.game ? Localize( "#PU_INVITE_IN_ANOTHER_GAME" ) : Localize( "#PU_INVITE_ONLINE" )
 }
 
 void function PartyUp_InviteFilter()
@@ -172,7 +174,7 @@ void function PartyUp_InviteFilter()
 	}
 	if ( file.recentOnly )
 		file.shown = PartyUp_SortByRecent( file.shown )
-	file.top = minint( file.top, maxint( file.shown.len() - INVITE_ROWS, 0 ) )
+	file.top = minint( file.top, maxint( file.shown.len() - file.buttons.len(), 0 ) )
 	PartyUp_InviteRender()
 }
 
@@ -199,8 +201,8 @@ array<table> function PartyUp_SortByRecent( array<table> list )
 
 void function PartyUp_InviteRender()
 {
-	Hud_SetText( file.showButton, file.recentOnly ? "Show: Recent Players" : "Show: Friends" )
-	for ( int i = 0; i < INVITE_ROWS; i++ )
+	PartyUp_ButtonText( file.showButton, file.recentOnly ? Localize( "#PU_INVITE_SHOW_RECENT_PLAYERS" ) : Localize( "#PU_INVITE_SHOW_FRIENDS" ) )
+	for ( int i = 0; i < file.buttons.len(); i++ )
 	{
 		int index = file.top + i
 		bool used = index < file.shown.len()
@@ -218,13 +220,14 @@ void function PartyUp_InviteRender()
 	if ( count == "" )
 	{
 		if ( total == 0 )
-			count = file.recentOnly ? "Nobody here yet. People you party with show up here." : "No friends match."
-		else if ( total <= INVITE_ROWS )
-			count = total + ( total == 1 ? " friend" : " friends" )
+			count = file.recentOnly ? Localize( "#PU_INVITE_NOBODY_HERE_YET_PEOPLE_YOU" ) : Localize( "#PU_INVITE_NO_FRIENDS_MATCH" )
+		else if ( total <= file.buttons.len() )
+			count = total == 1 ? Localize( "#PU_INVITE_1_FRIEND" ) : Localize( "#PU_INVITE_FRIENDS_3", total )
 		else
-			count = ( file.top + 1 ) + "-" + ( file.top + INVITE_ROWS ) + " of " + total + ". Scroll for more."
+			count = Localize( "#PU_INVITE_OF", ( file.top + 1 ), ( file.top + file.buttons.len() ), total, PartyUp_MoreWord() )
 	}
 	Hud_SetText( file.countLabel, count )
+	PartyUp_ListArrows( file.menu, total > file.buttons.len() )
 	PartyUp_DrawRows()
 }
 
@@ -270,21 +273,23 @@ void function PartyUp_InviteDown( var button )
 	PartyUp_InviteScroll( 3 )
 }
 
-void function PartyUp_InviteScroll( int by )
+// False if that was the end of the list.
+bool function PartyUp_InviteScroll( int by )
 {
-	int top = minint( maxint( file.top + by, 0 ), maxint( file.shown.len() - INVITE_ROWS, 0 ) )
+	int top = minint( maxint( file.top + by, 0 ), maxint( file.shown.len() - file.buttons.len(), 0 ) )
 	if ( top == file.top )
-		return
+		return false
 	file.top = top
 	PartyUp_InviteRender()
+	return true
 }
 
 void function PartyUp_InviteLastParty( var button )
 {
 	if ( PU_Command( "INVITERECENT" ) )
-		PartyUp_InviteHelp( "Inviting everyone from your last party." )
+		PartyUp_InviteHelp( Localize( "#PU_INVITE_INVITING_EVERYONE_FROM_YOUR_LAST" ) )
 	else
-		PartyUp_InviteHelp( "Steam isn't connected yet. Try again in a moment." )
+		PartyUp_InviteHelp( Localize( "#PU_STEAM_ISNT_CONNECTED_YET_TRY" ) )
 }
 
 void function PartyUp_FriendClicked( var button )
@@ -296,18 +301,18 @@ void function PartyUp_FriendClicked( var button )
 	string name = PartyUp_InviteName( expect string( f.name ) )
 	if ( f.inParty )
 	{
-		PartyUp_InviteHelp( name + " is already in your party." )
+		PartyUp_InviteHelp( Localize( "#PU_INVITE_IS_ALREADY_IN_YOUR_PARTY", name ) )
 	}
 	else if ( PU_InviteUser( expect string( f.id ) ) )
 	{
 		EmitUISound( "UI_Networks_Invitation_Accepted" )
 		if ( !( "invited" in f ) )
 			f.invited <- true
-		PartyUp_InviteHelp( "Invite sent to " + name + "." )
+		PartyUp_InviteHelp( Localize( "#PU_INVITE_INVITE_SENT_TO", name ) )
 	}
 	else
 	{
-		PartyUp_InviteHelp( "Couldn't invite " + name + ": Steam isn't connected." )
+		PartyUp_InviteHelp( Localize( "#PU_INVITE_COULDNT_INVITE_STEAM_ISNT_CONNECTED", name ) )
 	}
 	PartyUp_InviteRender()
 }

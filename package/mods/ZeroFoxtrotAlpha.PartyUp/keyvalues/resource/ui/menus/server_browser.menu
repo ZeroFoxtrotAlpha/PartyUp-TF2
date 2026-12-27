@@ -15,5 +15,10 @@ resource/ui/menus/server_browser.menu
 			image					"vgui/HUD/white"
 			drawColor				"0 0 0 234"
 		}
+
+		BtnServerSearch
+		{
+			bgcolor_override		"255 255 255 34"
+		}
 	}
 }

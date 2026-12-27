@@ -15,5 +15,10 @@ resource/ui/menus/mod_settings.menu
 			image					"vgui/HUD/white"
 			drawColor				"0 0 0 234"
 		}
+
+		BtnModsSearch
+		{
+			bgcolor_override		"255 255 255 34"
+		}
 	}
 }

@@ -1,5 +1,48 @@
 # Changelog
 
+## 1.8.0-labs.1
+
+Everything new since 1.7.0. It works in one party with 1.7.0, but update everybody: split screen with friends online and the new loadouts need 1.8.0 on both sides.
+
+**Split screen**
+- Up to four of you play on one screen, in private matches and in Frontier Defense. In the private match lobby, press Start on another controller to join. The screen splits when the match begins, and it's one again for the results.
+- Everybody has their own loadouts, team, name, controller settings and pause menu, and they're still there the next time.
+- Friends can join online, and bring a second player on their screen, too.
+- PartyUp looks at your PC and says how many it can take. If one more doesn't fit, it says why.
+
+**Frontier Defense**
+- Now you can play it in private matches: five waves, a Harvester to protect, and a shop between waves. It has four maps and five difficulties, and it's made for four players.
+- Only the PC that hosts needs it. It's a mod of its own in the list, so you can turn it off without losing PartyUp.
+
+**Controller, Steam Deck and TV**
+- Every page works with a controller. In a match, tap D-pad Right to ping where you're looking, or hold it for Quick Chat.
+- **Large Layout** in Party Settings makes the pages big enough for a touch screen or a TV. On Auto it's on for a Steam Deck, other handhelds, and in Steam's Game Mode.
+- Steam's keyboard opens when you pick a text box.
+- Push to Talk, Party Ping and Mute have a key from the start: B, H and M. Keys you've set yourself stay.
+
+**Linux**
+- PartyUp works on Linux through Proton, also in one party with friends on Windows.
+- Discord status, Ask to Join and your Spotify song work there, too. They need the PartyUp Manager on your PC, with its window open or closed.
+
+**Private matches**
+- Your loadouts are there the moment you join, and they stay yours on every map.
+- If you're in a private match lobby of your own when the leader starts one, you come along now.
+- While you host, nobody gets in who isn't in your party. In 1.7.0, somebody on the same network could.
+- A party set to private no longer has a Join Game button in Steam.
+
+**Fixed**
+- You can see the password box when you connect to a server with a password.
+- One damaged PartyUp file kept every menu of the game from loading. PartyUp repairs itself now when the game starts.
+- Borderless with a resolution lower than the monitor's crashed the game at the start.
+- The first click after typing did nothing.
+- With two people of the same name in the party, Remove from Party could pick the other one.
+- Blocked, muted and favorite players could be forgotten if Steam connected late.
+- If you remove PartyUp by hand or with another mod manager, it leaves nothing behind in your Northstar folder.
+- Without the PartyUp Manager, no button leads to it, and a new version is announced for your own mod manager.
+- If PartyUp's plugin is missing, the Party page says so. It used to say that Steam isn't connected.
+- An older PartyUp next to the new one turned both off. The older one is put away now.
+- PartyUp could make the game crash while it was closing.
+
 ## 1.7.0
 
 Everything that changed since 1.6.1. Everyone in the party needs this version, and the Steam helper changed, so update every PC.

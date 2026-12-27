@@ -39,7 +39,7 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				Label
 			InheritProperties		MenuTitle
-			labelText				"Party Settings"
+			labelText				"#PU_HUB_PARTY_SETTINGS"
 		}
 
 		ImgTopBar
@@ -71,7 +71,7 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Following the Leader"
+			labelText				"#PU_SETTINGS_FOLLOWING_THE_LEADER"
 			pin_to_sibling			ImgFollowHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -79,12 +79,12 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchFollow
 		{
+			navUp					BtnName
+			navDown					SwchDelay
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					SwchColorblind
-			navDown					SwchDelay
 			pin_to_sibling			ImgFollowHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -99,32 +99,32 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchDelay
 		{
+			navUp					SwchFollow
+			navDown					SwchWait
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchFollow
-			navDown					SwchWait
 			pin_to_sibling			SwchFollow
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
 			ConVar					"party_follow_delay"
 			list
 			{
-				"Right Away"	0
-				"4 Seconds"	4
-				"8 Seconds"	8
-				"15 Seconds"	15
-				"30 Seconds"	30
+				"#PU_PAGE_RIGHT_AWAY"	0
+				"#PU_PAGE_4_SECONDS"	4
+				"#PU_PAGE_8_SECONDS"	8
+				"#PU_PAGE_15_SECONDS"	15
+				"#PU_PAGE_30_SECONDS"	30
 			}
 		}
 
 		SwchWait
 		{
+			navUp					SwchDelay
+			navDown					SwchAfk
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchDelay
-			navDown					SwchAfk
 			pin_to_sibling			SwchDelay
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -138,11 +138,11 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchAfk
 		{
+			navUp					SwchWait
+			navDown					SwchHud
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchWait
-			navDown					SwchHud
 			pin_to_sibling			SwchWait
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -166,7 +166,7 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"In a Match"
+			labelText				"#PU_SETTINGS_IN_A_MATCH"
 			pin_to_sibling			ImgMatchHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -174,12 +174,12 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchHud
 		{
+			navUp					SwchAfk
+			navDown					SwchMarkers
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					SwchAfk
-			navDown					SwchMarkers
 			pin_to_sibling			ImgMatchHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -193,11 +193,11 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchMarkers
 		{
+			navUp					SwchHud
+			navDown					BtnSplit
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchHud
-			navDown					SwchCompact
 			pin_to_sibling			SwchHud
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -209,19 +209,32 @@ resource/ui/menus/partyup_settings.menu
 			}
 		}
 
+		BtnSplit
+		{
+			navUp					SwchMarkers
+			navDown					SwchCompact
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			navLeft					BtnSplit
+			navRight				BtnVoice
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
 		ImgChatHeader
 		{
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					96
-			ypos					540
+			ypos					576
 		}
 
 		LblChatHeader
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Party Chat"
+			labelText				"#PU_PAGE_PARTY_CHAT"
 			pin_to_sibling			ImgChatHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -229,12 +242,12 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchCompact
 		{
+			navUp					BtnSplit
+			navDown					SwchColorblind
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					SwchMarkers
-			navDown					SwchColorblind
 			pin_to_sibling			ImgChatHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -248,11 +261,11 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchColorblind
 		{
+			navUp					SwchCompact
+			navDown					BtnKeys
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchCompact
-			navDown					SwchFollow
 			pin_to_sibling			SwchCompact
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -268,9 +281,9 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				RuiPanel
 			xpos					96
-			ypos					690
+			ypos					722
 			wide					791
-			tall					230
+			tall					206
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -279,9 +292,9 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				Label
 			xpos					120
-			ypos					706
+			ypos					738
 			wide					743
-			tall					198
+			tall					174
 			visible					1
 			zpos					1
 			wrap					1
@@ -303,7 +316,7 @@ resource/ui/menus/partyup_settings.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Controls"
+			labelText				"#PU_SETTINGS_CONTROLS"
 			pin_to_sibling			ImgControlsHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -311,14 +324,52 @@ resource/ui/menus/partyup_settings.menu
 
 		BtnKeys
 		{
+			navUp					SwchColorblind
+			navDown					SwchDpad
 			ControlName				RuiButton
 			InheritProperties		WideButton
 			xpos					-22
-			navUp					SwchDiscord
-			navDown					SwchSounds
+			navLeft					SwchFollow
 			pin_to_sibling			ImgControlsHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		SwchDpad
+		{
+			navUp					BtnKeys
+			navDown					SwchLarge
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			pin_to_sibling			BtnKeys
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_dpad"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#SETTING_ON"	1
+			}
+		}
+
+		SwchLarge
+		{
+			navUp					SwchDpad
+			navDown					SwchSounds
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_large"
+			list
+			{
+				"#PU_PAGE_AUTO"	0
+				"#SETTING_ON"	1
+				"#SETTING_OFF"	2
+			}
 		}
 
 		ImgAudioHeader
@@ -326,14 +377,14 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					270
+			ypos					336
 		}
 
 		LblAudioHeader
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Audio"
+			labelText				"#PU_PAGE_AUDIO"
 			pin_to_sibling			ImgAudioHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -341,12 +392,12 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchSounds
 		{
+			navUp					SwchLarge
+			navDown					BtnVoice
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					BtnKeys
-			navDown					BtnVoice
 			pin_to_sibling			ImgAudioHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -360,10 +411,11 @@ resource/ui/menus/partyup_settings.menu
 
 		BtnVoice
 		{
-			ControlName				RuiButton
-			InheritProperties		WideButton
 			navUp					SwchSounds
 			navDown					SwchPrivate
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			navLeft					SwchHud
 			pin_to_sibling			SwchSounds
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -374,14 +426,14 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					420
+			ypos					472
 		}
 
 		LblPrivacyHeader
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Privacy"
+			labelText				"#PU_SETTINGS_PRIVACY"
 			pin_to_sibling			ImgPrivacyHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -389,12 +441,12 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchPrivate
 		{
+			navUp					BtnVoice
+			navDown					SwchDnd
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					BtnVoice
-			navDown					SwchDnd
 			pin_to_sibling			ImgPrivacyHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -408,11 +460,11 @@ resource/ui/menus/partyup_settings.menu
 
 		SwchDnd
 		{
+			navUp					SwchPrivate
+			navDown					SwchStreamer
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchPrivate
-			navDown					SwchStreamer
 			pin_to_sibling			SwchPrivate
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -421,17 +473,17 @@ resource/ui/menus/partyup_settings.menu
 			{
 				"#SETTING_OFF"	0
 				"#SETTING_ON"	1
-				"Favorites Only"	2
+				"#PU_COMMANDS_FAVORITES_ONLY"	2
 			}
 		}
 
 		SwchStreamer
 		{
+			navUp					SwchDnd
+			navDown					SwchDiscord
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
-			navUp					SwchDnd
-			navDown					SwchSong
 			pin_to_sibling			SwchDnd
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -448,28 +500,49 @@ resource/ui/menus/partyup_settings.menu
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					610
+			ypos					648
 		}
 
 		LblSharingHeader
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Sharing"
+			labelText				"#PU_SETTINGS_SHARING"
 			pin_to_sibling			ImgSharingHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
 		}
 
-		SwchSong
+		SwchDiscord
 		{
+			classname					PartyUpGroup0
+			navUp					SwchStreamer
+			navDown					SwchSong
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					SwchStreamer
-			navDown					SwchDiscord
 			pin_to_sibling			ImgSharingHeader
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			ConVar					"party_discord"
+			list
+			{
+				"#SETTING_OFF"	0
+				"#PU_PAGE_NEXT_TO_NORTHSTARS"	1
+				"#PU_PAGE_PARTYUP_ONLY"	2
+			}
+		}
+
+		SwchSong
+		{
+			classname					PartyUpGroup0
+			navUp					SwchDiscord
+			navDown					TxtName
+			ControlName				RuiButton
+			InheritProperties		SwitchButton
+			style					DialogListButton
+			pin_to_sibling			SwchDiscord
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
 			ConVar					"party_song"
@@ -480,38 +553,21 @@ resource/ui/menus/partyup_settings.menu
 			}
 		}
 
-		SwchDiscord
-		{
-			ControlName				RuiButton
-			InheritProperties		SwitchButton
-			style					DialogListButton
-			navUp					SwchSong
-			navDown					BtnKeys
-			pin_to_sibling			SwchSong
-			pin_corner_to_sibling	TOP_LEFT
-			pin_to_sibling_corner	BOTTOM_LEFT
-			ConVar					"party_discord"
-			list
-			{
-				"#SETTING_OFF"	0
-				"Next to Northstar's"	1
-				"PartyUp Only"	2
-			}
-		}
-
 		ImgNameHeader
 		{
+			classname					PartyUpGroup0
 			ControlName				ImagePanel
 			InheritProperties		SubheaderBackground
 			xpos					950
-			ypos					760
+			ypos					784
 		}
 
 		LblNameHeader
 		{
+			classname					PartyUpGroup0
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Party Name"
+			labelText				"#PU_SETTINGS_PARTY_NAME"
 			pin_to_sibling			ImgNameHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -519,32 +575,56 @@ resource/ui/menus/partyup_settings.menu
 
 		TxtName
 		{
+			classname					PartyUpGroup0
+			navUp					SwchSong
+			navDown					BtnName
 			ControlName				TextEntry
-			xpos					972
-			ypos					812
-			wide					560
-			tall					40
-			zpos					3
 			visible					1
 			enabled					1
+			zpos					3
 			textHidden				0
 			editable				1
-			maxchars				24
 			font					Default_27
+			bgcolor_override		"255 255 255 34"
 			allowRightClickMenu		0
-			allowSpecialCharacters	1
 			unicode					1
+			xpos					972
+			ypos					836
+			wide					530
+			tall					40
+			maxchars				24
+			allowSpecialCharacters	1
+			navRight				BtnName
 		}
 
 		BtnName
 		{
+			classname					PartyUpGroup0
+			navUp					TxtName
+			navDown					SwchFollow
 			ControlName				RuiButton
 			InheritProperties		RuiSmallButton
 			wide					170
-			xpos					10
+			xpos					8
+			navLeft					TxtName
 			pin_to_sibling			TxtName
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		LblManager
+		{
+			ControlName				Label
+			xpos					972
+			ypos					888
+			wide					708
+			tall					64
+			visible					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"210 210 210 255"
 		}
 
 		FooterButtons

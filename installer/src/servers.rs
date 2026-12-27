@@ -30,9 +30,9 @@ impl Server {
     /// "Attrition on Glitch"
     pub fn playing(&self) -> String {
         if self.map == LOBBY {
-            format!("{}, in the lobby", self.mode)
+            t!("servers.in_the_lobby", mode = self.mode)
         } else {
-            format!("{} on {}", self.mode, self.map)
+            t!("servers.on", mode = self.mode, what = self.map)
         }
     }
     pub fn full(&self) -> bool {
@@ -76,8 +76,8 @@ pub fn fetch_servers() -> Result<Vec<Server>, String> {
 }
 
 pub fn parse_servers(body: &[u8]) -> Result<Vec<Server>, String> {
-    let json: serde_json::Value = serde_json::from_slice(body).map_err(|_| "The Northstar server list sent something unexpected.")?;
-    let list = json.as_array().ok_or("The Northstar server list sent something unexpected.")?;
+    let json: serde_json::Value = serde_json::from_slice(body).map_err(|_| t!("servers.the_northstar_server_list_sent"))?;
+    let list = json.as_array().ok_or(t!("servers.the_northstar_server_list_sent"))?;
     let mut out: Vec<Server> = list
         .iter()
         .filter_map(|s| {
@@ -94,7 +94,7 @@ pub fn parse_servers(body: &[u8]) -> Result<Vec<Server>, String> {
             let name = plain_name(&full_name);
             Some(Server {
                 id: Some(t("id")).filter(|i| !i.is_empty())?,
-                name: if name.is_empty() { "Unnamed Server".into() } else { name },
+                name: if name.is_empty() { t!("servers.unnamed_server").into() } else { name },
                 full_name,
                 description: plain_name(&t("description")),
                 players: s["playerCount"].as_u64().unwrap_or(0) as u32,
@@ -117,31 +117,31 @@ const LOBBY: &str = "Lobby";
 pub fn map_title(map: &str) -> String {
     let known = match map {
         "mp_lobby" => LOBBY,
-        "mp_angel_city" => "Angel City",
-        "mp_black_water_canal" => "Black Water Canal",
-        "mp_coliseum" => "Coliseum",
-        "mp_coliseum_column" => "Pillars",
-        "mp_colony02" => "Colony",
-        "mp_complex3" => "Complex",
-        "mp_crashsite3" => "Crash Site",
-        "mp_drydock" => "Drydock",
-        "mp_eden" => "Eden",
-        "mp_forwardbase_kodai" => "Forwardbase Kodai",
-        "mp_glitch" => "Glitch",
-        "mp_grave" => "Boomtown",
-        "mp_homestead" => "Homestead",
-        "mp_lf_deck" => "Deck",
-        "mp_lf_meadow" => "Meadow",
-        "mp_lf_stacks" => "Stacks",
-        "mp_lf_township" => "Township",
-        "mp_lf_traffic" => "Traffic",
+        "mp_angel_city" => t!("servers.angel_city"),
+        "mp_black_water_canal" => t!("servers.black_water_canal"),
+        "mp_coliseum" => t!("servers.coliseum"),
+        "mp_coliseum_column" => t!("servers.pillars"),
+        "mp_colony02" => t!("servers.colony"),
+        "mp_complex3" => t!("servers.complex"),
+        "mp_crashsite3" => t!("servers.crash_site"),
+        "mp_drydock" => t!("servers.drydock"),
+        "mp_eden" => t!("servers.eden"),
+        "mp_forwardbase_kodai" => t!("servers.forwardbase_kodai"),
+        "mp_glitch" => t!("servers.glitch"),
+        "mp_grave" => t!("servers.boomtown"),
+        "mp_homestead" => t!("servers.homestead"),
+        "mp_lf_deck" => t!("servers.deck"),
+        "mp_lf_meadow" => t!("servers.meadow"),
+        "mp_lf_stacks" => t!("servers.stacks"),
+        "mp_lf_township" => t!("servers.township"),
+        "mp_lf_traffic" => t!("servers.traffic"),
         "mp_lf_uma" => "UMA",
-        "mp_relic02" => "Relic",
-        "mp_rise" => "Rise",
-        "mp_thaw" => "Exoplanet",
-        "mp_wargames" => "War Games",
-        "sp_training" => "The Pilot's Gauntlet",
-        "" => "Unknown Map",
+        "mp_relic02" => t!("servers.relic"),
+        "mp_rise" => t!("servers.rise"),
+        "mp_thaw" => t!("servers.exoplanet"),
+        "mp_wargames" => t!("servers.war_games"),
+        "sp_training" => t!("servers.the_pilots_gauntlet"),
+        "" => t!("servers.unknown_map"),
         _ => return tidy(map.trim_start_matches("mp_").trim_start_matches("sp_").trim_start_matches("lf_").trim_start_matches("tf1_")),
     };
     known.into()
@@ -149,44 +149,44 @@ pub fn map_title(map: &str) -> String {
 
 pub fn mode_title(mode: &str) -> String {
     let known = match mode.to_ascii_lowercase().as_str() {
-        "aitdm" => "Attrition",
-        "tdm" => "Skirmish",
-        "ps" => "Pilots vs. Pilots",
-        "at" => "Bounty Hunt",
-        "cp" => "Amped Hardpoint",
-        "ctf" => "Capture the Flag",
-        "ctf_comp" => "Competitive CTF",
-        "lts" => "Last Titan Standing",
-        "ffa" => "Free for All",
-        "mfd" => "Marked for Death",
-        "ttdm" => "Titan Brawl",
-        "coliseum" => "Coliseum",
-        "lf" | "speedball" => "Live Fire",
-        "turbo_ttdm" => "Turbo Titan Brawl",
-        "turbo_lts" => "Turbo Last Titan Standing",
-        "alts" => "Aegis Last Titan Standing",
-        "attdm" => "Aegis Titan Brawl",
-        "fd_easy" => "Frontier Defense, Easy",
-        "fd_normal" | "fd" => "Frontier Defense, Regular",
-        "fd_hard" => "Frontier Defense, Hard",
-        "fd_master" => "Frontier Defense, Master",
-        "fd_insane" => "Frontier Defense, Insane",
-        "private_match" => "Private Match",
-        "gg" => "Gun Game",
-        "tt" => "Titan Tag",
-        "chamber" => "One in the Chamber",
-        "hidden" => "The Hidden",
-        "sns" => "Sticks and Stones",
-        "inf" => "Infection",
-        "tffa" => "Titan Free for All",
-        "hs" => "Hide and Seek",
-        "fw" => "Frontier War",
-        "kr" => "Amped Killrace",
-        "fastball" => "Fastball",
-        "sbox" => "Sandbox",
-        "pk" => "Parkour",
-        "solo" => "Campaign",
-        "" => "Unknown Mode",
+        "aitdm" => t!("servers.attrition"),
+        "tdm" => t!("servers.skirmish"),
+        "ps" => t!("servers.pilots_vs_pilots"),
+        "at" => t!("servers.bounty_hunt"),
+        "cp" => t!("servers.amped_hardpoint"),
+        "ctf" => t!("servers.capture_the_flag"),
+        "ctf_comp" => t!("servers.competitive_ctf"),
+        "lts" => t!("servers.last_titan_standing"),
+        "ffa" => t!("servers.free_for_all"),
+        "mfd" => t!("servers.marked_for_death"),
+        "ttdm" => t!("servers.titan_brawl"),
+        "coliseum" => t!("servers.coliseum"),
+        "lf" | "speedball" => t!("servers.live_fire"),
+        "turbo_ttdm" => t!("servers.turbo_titan_brawl"),
+        "turbo_lts" => t!("servers.turbo_last_titan_standing"),
+        "alts" => t!("servers.aegis_last_titan_standing"),
+        "attdm" => t!("servers.aegis_titan_brawl"),
+        "fd_easy" => t!("servers.frontier_defense_easy"),
+        "fd_normal" | "fd" => t!("servers.frontier_defense_regular"),
+        "fd_hard" => t!("servers.frontier_defense_hard"),
+        "fd_master" => t!("servers.frontier_defense_master"),
+        "fd_insane" => t!("servers.frontier_defense_insane"),
+        "private_match" => t!("servers.private_match"),
+        "gg" => t!("servers.gun_game"),
+        "tt" => t!("servers.titan_tag"),
+        "chamber" => t!("servers.one_in_the_chamber"),
+        "hidden" => t!("servers.the_hidden"),
+        "sns" => t!("servers.sticks_and_stones"),
+        "inf" => t!("servers.infection"),
+        "tffa" => t!("servers.titan_free_for_all"),
+        "hs" => t!("servers.hide_and_seek"),
+        "fw" => t!("servers.frontier_war"),
+        "kr" => t!("servers.amped_killrace"),
+        "fastball" => t!("servers.fastball"),
+        "sbox" => t!("servers.sandbox"),
+        "pk" => t!("servers.parkour"),
+        "solo" => t!("servers.campaign"),
+        "" => t!("servers.unknown_mode"),
         _ => return tidy(mode),
     };
     known.into()
@@ -386,7 +386,7 @@ pub fn prepare_join(r2: &Path, server: &Server, password: &str) -> Result<(), St
 
 /// Takes back a request the game hasn't picked up, so a later start by hand doesn't join anything.
 pub fn expire_join(r2: &Path) {
-    let _ = fs::remove_file(r2.join("save_data").join(JOIN_MOD_DIR).join("join.json"));
+    crate::link::take_away(&r2.join("save_data").join(JOIN_MOD_DIR).join("join.json"));
 }
 
 pub fn join_script_left(r2: &Path) -> bool {

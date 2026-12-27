@@ -4,39 +4,12 @@
 //! surprise from Steam's library can't take the window down with it, and nothing stays connected
 //! to Steam. It never says which game it's for, so Steam doesn't show you as playing.
 
-use std::io::Read;
-use std::time::{Duration, Instant};
+use std::ffi::{c_char, c_int, c_void, CStr};
+use std::time::Duration;
 
 /// Names of friends in Titanfall 2. None when Steam isn't there to ask.
 pub fn playing() -> Option<Vec<String>> {
-    let exe = std::env::current_exe().ok()?;
-    let mut child = crate::sys::hidden(&mut std::process::Command::new(exe))
-        .arg("/friends")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .ok()?;
-    let mut out = child.stdout.take()?;
-    let reader = std::thread::spawn(move || {
-        let mut text = Vec::new();
-        let _ = out.read_to_end(&mut text);
-        text
-    });
-    let start = Instant::now();
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(s)) => break s,
-            Ok(None) if start.elapsed() < Duration::from_secs(10) => std::thread::sleep(Duration::from_millis(50)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return None;
-            }
-        }
-    };
-    let text = reader.join().ok()?;
-    status.success().then(|| parse(&String::from_utf8_lossy(&text)))
+    crate::sys::ask_own("/friends", Duration::from_secs(10)).map(|t| parse(&t))
 }
 
 fn parse(text: &str) -> Vec<String> {
@@ -47,7 +20,12 @@ fn parse(text: &str) -> Vec<String> {
 
 /// The `/friends` side: prints one name per line. Exit code 0 when Steam answered.
 pub fn child_main() -> i32 {
-    match read_from_steam() {
+    // friends.txt in a test folder.
+    let read = match crate::sys::test_folder() {
+        Some(dir) => std::fs::read_to_string(dir.join("friends.txt")).map(|t| t.lines().map(str::to_string).collect()).map_err(|e| e.to_string()),
+        None => read_from_steam(),
+    };
+    match read {
         Ok(names) => {
             use std::io::Write;
             let _ = std::io::stdout().write_all(names.join("\n").as_bytes());
@@ -57,18 +35,48 @@ pub fn child_main() -> i32 {
     }
 }
 
-#[cfg(not(windows))]
-fn read_from_steam() -> Result<Vec<String>, String> {
-    let text = std::fs::read_to_string(crate::sys::dev_dir().join("friends.txt")).map_err(|e| e.to_string())?;
-    Ok(text.lines().map(str::to_string).collect())
+type Object = *mut *const *const c_void;
+type Create = unsafe extern "C" fn(*const c_char, *mut c_int) -> Object;
+
+/// The way into Steam's library, which stays loaded until this short-lived copy ends.
+#[cfg(windows)]
+fn steam_library() -> Result<Create, String> {
+    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_WITH_ALTERED_SEARCH_PATH};
+    let dll = crate::sys::user_value("Software\\Valve\\Steam\\ActiveProcess", "SteamClientDll64")
+        .map(std::path::PathBuf::from)
+        .filter(|p| p.is_file())
+        .or_else(|| crate::core::steam_dir().map(|d| d.join("steamclient64.dll")).filter(|p| p.is_file()))
+        .ok_or("no Steam")?;
+    let wide: Vec<u16> = dll.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+    unsafe {
+        let lib = LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH);
+        if lib.is_null() {
+            return Err("steamclient64.dll didn't load".into());
+        }
+        Ok(std::mem::transmute::<unsafe extern "system" fn() -> isize, Create>(GetProcAddress(lib, c"CreateInterface".as_ptr() as _).ok_or("no CreateInterface")?))
+    }
 }
 
-#[cfg(windows)]
-fn read_from_steam() -> Result<Vec<String>, String> {
-    use std::ffi::{c_char, c_int, c_void, CStr};
-    use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_WITH_ALTERED_SEARCH_PATH};
+#[cfg(not(windows))]
+fn steam_library() -> Result<Create, String> {
+    use std::os::unix::ffi::OsStrExt;
+    let steam = crate::core::steam_dir().ok_or("no Steam")?;
+    let file = steam.join("linux64").join("steamclient.so");
+    let name = std::ffi::CString::new(file.as_os_str().as_bytes()).map_err(|e| e.to_string())?;
+    unsafe {
+        let lib = libc::dlopen(name.as_ptr(), libc::RTLD_NOW);
+        if lib.is_null() {
+            return Err("steamclient.so didn't load".into());
+        }
+        let create = libc::dlsym(lib, c"CreateInterface".as_ptr());
+        if create.is_null() {
+            return Err("no CreateInterface".into());
+        }
+        Ok(std::mem::transmute::<*mut c_void, Create>(create))
+    }
+}
 
-    type Object = *mut *const *const c_void;
+fn read_from_steam() -> Result<Vec<String>, String> {
     /// FriendGameInfo_t
     #[repr(C)]
     struct GameInfo {
@@ -80,23 +88,12 @@ fn read_from_steam() -> Result<Vec<String>, String> {
     }
     const FRIENDS: c_int = 4; // k_EFriendFlagImmediate
 
-    let dll = crate::sys::user_value("Software\\Valve\\Steam\\ActiveProcess", "SteamClientDll64")
-        .map(std::path::PathBuf::from)
-        .filter(|p| p.is_file())
-        .or_else(|| crate::core::steam_dir().map(|d| d.join("steamclient64.dll")).filter(|p| p.is_file()))
-        .ok_or("no Steam")?;
-    let wide: Vec<u16> = dll.to_string_lossy().encode_utf16().chain(std::iter::once(0)).collect();
+    let create = steam_library()?;
 
     // Function positions in Valve's public headers: ISteamClient (isteamclient.h) and
     // ISteamFriends 017 (isteamfriends.h). Steam keeps old interface versions working.
     unsafe {
         let method = |object: Object, index: usize| *(*object).add(index);
-        let lib = LoadLibraryExW(wide.as_ptr(), std::ptr::null_mut(), LOAD_WITH_ALTERED_SEARCH_PATH);
-        if lib.is_null() {
-            return Err("steamclient64.dll didn't load".into());
-        }
-        let create = GetProcAddress(lib, c"CreateInterface".as_ptr() as _).ok_or("no CreateInterface")?;
-        let create: unsafe extern "C" fn(*const c_char, *mut c_int) -> Object = std::mem::transmute(create);
         let client = create(c"SteamClient020".as_ptr(), std::ptr::null_mut());
         if client.is_null() {
             return Err("no SteamClient020".into());
@@ -116,13 +113,24 @@ fn read_from_steam() -> Result<Vec<String>, String> {
         let mut names = Vec::new();
         if !friends.is_null() {
             let count: unsafe extern "C" fn(Object, c_int) -> c_int = std::mem::transmute(method(friends, 3));
-            // Returns a CSteamID, a class, so Windows passes the place to put it as a hidden argument.
-            let by_index: unsafe extern "C" fn(Object, *mut u64, c_int, c_int) -> *mut u64 = std::mem::transmute(method(friends, 4));
+            // Returns a CSteamID, a class. Windows passes the place to put it as a hidden argument, and
+            // on Linux it comes back like a number.
+            #[cfg(windows)]
+            let by_index = |i: c_int| {
+                let by_index: unsafe extern "C" fn(Object, *mut u64, c_int, c_int) -> *mut u64 = std::mem::transmute(method(friends, 4));
+                let mut id = 0u64;
+                by_index(friends, &mut id, i, FRIENDS);
+                id
+            };
+            #[cfg(not(windows))]
+            let by_index = |i: c_int| {
+                let by_index: unsafe extern "C" fn(Object, c_int, c_int) -> u64 = std::mem::transmute(method(friends, 4));
+                by_index(friends, i, FRIENDS)
+            };
             let name_of: unsafe extern "C" fn(Object, u64) -> *const c_char = std::mem::transmute(method(friends, 7));
             let game_of: unsafe extern "C" fn(Object, u64, *mut GameInfo) -> bool = std::mem::transmute(method(friends, 8));
             for i in 0..count(friends, FRIENDS).clamp(0, 5000) {
-                let mut id = 0u64;
-                by_index(friends, &mut id, i, FRIENDS);
+                let id = by_index(i);
                 let mut game: GameInfo = std::mem::zeroed();
                 // The low 24 bits of a game id are the app id.
                 if id != 0 && game_of(friends, id, &mut game) && (game.game & 0xFF_FFFF) as u32 == crate::core::TF2_APPID {

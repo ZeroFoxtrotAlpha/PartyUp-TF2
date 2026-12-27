@@ -1,0 +1,2161 @@
+resource/ui/menus/partyup_settings_large.menu
+{
+	// PartyUp: Party Settings in the Large Layout. The groups on the left, and what's in one of them on the right.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+		Title
+		{
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"#PU_HUB_PARTY_SETTINGS"
+		}
+
+		ImgTopBar
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
+		}
+
+		MatchmakingStatus
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
+		}
+
+		SwchFollow
+		{
+			classname					PartyUpGroup0
+			navUp					BtnGroup0
+			navDown					SwchDelay
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_follow"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowFollow
+		{
+			classname					PartyUpGroup0
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextFollow
+		{
+			classname					PartyUpGroup0
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValFollow0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValFollow1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchDelay
+		{
+			classname					PartyUpGroup0
+			navUp					SwchFollow
+			navDown					SwchWait
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_follow_delay"
+			pin_to_sibling			SwchFollow
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	4
+				"                                                  "	8
+				"                                                  "	15
+				"                                                  "	30
+			}
+		}
+
+		RowDelay
+		{
+			classname					PartyUpGroup0
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextDelay
+		{
+			classname					PartyUpGroup0
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValDelay0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_RIGHT_AWAY"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDelay1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_4_SECONDS"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDelay2
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_8_SECONDS"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDelay3
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_15_SECONDS"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDelay4
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_30_SECONDS"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchWait
+		{
+			classname					PartyUpGroup0
+			navUp					SwchDelay
+			navDown					SwchAfk
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_wait"
+			pin_to_sibling			SwchDelay
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowWait
+		{
+			classname					PartyUpGroup0
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextWait
+		{
+			classname					PartyUpGroup0
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValWait0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValWait1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchAfk
+		{
+			classname					PartyUpGroup0
+			navUp					SwchWait
+			navDown					BtnGroup0
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_afk"
+			pin_to_sibling			SwchWait
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowAfk
+		{
+			classname					PartyUpGroup0
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchAfk
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAfk
+		{
+			classname					PartyUpGroup0
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchAfk
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValAfk0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchAfk
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValAfk1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchAfk
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchHud
+		{
+			classname					PartyUpGroup1
+			navUp					BtnGroup1
+			navDown					SwchMarkers
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_hud"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowHud
+		{
+			classname					PartyUpGroup1
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextHud
+		{
+			classname					PartyUpGroup1
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValHud0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValHud1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchMarkers
+		{
+			classname					PartyUpGroup1
+			navUp					SwchHud
+			navDown					SwchCompact
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_markers"
+			pin_to_sibling			SwchHud
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowMarkers
+		{
+			classname					PartyUpGroup1
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextMarkers
+		{
+			classname					PartyUpGroup1
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValMarkers0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValMarkers1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchCompact
+		{
+			classname					PartyUpGroup1
+			navUp					SwchMarkers
+			navDown					SwchColorblind
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_compact"
+			pin_to_sibling			SwchMarkers
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowCompact
+		{
+			classname					PartyUpGroup1
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextCompact
+		{
+			classname					PartyUpGroup1
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValCompact0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValCompact1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchColorblind
+		{
+			classname					PartyUpGroup1
+			navUp					SwchCompact
+			navDown					BtnGroup1
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_colorblind"
+			pin_to_sibling			SwchCompact
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowColorblind
+		{
+			classname					PartyUpGroup1
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchColorblind
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextColorblind
+		{
+			classname					PartyUpGroup1
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchColorblind
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValColorblind0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchColorblind
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValColorblind1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchColorblind
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchLarge
+		{
+			classname					PartyUpGroup2
+			navUp					BtnGroup2
+			navDown					SwchDpad
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_large"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+				"                                                  "	2
+			}
+		}
+
+		RowLarge
+		{
+			classname					PartyUpGroup2
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextLarge
+		{
+			classname					PartyUpGroup2
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValLarge0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_AUTO"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValLarge1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValLarge2
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchDpad
+		{
+			classname					PartyUpGroup2
+			navUp					SwchLarge
+			navDown					BtnKeys
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_dpad"
+			pin_to_sibling			SwchLarge
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowDpad
+		{
+			classname					PartyUpGroup2
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextDpad
+		{
+			classname					PartyUpGroup2
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValDpad0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDpad1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		BtnKeys
+		{
+			classname					PartyUpGroup2
+			navUp					SwchDpad
+			navDown					BtnSplit
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			navLeft					BtnGroup2
+			pin_to_sibling			SwchDpad
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowKeys
+		{
+			classname					PartyUpGroup2
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnKeys
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextKeys
+		{
+			classname					PartyUpGroup2
+			ControlName				Label
+			xpos					-16
+			wide					1088
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnKeys
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSplit
+		{
+			classname					PartyUpGroup2
+			navUp					BtnKeys
+			navDown					BtnGroup2
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			navLeft					BtnGroup2
+			pin_to_sibling			BtnKeys
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowSplit
+		{
+			classname					PartyUpGroup2
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnSplit
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextSplit
+		{
+			classname					PartyUpGroup2
+			ControlName				Label
+			xpos					-16
+			wide					1088
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnSplit
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SwchSounds
+		{
+			classname					PartyUpGroup3
+			navUp					BtnGroup3
+			navDown					BtnVoice
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_sounds"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowSounds
+		{
+			classname					PartyUpGroup3
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextSounds
+		{
+			classname					PartyUpGroup3
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValSounds0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValSounds1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		BtnVoice
+		{
+			classname					PartyUpGroup3
+			navUp					SwchSounds
+			navDown					BtnGroup3
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			navLeft					BtnGroup3
+			pin_to_sibling			SwchSounds
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowVoice
+		{
+			classname					PartyUpGroup3
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnVoice
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextVoice
+		{
+			classname					PartyUpGroup3
+			ControlName				Label
+			xpos					-16
+			wide					1088
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnVoice
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SwchPrivate
+		{
+			classname					PartyUpGroup4
+			navUp					BtnGroup4
+			navDown					SwchDnd
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_private"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowPrivate
+		{
+			classname					PartyUpGroup4
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextPrivate
+		{
+			classname					PartyUpGroup4
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValPrivate0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValPrivate1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchDnd
+		{
+			classname					PartyUpGroup4
+			navUp					SwchPrivate
+			navDown					SwchStreamer
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_dnd"
+			pin_to_sibling			SwchPrivate
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+				"                                                  "	2
+			}
+		}
+
+		RowDnd
+		{
+			classname					PartyUpGroup4
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextDnd
+		{
+			classname					PartyUpGroup4
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValDnd0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDnd1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDnd2
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_COMMANDS_FAVORITES_ONLY"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchStreamer
+		{
+			classname					PartyUpGroup4
+			navUp					SwchDnd
+			navDown					BtnGroup4
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_streamer"
+			pin_to_sibling			SwchDnd
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowStreamer
+		{
+			classname					PartyUpGroup4
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchStreamer
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextStreamer
+		{
+			classname					PartyUpGroup4
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchStreamer
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValStreamer0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchStreamer
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValStreamer1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchStreamer
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchDiscord
+		{
+			classname					PartyUpGroup5
+			navUp					BtnGroup5
+			navDown					SwchSong
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_discord"
+			xpos					560
+			ypos					160
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+				"                                                  "	2
+			}
+		}
+
+		RowDiscord
+		{
+			classname					PartyUpGroup5
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextDiscord
+		{
+			classname					PartyUpGroup5
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValDiscord0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDiscord1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_NEXT_TO_NORTHSTARS"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValDiscord2
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#PU_PAGE_PARTYUP_ONLY"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		SwchSong
+		{
+			classname					PartyUpGroup5
+			navUp					SwchDiscord
+			navDown					BtnGroup5
+			ControlName				BaseModHybridButton
+			style					DialogListButton
+			wide					1120
+			tall					84
+			zpos					4
+			labelText				""
+			ConVar					"party_song"
+			pin_to_sibling			SwchDiscord
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+			list
+			{
+				"                                                  "	0
+				"                                                  "	1
+			}
+		}
+
+		RowSong
+		{
+			classname					PartyUpGroup5
+			ControlName				RuiPanel
+			wide					1120
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			SwchSong
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextSong
+		{
+			classname					PartyUpGroup5
+			ControlName				Label
+			xpos					-16
+			wide					772
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSong
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		ValSong0
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_OFF"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSong
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		ValSong1
+		{
+			ControlName				Label
+			xpos					-37
+			wide					279
+			tall					84
+			zpos					2
+			visible					0
+			font					Default_31
+			labelText				"#SETTING_ON"
+			textAlignment			"center"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			SwchSong
+			pin_corner_to_sibling	TOP_RIGHT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		TxtName
+		{
+			classname					PartyUpGroup6
+			navUp					BtnGroup6
+			navDown					BtnName
+			ControlName				TextEntry
+			visible					1
+			enabled					1
+			zpos					3
+			textHidden				0
+			editable				1
+			font					Default_27
+			bgcolor_override		"255 255 255 34"
+			allowRightClickMenu		0
+			unicode					1
+			xpos					572
+			ypos					160
+			wide					760
+			tall					84
+			maxchars				24
+			allowSpecialCharacters	1
+			navRight				BtnName
+		}
+
+		BtnName
+		{
+			classname					PartyUpGroup6
+			navUp					TxtName
+			navDown					BtnGroup6
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					300
+			tall					84
+			zpos					4
+			labelText				""
+			xpos					16
+			navLeft					TxtName
+			pin_to_sibling			TxtName
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_RIGHT
+		}
+
+		RowName
+		{
+			classname					PartyUpGroup6
+			ControlName				RuiPanel
+			wide					300
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnName
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextName
+		{
+			classname					PartyUpGroup6
+			ControlName				Label
+			xpos					-16
+			wide					268
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnName
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup0
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				0
+			navRight				SwchFollow
+			navUp					BtnGroup6
+			navDown					BtnGroup1
+			xpos					96
+			ypos					160
+			tabPosition				1
+		}
+
+		RowGroup0
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup0
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup1
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				1
+			navRight				SwchHud
+			navUp					BtnGroup0
+			navDown					BtnGroup2
+			pin_to_sibling			BtnGroup0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup1
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup1
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup2
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				2
+			navRight				SwchLarge
+			navUp					BtnGroup1
+			navDown					BtnGroup3
+			pin_to_sibling			BtnGroup1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup2
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup2
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup3
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				3
+			navRight				SwchSounds
+			navUp					BtnGroup2
+			navDown					BtnGroup4
+			pin_to_sibling			BtnGroup2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup3
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup3
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup4
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				4
+			navRight				SwchPrivate
+			navUp					BtnGroup3
+			navDown					BtnGroup5
+			pin_to_sibling			BtnGroup3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup4
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup4
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup5
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				5
+			navRight				SwchDiscord
+			navUp					BtnGroup4
+			navDown					BtnGroup6
+			pin_to_sibling			BtnGroup4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup5
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup5
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnGroup6
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					430
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				6
+			navRight				TxtName
+			navUp					BtnGroup5
+			navDown					BtnGroup0
+			pin_to_sibling			BtnGroup5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowGroup6
+		{
+			ControlName				RuiPanel
+			wide					430
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnGroup6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextGroup6
+		{
+			ControlName				Label
+			xpos					-16
+			wide					398
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnGroup6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DescriptionBack
+		{
+			ControlName				RuiPanel
+			xpos					560
+			ypos					520
+			wide					1120
+			tall					228
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					584
+			ypos					536
+			wide					1072
+			tall					196
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					962
+			wide					%100
+			tall					84
+			zpos					5
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/partyup_footer_large.res"
+		}
+	}
+}

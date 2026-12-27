@@ -29,7 +29,7 @@ const int SYNC_RESUME = 90       // seconds: anything older is from a game that 
 const float SYNC_ANSWER = 10.0   // for the helper to start
 const float SYNC_SETTLED = 5.0
 const int SYNC_LINES = 4         // mods listed in a dialog
-const string SYNC_CANCELLED = "Cancelled."
+global const string SYNC_CANCELLED = "Cancelled." // not shown anywhere
 
 struct
 {
@@ -128,16 +128,6 @@ array<RequiredModInfo> function PartyUp_ReadModList( string text, bool onlyOn )
 	return mods
 }
 
-int function PartyUp_LeaderIndex( table st )
-{
-	foreach ( i, member in expect array( st.members ) )
-	{
-		if ( member == st.leaderName )
-			return i
-	}
-	return -1
-}
-
 // A private match runs with the leader's own mods.
 array<RequiredModInfo> function PartyUp_LeaderMods( table st )
 {
@@ -149,10 +139,11 @@ array<RequiredModInfo> function PartyUp_LeaderMods( table st )
 array<string> function PartyUp_PartyLacks( table st, array<RequiredModInfo> needs )
 {
 	array<string> out
-	foreach ( i, member in expect array( st.members ) )
+	int mine = PartyUp_MyIndex( st )
+	for ( int i = 0; i < expect array( st.members ).len(); i++ )
 	{
 		string text = PartyUp_ListText( st, "modLists", i )
-		if ( member == st.me || text == "" )
+		if ( i == mine || text == "" )
 			continue
 		array<RequiredModInfo> has = PartyUp_ReadModList( text, false )
 		array<RequiredModInfo> lacks
@@ -165,7 +156,7 @@ array<string> function PartyUp_PartyLacks( table st, array<RequiredModInfo> need
 				lacks.append( need )
 		}
 		if ( lacks.len() > 0 )
-			out.append( PartyUp_ShownMember( st, i ) + " needs " + PartyUp_ModNames( lacks ) )
+			out.append( Localize( "#PU_SYNC_NEEDS", PartyUp_ShownMember( st, i ), PartyUp_ModNames( lacks ) ) )
 	}
 	return out
 }
@@ -184,9 +175,10 @@ void function PartyUp_SyncOffer( string server, array<RequiredModInfo> missing, 
 	PU_Command( "NEEDS", PartyUp_ModNames( missing ) )
 	if ( quietly )
 		return
-	PU_LocalNotice( ( optional ? "The leader's match uses mods you don't have: " : "You need mods to follow the leader: " ) + PartyUp_ModNames( missing ) + ". Sync and Join on the Party page gets them." )
+	string names = PartyUp_ModNames( missing )
+	PU_LocalNotice( optional ? Localize( "#PU_SYNC_THE_LEADERS_MATCH_USES_MODS", names ) : Localize( "#PU_SYNC_YOU_NEED_MODS_TO_FOLLOW", names ) )
 	if ( PartyUp_InMatch() )
-		RunClientScript( "PartyUp_Announce", "Your Leader's Match Needs Mods", "Open the Party page to sync and join" )
+		RunClientScript( "PartyUp_Announce", Localize( "#PU_SYNC_YOUR_LEADERS_MATCH_NEEDS_MODS" ), Localize( "#PU_SYNC_OPEN_THE_PARTY_PAGE_TO" ) )
 }
 
 // For the Party page: the mods we're offered to get, or "".
@@ -200,7 +192,7 @@ void function PartyUp_SyncAndJoin()
 {
 	if ( file.offered == "" )
 	{
-		PU_LocalNotice( "You aren't missing any mods right now." )
+		PU_LocalNotice( Localize( "#PU_SYNC_YOU_ARENT_MISSING_ANY_MODS" ) )
 		return
 	}
 	file.chosen = file.offered
@@ -261,19 +253,9 @@ void function PartyUp_SyncThink( table st )
 		return
 	file.shown = true
 	if ( file.optional )
-		PartyUp_SyncDialog( PARTY_PRIVATE_MATCH, file.missing, "Your party leader's match uses mods you don't have.", PartyUp_SyncAndJoin, null, PartyUp_SyncAnyway )
+		PartyUp_SyncDialog( Localize( "#PU_PRIVATE_MATCH" ), file.missing, Localize( "#PU_SYNC_YOUR_PARTY_LEADERS_MATCH_USES" ), PartyUp_SyncAndJoin, null, PartyUp_SyncAnyway )
 	else
-		PartyUp_SyncDialog( PartyUp_ShownServer( file.offered ), file.missing, "Your party leader is on a server that needs mods you don't have.", PartyUp_SyncAndJoin )
-}
-
-int function PartyUp_MyIndex( table st )
-{
-	foreach ( i, member in expect array( st.members ) )
-	{
-		if ( member == st.me )
-			return i
-	}
-	return -1
+		PartyUp_SyncDialog( PartyUp_ShownServer( file.offered ), file.missing, Localize( "#PU_SYNC_YOUR_PARTY_LEADER_IS_ON" ), PartyUp_SyncAndJoin )
 }
 
 void function PartyUp_SyncDialog( string server, array<RequiredModInfo> missing, string why, void functionref() yes, void functionref() no = null, void functionref() anyway = null )
@@ -285,14 +267,14 @@ void function PartyUp_SyncDialog( string server, array<RequiredModInfo> missing,
 			list += "\n" + mod.name + " " + mod.version
 	}
 	if ( missing.len() > SYNC_LINES )
-		list += "\nand " + ( missing.len() - SYNC_LINES ) + " more"
+		list += "\n" + Localize( "#PU_SYNC_AND_MORE", ( missing.len() - SYNC_LINES ) )
 	DialogData dialogData
-	dialogData.header = "MODS NEEDED"
-	dialogData.message = why + "\n\n" + server + list + "\n\nPartyUp gets them from Thunderstore, turns them on and joins. You stay in your party."
-	AddDialogButton( dialogData, "Sync and Join", yes )
+	dialogData.header = Localize( "#PU_SYNC_MODS_NEEDED" )
+	dialogData.message = Localize( "#PU_SYNC_PARTYUP_GETS_THEM_FROM_THUNDERSTORE", why, server, list )
+	AddDialogButton( dialogData, Localize( "#PU_SYNC_AND_JOIN" ), yes )
 	if ( anyway != null )
-		AddDialogButton( dialogData, "Join Without Them", anyway )
-	AddDialogButton( dialogData, "Not Now", no )
+		AddDialogButton( dialogData, Localize( "#PU_SYNC_JOIN_WITHOUT_THEM" ), anyway )
+	AddDialogButton( dialogData, Localize( "#PU_SYNC_NOT_NOW" ), no )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
 	OpenDialog( dialogData )
@@ -305,13 +287,13 @@ bool function PartyUp_SyncAsk( string server, array<RequiredModInfo> missing )
 		return true
 	if ( uiGlobal.activeMenu == null )
 	{
-		PU_LocalNotice( PartyUp_ShownServer( server ) + " needs mods you don't have: " + PartyUp_ModNames( missing ) + "." )
+		PU_LocalNotice( Localize( "#PU_SYNC_NEEDS_MODS_YOU_DONT_HAVE", PartyUp_ShownServer( server ), PartyUp_ModNames( missing ) ) )
 		return false
 	}
 	CloseAllDialogs()
 	file.answered = false
 	file.accepted = false
-	PartyUp_SyncDialog( PartyUp_ShownServer( server ), missing, "This server needs mods you don't have.", PartyUp_SyncYes, PartyUp_SyncNo )
+	PartyUp_SyncDialog( PartyUp_ShownServer( server ), missing, Localize( "#PU_SYNC_THIS_SERVER_NEEDS_MODS_YOU" ), PartyUp_SyncYes, PartyUp_SyncNo )
 	while ( !file.answered && uiGlobal.activeMenu != null && IsDialog( uiGlobal.activeMenu ) )
 		WaitFrame()
 	WaitFrame() // the button closes the box first
@@ -341,7 +323,7 @@ string function PartyUp_SyncGet( array<RequiredModInfo> missing )
 	file.cancelled = false
 	PU_Command( "NEEDS", "+" )
 	if ( !PU_Command( "SYNC", PartyUp_JoinList( list, "|" ) ) )
-		return "Steam isn't connected yet. Try again in a moment."
+		return Localize( "#PU_STEAM_ISNT_CONNECTED_YET_TRY" )
 
 	bool box = uiGlobal.activeMenu != null
 	if ( box )
@@ -361,7 +343,7 @@ string function PartyUp_SyncGet( array<RequiredModInfo> missing )
 		}
 		if ( !st.steam || ( st.syncRuns == before && Time() - since > SYNC_ANSWER ) )
 		{
-			result = "PartyUp lost its connection to Steam. Try again in a moment."
+			result = Localize( "#PU_SYNC_PARTYUP_LOST_ITS_CONNECTION_TO" )
 			break
 		}
 		if ( st.syncRuns == before )
@@ -391,8 +373,8 @@ void function PartyUp_SyncProgress()
 	DialogData dialogData
 	dialogData.showSpinner = true
 	dialogData.forceChoice = true
-	dialogData.header = "GETTING MODS"
-	dialogData.message = "Looking on Thunderstore"
+	dialogData.header = Localize( "#PU_SYNC_GETTING_MODS" )
+	dialogData.message = Localize( "#PU_SYNC_LOOKING_ON_THUNDERSTORE" )
 	AddDialogButton( dialogData, "#CANCEL", PartyUp_SyncCancel )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	OpenDialog( dialogData )
@@ -499,7 +481,7 @@ bool function PartyUp_LoadMods( string server, array<RequiredModInfo> needs, tab
 		if ( need.name.find( "Northstar." ) != 0 && !( key in now && now[ key ] ) )
 			off.append( need )
 	}
-	string problem = off.len() == 0 ? "" : "Northstar didn't turn on " + PartyUp_ModNames( off ) + ". If it's installed twice, remove one of the two on the PartyUp Manager's Mods page."
+	string problem = off.len() == 0 ? "" : Localize( "#PU_SYNC_NORTHSTAR_DIDNT_TURN_ON_IF", PartyUp_ModNames( off ) )
 	SetConVarString( "party_sync_problem", problem )
 	return problem == ""
 }
@@ -514,6 +496,6 @@ void function PartyUp_SyncResume()
 	string server = GetConVarString( "party_sync_server" )
 	bool relay = GetConVarBool( "party_sync_relay" )
 	if ( relay )
-		PartyUp_LoadoutsRelayJoined( server )
+		PartyUp_LoadoutsRelayJoined( expect string( PartyUp_GetStatus().code ) )
 	thread PartyUp_Arrive( server, relay, GetConVarString( "party_sync_ask" ), GetConVarString( "party_sync_problem" ) )
 }

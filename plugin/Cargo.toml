@@ -1,6 +1,6 @@
 [package]
 name = "partyup"
-version = "1.7.0"
+version = "1.8.0"
 edition = "2021"
 
 [dependencies]
@@ -8,6 +8,8 @@ rrplug = "=4.3.0"
 parking_lot = "0.12"
 libloading = "0.8"
 log = "0.4"
+# PartyUp's own scripts and pages, packed into the plugin (build.rs, src/files.rs).
+miniz_oxide = "0.8"
 # Voice chat. Builds libopus itself, which needs CMake and a C compiler, and links it in.
 opus = "=0.4.0"
 # Sync and Join: Thunderstore's list, downloads and their packages.
@@ -16,6 +18,12 @@ serde_json = "1"
 sha2 = "0.10"
 ureq = { version = "2", default-features = false, features = ["tls", "gzip"] }
 zip = { version = "2", default-features = false, features = ["deflate"] }
+
+# Split screen: the graphics card's functions (src/split/draw.rs). The same one rrplug uses.
+windows = { version = "0.52", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common"] }
+
+[build-dependencies]
+miniz_oxide = "0.8"
 
 [features]
 # For tests only: downloads come from a server on this PC (see src/mods.rs).
@@ -33,12 +41,22 @@ lto = true
 version = "0.59"
 features = [
     "Win32_Foundation",
+    "Win32_Globalization",
     "Win32_Graphics_Gdi",
     "Win32_Media",
     "Win32_Media_Audio",
+    "Win32_NetworkManagement_IpHelper",
+    "Win32_Networking_WinSock",
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
     "Win32_System_DataExchange",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
     "Win32_System_LibraryLoader",
     "Win32_System_Memory",
+    "Win32_System_Performance",
+    "Win32_System_ProcessStatus",
+    "Win32_System_SystemInformation",
     "Win32_System_Pipes",
     "Win32_System_Registry",
     "Win32_System_SystemInformation",

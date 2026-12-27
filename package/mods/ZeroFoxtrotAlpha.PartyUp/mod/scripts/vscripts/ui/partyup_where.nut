@@ -6,12 +6,16 @@ global function PartyUp_WhereThink
 global function PartyUp_WhereInit
 global function PartyUp_CurrentServer
 global function PartyUp_InRemoteGame
+global function PartyUp_InTheirMatch
 global function PartyUp_InOwnMatch
 global function PartyUp_KnowsOwnServer
 global function PartyUp_ListName
 global function PartyUp_SameServer
 global function PartyUp_ShownServer
 global function PartyUp_LeaderHosts
+global function PartyUp_InMainLobby
+global function PartyUp_InPrivateLobby
+global function PartyUp_LevelCount
 
 global const string PARTY_PRIVATE_MATCH = "Private Match" // what the party calls the leader's own match
 
@@ -26,6 +30,11 @@ struct
 	// The plugin said something about your own server that can't be true, so it's not asked again.
 	bool ownBroken = false
 	float ownWrongAt = -1.0
+	// How many maps have loaded, and the last one that was a private match lobby. The game says "not a
+	// private match" in there too, for the last seconds before the match starts.
+	int levels = 0
+	int privateLevel = -1
+	int privateSeen = 0
 	var startButton = null
 	bool startLocked = false
 } file
@@ -109,7 +118,7 @@ int function PartyUp_HexNumber( string text, int from )
 string function PartyUp_ShownServer( string name )
 {
 	if ( name == PARTY_PRIVATE_MATCH )
-		return "the private match"
+		return Localize( "#PU_WHERE_THE_PRIVATE_MATCH" )
 	string shown = PartyUp_StripColors( name )
 	// A color at the very end that the list cut off.
 	for ( int i = 1; name.len() > LIST_NAME_MOST - 4 && i < 9 && i <= shown.len(); i++ )
@@ -124,6 +133,31 @@ string function PartyUp_ShownServer( string name )
 
 // ---------------------------------------------------------------- where you are
 
+// Counts up with every map that loads, lobbies included.
+int function PartyUp_LevelCount()
+{
+	return file.levels
+}
+
+void function PartyUp_LevelStarts()
+{
+	file.levels++
+	file.privateSeen = 0
+}
+
+// In a private match lobby, yours or the leader's.
+bool function PartyUp_InPrivateLobby()
+{
+	return IsConnected() && IsLobby() && ( GetMenuVarBool( "isPrivateMatch" ) || file.privateLevel == file.levels )
+}
+
+// In your own lobby. It always runs on this PC, so someone else's never counts, whatever the game
+// says while it's loading.
+bool function PartyUp_InMainLobby()
+{
+	return IsConnected() && IsLobby() && !PartyUp_InPrivateLobby() && ( file.ownBroken || PU_OwnServer() )
+}
+
 // The server others could follow you to, or "". Your own private match counts while you host it for
 // the party. Northstar still has the name of the last server you were on then, so it isn't asked.
 string function PartyUp_CurrentServer()
@@ -131,7 +165,7 @@ string function PartyUp_CurrentServer()
 	if ( !IsConnected() )
 		return ""
 	// The main lobby is the player's own local server, which friends can't join.
-	if ( IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) )
+	if ( IsLobby() && !PartyUp_InPrivateLobby() )
 		return ""
 	if ( PartyUp_InOwnMatch() )
 		return PartyUp_GetStatus().hostMode != "" ? PARTY_PRIVATE_MATCH : ""
@@ -141,13 +175,15 @@ string function PartyUp_CurrentServer()
 // In someone's game (a private match lobby or a match), not our own main lobby.
 bool function PartyUp_InRemoteGame()
 {
-	return IsConnected() && ( !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
+	return IsConnected() && ( !IsLobby() || PartyUp_InPrivateLobby() )
 }
 
 // The leader hosts a private match, which we reach through the party. When they shared a server
 // list ID they're on a public server instead, even if hosting was left on.
 bool function PartyUp_LeaderHosts( table st )
 {
+	if ( PartyUp_IsSeat() )
+		return true // player one does, and there's nowhere else to go
 	return st.inParty == true && st.hostKind == "relay" && st.serverId == ""
 }
 
@@ -157,6 +193,12 @@ bool function PartyUp_InOwnMatch()
 	return !file.ownBroken && PartyUp_InRemoteGame() && PU_OwnServer()
 }
 
+// In somebody else's.
+bool function PartyUp_InTheirMatch()
+{
+	return PartyUp_InRemoteGame() && !PartyUp_InOwnMatch()
+}
+
 bool function PartyUp_KnowsOwnServer()
 {
 	return !file.ownBroken
@@ -164,6 +206,7 @@ bool function PartyUp_KnowsOwnServer()
 
 void function PartyUp_WhereInit()
 {
+	AddUICallback_OnLevelInit( PartyUp_LevelStarts )
 	if ( !( "PrivateLobbyMenu" in uiGlobal.menus ) || !Hud_HasChild( GetMenu( "PrivateLobbyMenu" ), "StartMatchButton" ) )
 		return
 	file.startButton = Hud_GetChild( GetMenu( "PrivateLobbyMenu" ), "StartMatchButton" )
@@ -172,9 +215,15 @@ void function PartyUp_WhereInit()
 
 void function PartyUp_WhereThink( table st )
 {
+	// Twice in a row, so what's left over from the map before doesn't count.
+	bool inside = !uiGlobal.isLoading && IsConnected() && IsFullyConnected() && IsLobby()
+	file.privateSeen = inside && GetMenuVarBool( "isPrivateMatch" ) ? file.privateSeen + 1 : 0
+	if ( file.privateSeen >= 2 )
+		file.privateLevel = file.levels
+
 	// The main lobby always runs on this PC. If the plugin says otherwise, it's reading the wrong
 	// place, and the server's name has to do.
-	bool wrong = !file.ownBroken && !uiGlobal.isLoading && IsConnected() && IsFullyConnected() && IsLobby() && !GetMenuVarBool( "isPrivateMatch" ) && !PU_OwnServer()
+	bool wrong = !file.ownBroken && inside && !PartyUp_InPrivateLobby() && !PU_OwnServer()
 	if ( !wrong )
 	{
 		file.ownWrongAt = -1.0
@@ -192,7 +241,7 @@ void function PartyUp_WhereThink( table st )
 	// Start Match in the leader's private lobby is the leader's to press.
 	if ( file.startButton == null )
 		return
-	bool lock = !st.leader && PartyUp_LeaderHosts( st ) && IsConnected() && IsLobby() && GetMenuVarBool( "isPrivateMatch" ) && !PartyUp_InOwnMatch()
+	bool lock = !st.leader && PartyUp_LeaderHosts( st ) && PartyUp_InPrivateLobby() && !PartyUp_InOwnMatch()
 	if ( lock || file.startLocked )
 		Hud_SetLocked( file.startButton, lock )
 	file.startLocked = lock

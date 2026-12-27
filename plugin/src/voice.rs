@@ -243,7 +243,7 @@ impl Voice {
             std::thread::spawn(move || {
                 if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&s, relay))).is_err() {
                     if let Ok(mut r) = s.report.lock() {
-                        r.mic_error = "voice chat stopped, restart the game to get it back".into();
+                        r.mic_error = t!("voice.voice_chat_stopped_restart_the").into();
                     }
                 }
             });
@@ -286,7 +286,9 @@ fn run(shared: &Shared, relay: Option<RelayApi>) {
 
         if test && listed.map(|t| t.elapsed() > Duration::from_secs(2)).unwrap_or(true) {
             listed = Some(Instant::now());
-            let (mics, outs) = (audio::devices(Kind::Mic), audio::devices(Kind::Speaker));
+            let (mut mics, outs) = (audio::devices(Kind::Mic), audio::devices(Kind::Speaker));
+            // On Linux, what each speaker plays counts as a microphone, too. The real ones go first.
+            mics.sort_by_key(|d| d.name.starts_with("Monitor of "));
             if let Ok(mut r) = shared.report.lock() {
                 (r.mics, r.speakers) = (mics, outs);
             }
@@ -336,7 +338,9 @@ fn run(shared: &Shared, relay: Option<RelayApi>) {
                 }
                 if hear(&mut speakers, from, data) {
                     if let Ok(mut r) = shared.report.lock() {
-                        r.heard_at.insert(from, Instant::now());
+                        if r.heard_at.insert(from, Instant::now()).is_none() {
+                            log::info!("[voice] {} of the party can be heard", r.heard_at.len());
+                        }
                     }
                 }
             });
@@ -364,7 +368,9 @@ fn run(shared: &Shared, relay: Option<RelayApi>) {
 
         if let Ok(mut r) = shared.report.lock() {
             if live && !packets.is_empty() {
-                r.sent_at = Some(Instant::now());
+                if r.sent_at.replace(Instant::now()).is_none() {
+                    log::info!("[voice] sending to {}", c.peers.len());
+                }
             }
             if let Some(level) = loudest {
                 // Up at once, down slowly, so a meter can be read.
@@ -373,9 +379,8 @@ fn run(shared: &Shared, relay: Option<RelayApi>) {
             } else if mic.device.is_none() {
                 (r.level, r.open) = (0.0, false);
             }
-            let missing = |what: &str| format!("the {what} you picked isn't connected, so Windows' default is used");
-            r.mic_error = if mic.device.as_ref().is_some_and(|m| m.fallback) { missing("microphone") } else { mic.error.clone() };
-            r.speaker_error = if player.device.as_ref().is_some_and(|p| p.fallback) { missing("output") } else { player.error.clone() };
+            r.mic_error = if mic.device.as_ref().is_some_and(|m| m.fallback) { t!("voice.microphone_isnt_connected").into() } else { mic.error.clone() };
+            r.speaker_error = if player.device.as_ref().is_some_and(|p| p.fallback) { t!("voice.output_isnt_connected").into() } else { player.error.clone() };
         }
         std::thread::sleep(Duration::from_millis(5));
     }
@@ -699,7 +704,7 @@ mod tests {
     fn a_voice_survives_the_trip_and_lost_packets() {
         let mut e = Encoder::new().unwrap();
         let mut speakers = HashMap::new();
-        let packets: Vec<Vec<u8>> = (0..50).map(|i| e.packet(i as u16 + 65520, &tone(0.3, i * FRAME)).unwrap()).collect();
+        let packets: Vec<Vec<u8>> = (0..50).map(|i| e.packet((i as u16).wrapping_add(65520), &tone(0.3, i * FRAME)).unwrap()).collect();
         assert!(packets.iter().all(|p| p.len() < 200), "about 32 kbit/s");
         for (i, p) in packets.iter().enumerate() {
             if i % 10 != 4 {

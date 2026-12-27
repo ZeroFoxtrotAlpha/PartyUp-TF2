@@ -25,7 +25,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 	else if ( !PU_Say( text ) )
 	{
 		message.sendMessage = false
-		PU_LocalNotice( "You're not in a party yet. Start one from the Party page, then chat here." )
+		PU_LocalNotice( Localize( "#PU_CHAT_YOURE_NOT_IN_A_PARTY" ) )
 		return message
 	}
 	else
@@ -41,7 +41,7 @@ ClClient_PreMessageStruct function PartyUp_OnPreSendMessage( ClClient_PreMessage
 	if ( PartyUp_IsCommand( text ) )
 		RunUIScript( "PartyUp_ChatCommand", text )
 	else if ( !PU_Say( text ) )
-		PU_LocalNotice( "You're not in a party. Start one from the Party page." )
+		PU_LocalNotice( Localize( "#PU_YOURE_NOT_IN_A_PARTY" ) )
 	return message
 }
 
@@ -72,14 +72,14 @@ void function PartyUp_ShowChatLine( string line )
 	string text
 	if ( chat.system )
 	{
-		text = ( colorblind ? "\x1b[93m" : "\x1b[95m" ) + "[Party] " + chat.msg
+		text = ( colorblind ? "\x1b[93m" : "\x1b[95m" ) + Localize( "#PU_CHAT_TAG" ) + " " + chat.msg
 	}
 	else
 	{
 		string name = expect string( chat.name )
 		if ( GetConVarBool( "party_streamer" ) && !( "me" in chat && chat.me ) )
-			name = "Pilot"
-		text = ( colorblind ? "\x1b[97m" : "\x1b[111m" ) + "[Party] " + name + ": \x1b[0m" + chat.msg
+			name = Localize( "#PU_PILOT" )
+		text = ( colorblind ? "\x1b[97m" : "\x1b[111m" ) + Localize( "#PU_CHAT_TAG" ) + " " + name + ": \x1b[0m" + chat.msg
 	}
 
 	// 0 is the main lobby's box; 1 is the match's, which private match lobbies and the loadout

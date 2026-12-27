@@ -7,7 +7,6 @@ global function PartyUp_OpenServers
 global function PartyUp_FindServer
 global function PartyUp_MayPickServer
 
-const int SERVER_ROWS = 14
 const float TRIED_FOR = 300.0 // Find a Server doesn't send you back to one it just tried
 
 struct
@@ -33,7 +32,7 @@ struct
 
 void function PartyUp_AddServersMenu()
 {
-	AddMenu( "PartyUpServersMenu", $"resource/ui/menus/partyup_servers.menu", PartyUp_InitServersMenu )
+	PartyUp_AddMenu( "PartyUpServersMenu", $"resource/ui/menus/partyup_servers.menu", $"resource/ui/menus/partyup_servers_large.menu", PartyUp_InitServersMenu )
 }
 
 void function PartyUp_InitServersMenu()
@@ -42,7 +41,11 @@ void function PartyUp_InitServersMenu()
 	file.menu = GetMenu( "PartyUpServersMenu" )
 	file.searchBox = Hud_GetChild( file.menu, "TxtSearch" )
 	file.countLabel = Hud_GetChild( file.menu, "LblCount" )
-	for ( int i = 0; i < SERVER_ROWS; i++ )
+	file.buttons = []
+	file.playerLabels = []
+	file.mapLabels = []
+	file.modeLabels = []
+	for ( int i = 0; i < PartyUp_CountRows( file.menu, "BtnServer" ); i++ )
 	{
 		var button = Hud_GetChild( file.menu, "BtnServer" + i )
 		file.buttons.append( button )
@@ -51,19 +54,20 @@ void function PartyUp_InitServersMenu()
 		file.modeLabels.append( Hud_GetChild( file.menu, "LblMode" + i ) )
 		array<var> labels = [ Hud_GetChild( file.menu, "LblServerName" + i ), file.playerLabels[ i ], file.mapLabels[ i ], file.modeLabels[ i ] ]
 		PartyUp_AddRow( button, Hud_GetChild( file.menu, "RowServer" + i ), labels )
-		AddButtonEventHandler( button, UIE_CLICK, PartyUp_ServerClicked )
-		AddButtonEventHandler( button, UIE_GET_FOCUS, PartyUp_ServerFocused )
+		PartyUp_OnButton( button, UIE_CLICK, PartyUp_ServerClicked )
+		PartyUp_OnButton( button, UIE_GET_FOCUS, PartyUp_ServerFocused )
 	}
-	AddButtonEventHandler( file.searchBox, UIE_CHANGE, PartyUp_ServersSearch )
-	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnRoom" ), UIE_CLICK, PartyUp_ServersRoom )
-	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnEmpty" ), UIE_CLICK, PartyUp_ServersEmpty )
+	PartyUp_ListEnds( file.menu, "Servers", Hud_GetChild( file.menu, "BtnRoom" ), file.buttons, PartyUp_ServersScroll )
+	PartyUp_OnButton( file.searchBox, UIE_CHANGE, PartyUp_ServersSearch )
+	PartyUp_OnButton( Hud_GetChild( file.menu, "BtnRoom" ), UIE_CLICK, PartyUp_ServersRoom )
+	PartyUp_OnButton( Hud_GetChild( file.menu, "BtnEmpty" ), UIE_CLICK, PartyUp_ServersEmpty )
 
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, PartyUp_ServersOpened )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, PartyUp_ServersClosed )
-	AddMenuFooterOption( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
-	AddMenuFooterOption( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
-	AddMenuFooterOption( file.menu, BUTTON_X, "%[X_BUTTON|]% Refresh", "Refresh", PartyUp_ServersRefresh )
-	AddMenuFooterOption( file.menu, BUTTON_Y, "%[Y_BUTTON|]% Join the Busiest", "Join the Busiest", PartyUp_ServersFind )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_OPEN, PartyUp_ServersOpened )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_CLOSE, PartyUp_ServersClosed )
+	PartyUp_Footer( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
+	PartyUp_Footer( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+	PartyUp_Footer( file.menu, BUTTON_X, Localize( "#PU_X_BUTTON_REFRESH" ), Localize( "#PU_REFRESH" ), PartyUp_ServersRefresh )
+	PartyUp_Footer( file.menu, BUTTON_Y, Localize( "#PU_SERVERS_Y_BUTTON_JOIN_THE_BUSIEST" ), Localize( "#PU_SERVERS_JOIN_THE_BUSIEST" ), PartyUp_ServersFind )
 }
 
 // Only the leader picks, and only when everyone's ready: the same rules as Server Browser.
@@ -84,7 +88,7 @@ bool function PartyUp_MayPickServer()
 
 int function PartyUp_PartySize()
 {
-	return maxint( expect array( PartyUp_GetStatus().members ).len(), 1 )
+	return maxint( expect int( PartyUp_GetStatus().peopleCount ), 1 )
 }
 
 // ---------------------------------------------------------------- Find a Server
@@ -102,10 +106,10 @@ void function PartyUp_FindServerThread( string filter )
 	{
 		file.finding = false
 	} )
-	PU_LocalNotice( filter == "" ? "Looking for a server..." : "Looking for a server with \"" + filter + "\"..." )
+	PU_LocalNotice( filter == "" ? Localize( "#PU_SERVERS_LOOKING_FOR_A_SERVER" ) : Localize( "#PU_SERVERS_LOOKING_FOR_A_SERVER_WITH", filter ) )
 	if ( !PartyUp_RequestServers() )
 	{
-		PartyUp_ServersProblem( "The Northstar server list can't be reached right now." )
+		PartyUp_ServersProblem( Localize( "#PU_THE_NORTHSTAR_SERVER_LIST_CANT" ) )
 		return
 	}
 
@@ -134,12 +138,15 @@ void function PartyUp_FindServerThread( string filter )
 	{
 		ServerInfo server = expect ServerInfo( pick )
 		file.tried[ server.id ] <- Time()
-		PU_LocalNotice( "Found " + PartyUp_ShownServer( server.name ) + " (" + server.playerCount + "/" + server.maxPlayerCount + ")." )
+		PU_LocalNotice( Localize( "#PU_SERVERS_FOUND", PartyUp_ShownServer( server.name ), server.playerCount, server.maxPlayerCount ) )
 		PartyUp_JoinServer( server.name, server.id )
 		return
 	}
 	file.tried.clear()
-	PartyUp_ServersProblem( ( filter == "" ? "No server" : "No server with \"" + filter + "\"" ) + " has players on it and " + ( size == 1 ? "an open slot" : "room for " + size ) + " right now." )
+	if ( filter == "" )
+		PartyUp_ServersProblem( size == 1 ? Localize( "#PU_SERVERS_NO_SERVER_HAS_PLAYERS_ON" ) : Localize( "#PU_SERVERS_NO_SERVER_HAS_PLAYERS_ON_IT_AND_ROOM_FOR", size ) )
+	else
+		PartyUp_ServersProblem( size == 1 ? Localize( "#PU_SERVERS_NO_SERVER_WITH_HAS_PLAYERS", filter ) : Localize( "#PU_SERVERS_NO_SERVER_WITH_HAS_PLAYERS_ON_IT_AND_ROO", filter, size ) )
 }
 
 void function PartyUp_ServersProblem( string text )
@@ -150,7 +157,7 @@ void function PartyUp_ServersProblem( string text )
 		return
 	}
 	DialogData dialogData
-	dialogData.header = "NO SERVER FOUND"
+	dialogData.header = Localize( "#PU_SERVERS_NO_SERVER_FOUND" )
 	dialogData.message = text
 	AddDialogButton( dialogData, "#OK" )
 	OpenDialog( dialogData )
@@ -257,23 +264,23 @@ void function PartyUp_ServersLoad()
 		PartyUp_StartInList( file.menu, file.searchBox, file.buttons[ 0 ] )
 	file.justOpened = false
 	if ( !listed )
-		Hud_SetText( file.countLabel, "The Northstar server list can't be reached right now. Refresh to try again." )
+		Hud_SetText( file.countLabel, Localize( "#PU_SERVERS_THE_NORTHSTAR_SERVER_LIST_CANT" ) )
 }
 
 void function PartyUp_ServersFilter()
 {
 	file.servers = PartyUp_ListServers( Hud_GetUTF8Text( file.searchBox ), file.room, file.hideEmpty )
-	file.top = minint( file.top, maxint( file.servers.len() - SERVER_ROWS, 0 ) )
+	file.top = minint( file.top, maxint( file.servers.len() - file.buttons.len(), 0 ) )
 	PartyUp_ServersRender()
 }
 
 void function PartyUp_ServersRender()
 {
 	int size = PartyUp_PartySize()
-	Hud_SetText( Hud_GetChild( file.menu, "BtnRoom" ), size == 1 ? "Hide Full: " + PartyUp_OnOff( file.room ) : "Room for " + size + ": " + PartyUp_OnOff( file.room ) )
-	Hud_SetText( Hud_GetChild( file.menu, "BtnEmpty" ), "Hide Empty: " + PartyUp_OnOff( file.hideEmpty ) )
+	PartyUp_ButtonText( Hud_GetChild( file.menu, "BtnRoom" ), size == 1 ? Localize( "#PU_SERVERS_HIDE_FULL", PartyUp_OnOff( file.room ) ) : Localize( "#PU_SERVERS_ROOM_FOR", size, PartyUp_OnOff( file.room ) ) )
+	PartyUp_ButtonText( Hud_GetChild( file.menu, "BtnEmpty" ), Localize( "#PU_SERVERS_HIDE_EMPTY", PartyUp_OnOff( file.hideEmpty ) ) )
 
-	for ( int i = 0; i < SERVER_ROWS; i++ )
+	for ( int i = 0; i < file.buttons.len(); i++ )
 	{
 		int index = file.top + i
 		bool used = !file.loading && index < file.servers.len()
@@ -283,30 +290,26 @@ void function PartyUp_ServersRender()
 			continue
 		}
 		ServerInfo server = file.servers[ index ]
-		PartyUp_ShowRow( file.buttons[ i ], true, PartyUp_ServerName( server, 46 ) + ( server.requiresPassword ? "  [Password]" : "" ) )
+		PartyUp_ShowRow( file.buttons[ i ], true, PartyUp_ServerName( server, 46 ) + ( server.requiresPassword ? "  " + Localize( "#PU_SERVERS_PASSWORD" ) : "" ) )
 		Hud_SetText( file.playerLabels[ i ], server.playerCount + "/" + server.maxPlayerCount )
 		Hud_SetText( file.mapLabels[ i ], PartyUp_MapName( server.map ) )
 		Hud_SetText( file.modeLabels[ i ], PartyUp_ModeName( server.playlist ) )
 	}
 
-	string count = "Loading servers..."
+	string count = Localize( "#PU_SERVERS_ASKING_NORTHSTAR_WHOS_ONLINE" )
 	if ( !file.loading )
 	{
 		int total = file.servers.len()
 		if ( total == 0 )
-			count = "No servers match. Try another search, or turn a filter off."
-		else if ( total <= SERVER_ROWS )
-			count = total + ( total == 1 ? " server" : " servers" )
+			count = Localize( "#PU_SERVERS_NO_SERVERS_MATCH_TRY_ANOTHER" )
+		else if ( total <= file.buttons.len() )
+			count = total == 1 ? Localize( "#PU_SERVERS_1_SERVER" ) : Localize( "#PU_SERVERS_SERVERS_2", total )
 		else
-			count = ( file.top + 1 ) + "-" + ( file.top + SERVER_ROWS ) + " of " + total + " servers. Scroll for more."
+			count = Localize( "#PU_SERVERS_OF_SERVERS", ( file.top + 1 ), ( file.top + file.buttons.len() ), total, PartyUp_MoreWord() )
 	}
 	Hud_SetText( file.countLabel, count )
+	PartyUp_ListArrows( file.menu, !file.loading && file.servers.len() > file.buttons.len() )
 	PartyUp_DrawRows()
-}
-
-string function PartyUp_OnOff( bool on )
-{
-	return on ? "On" : "Off"
 }
 
 // Without colors or line breaks, short enough for its column, and never read as a "#TEXT" the game
@@ -347,12 +350,13 @@ void function PartyUp_ServersDown( var button )
 	PartyUp_ServersScroll( 3 )
 }
 
-void function PartyUp_ServersScroll( int by )
+// False if that was the end of the list.
+bool function PartyUp_ServersScroll( int by )
 {
-	int last = maxint( file.servers.len() - SERVER_ROWS, 0 )
+	int last = maxint( file.servers.len() - file.buttons.len(), 0 )
 	int top = minint( maxint( file.top + by, 0 ), last )
 	if ( top == file.top || file.loading )
-		return
+		return false
 	file.top = top
 	PartyUp_ServersRender()
 	var focused = GetFocus()
@@ -361,6 +365,7 @@ void function PartyUp_ServersScroll( int by )
 		if ( button == focused )
 			PartyUp_ServersShowDetails( file.top + i )
 	}
+	return true
 }
 
 void function PartyUp_ServerFocused( var button )
@@ -377,7 +382,7 @@ void function PartyUp_ServersShowDetails( int index )
 	{
 		Hud_SetText( Hud_GetChild( file.menu, "LblMap" ), "" )
 		Hud_SetText( Hud_GetChild( file.menu, "LblMode" ), "" )
-		Hud_SetText( Hud_GetChild( file.menu, "LblName" ), "Pick a server and the party goes there." )
+		Hud_SetText( Hud_GetChild( file.menu, "LblName" ), Localize( "#PU_SERVERS_PICK_A_SERVER_AND_THE" ) )
 		Hud_SetText( Hud_GetChild( file.menu, "LblDetails" ), "" )
 		return
 	}
@@ -388,19 +393,19 @@ void function PartyUp_ServersShowDetails( int index )
 	Hud_SetText( Hud_GetChild( file.menu, "LblName" ), PartyUp_ServerName( server, 90 ) )
 
 	int open = server.maxPlayerCount - server.playerCount
-	string details = server.playerCount + " playing, " + open + ( open == 1 ? " open slot" : " open slots" )
+	string details = open == 1 ? Localize( "#PU_SERVERS_PLAYING_1_OPEN_SLOT", server.playerCount ) : Localize( "#PU_SERVERS_PLAYING_OPEN_SLOTS", server.playerCount, open )
 	if ( server.region != "" )
 		details += "\n" + server.region
 	array<RequiredModInfo> missing = PartyUp_MissingMods( server.requiredMods )
 	array<string> lacks = PartyUp_PartyLacks( PartyUp_GetStatus(), server.requiredMods )
 	if ( missing.len() > 0 )
-		details += "\n\nYou need " + PartyUp_ModNames( missing ) + "."
+		details += "\n\n" + Localize( "#PU_SERVERS_YOU_NEED", PartyUp_ModNames( missing ) )
 	if ( lacks.len() > 0 )
 		details += ( missing.len() > 0 ? "\n" : "\n\n" ) + PartyUp_JoinList( lacks, ".\n" ) + "."
 	if ( missing.len() + lacks.len() > 0 )
-		details += "\nSync and Join gets them on the way."
+		details += "\n" + Localize( "#PU_SERVERS_SYNC_AND_JOIN_GETS_THEM" )
 	if ( server.requiresPassword )
-		details += "\n\nHas a password. Join it from the server browser or the PartyUp Manager."
+		details += "\n\n" + Localize( "#PU_SERVERS_HAS_A_PASSWORD_JOIN_IT" )
 	Hud_SetText( Hud_GetChild( file.menu, "LblDetails" ), details )
 }
 

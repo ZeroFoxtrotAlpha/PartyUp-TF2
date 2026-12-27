@@ -1,0 +1,1 @@
+- r2modman and the Thunderstore Mod Manager leave PartyUp's plugin out. The Party page says so now, and **Finish Installing** adds it, with nothing to download.

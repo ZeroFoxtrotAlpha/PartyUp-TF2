@@ -12,7 +12,7 @@ use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM}
 use windows_sys::Win32::Graphics::Gdi::*;
 use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryA};
 use windows_sys::Win32::System::Registry::{RegGetValueA, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
-use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, QUNS_RUNNING_D3D_FULL_SCREEN};
+use windows_sys::Win32::UI::Shell::{SHQueryUserNotificationState, ShellExecuteW, QUNS_RUNNING_D3D_FULL_SCREEN};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 /// Exit codes the game's helper turns into a notice.
@@ -50,6 +50,13 @@ pub fn game_owns_the_screen() -> bool {
 
 fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
+}
+
+/// Hands a steam:// link to Steam.
+pub fn open_link(link: &str) -> bool {
+    let none = std::ptr::null();
+    let r = unsafe { ShellExecuteW(std::ptr::null_mut(), wide("open").as_ptr(), wide(link).as_ptr(), none, none, SW_SHOWNOACTIVATE) };
+    r as usize > 32
 }
 
 /// Loads Steam's overlay the way Steam does for a game it starts.
@@ -214,7 +221,7 @@ fn open_window(scale: i32) -> HWND {
         RegisterClassW(&wc);
         let (w, h) = (900 * scale / 96, 700 * scale / 96);
         let (x, y) = ((GetSystemMetrics(SM_CXSCREEN) - w) / 2, (GetSystemMetrics(SM_CYSCREEN) - h) / 2);
-        let title = wide("PartyUp: Invite Friends");
+        let title = wide(t!("overlay.partyup_invite_friends"));
         let hwnd = CreateWindowExW(WS_EX_TOPMOST, class.as_ptr(), title.as_ptr(), WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE, x, y, w, h, std::ptr::null_mut(), std::ptr::null_mut(), instance, std::ptr::null());
         if !hwnd.is_null() {
             SetForegroundWindow(hwnd);

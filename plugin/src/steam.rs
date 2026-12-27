@@ -19,6 +19,9 @@ pub const CB_LOBBY_KICKED: c_int = 500 + 12;
 pub const CB_LOBBY_CREATED: c_int = 500 + 13;
 pub const CB_API_CALL_COMPLETED: c_int = 700 + 3;
 
+const RELAY: &[u8] = b"SteamAPI_SteamNetworkingMessages_SteamAPI_v002\0";
+const RELAY_UTILS: &[u8] = b"SteamAPI_SteamNetworkingUtils_SteamAPI_v004\0";
+
 pub const LOBBY_TYPE_FRIENDS_ONLY: c_int = 1;
 pub const CHAT_ENTRY_MSG: c_int = 1;
 pub const ENTER_RESPONSE_SUCCESS: u32 = 1;
@@ -218,7 +221,7 @@ impl Steam {
                 let mut err = [0 as c_char; 1024];
                 let res = init_flat(err.as_mut_ptr());
                 if res != 0 {
-                    return Err(format!("Steam init failed ({res}): {}", cstr(err.as_ptr())));
+                    return Err(t!("steam.steam_init_failed", res, as_ptr = cstr(err.as_ptr())));
                 }
                 true
             } else {
@@ -226,7 +229,7 @@ impl Steam {
                 init()
             };
             if !ok {
-                return Err("Steam init failed. Is Steam running and do you own Titanfall 2 on Steam?".into());
+                return Err(t!("steam.steam_init_failed_is_steam").into());
             }
 
             let pipe_fn: unsafe extern "C" fn() -> i32 = sym!(lib, b"SteamAPI_GetHSteamPipe\0");
@@ -241,7 +244,7 @@ impl Steam {
             let us_fn: unsafe extern "C" fn() -> P = sym!(lib, b"SteamAPI_SteamUser_v023\0");
             let (mm, fr, us) = (mm_fn(), fr_fn(), us_fn());
             if mm.is_null() || fr.is_null() || us.is_null() {
-                return Err("Steam interfaces unavailable".into());
+                return Err(t!("steam.steam_init_failed_is_steam").into());
             }
 
             Ok(Steam {
@@ -284,13 +287,19 @@ impl Steam {
         }
     }
 
+    /// This steam_api64.dll has the relay. Asking for its functions would start it, with ports of its own.
+    #[allow(dead_code)]
+    pub fn has_relay(&self) -> bool {
+        unsafe { self._lib.get::<unsafe extern "C" fn() -> P>(RELAY).is_ok() && self._lib.get::<unsafe extern "C" fn() -> P>(RELAY_UTILS).is_ok() }
+    }
+
     /// Steam's networking-messages API (relay), if this steam_api64.dll has it.
     #[allow(dead_code)]
     pub fn relay_api(&self) -> Option<crate::net::RelayApi> {
         unsafe {
             let lib = &self._lib;
-            let msgs_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingMessages_SteamAPI_v002\0").ok()?;
-            let utils_fn = lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamNetworkingUtils_SteamAPI_v004\0").ok()?;
+            let msgs_fn = lib.get::<unsafe extern "C" fn() -> P>(RELAY).ok()?;
+            let utils_fn = lib.get::<unsafe extern "C" fn() -> P>(RELAY_UTILS).ok()?;
             let (msgs, utils) = (msgs_fn(), utils_fn());
             if msgs.is_null() || utils.is_null() {
                 return None;
@@ -309,19 +318,33 @@ impl Steam {
         }
     }
 
+    /// One of ISteamUtils' functions, if this steam_api64.dll has it. `F` has to be its signature.
+    unsafe fn util<F: Copy>(&self, name: &[u8]) -> Option<(P, F)> {
+        let utils = self._lib.get::<unsafe extern "C" fn() -> P>(b"SteamAPI_SteamUtils_v010\0").ok()?();
+        let f = *self._lib.get::<F>(name).ok()?;
+        (!utils.is_null()).then_some((utils, f))
+    }
+    fn is(&self, name: &[u8]) -> bool {
+        unsafe { self.util::<unsafe extern "C" fn(P) -> bool>(name).is_some_and(|(utils, f)| f(utils)) }
+    }
+
     /// True once Steam's overlay is running in this process.
     pub fn overlay_enabled(&self) -> bool {
-        unsafe {
-            let utils: Option<libloading::Symbol<unsafe extern "C" fn() -> P>> = self._lib.get(b"SteamAPI_SteamUtils_v010\0").ok();
-            let enabled: Option<libloading::Symbol<unsafe extern "C" fn(P) -> bool>> = self._lib.get(b"SteamAPI_ISteamUtils_IsOverlayEnabled\0").ok();
-            match (utils, enabled) {
-                (Some(u), Some(e)) => {
-                    let utils = u();
-                    !utils.is_null() && e(utils)
-                }
-                _ => false,
-            }
-        }
+        self.is(b"SteamAPI_ISteamUtils_IsOverlayEnabled\0")
+    }
+    /// On a Steam Deck, or in Big Picture: where Steam's own keyboard is the one to type with.
+    pub fn wants_keyboard(&self) -> bool {
+        self.is(b"SteamAPI_ISteamUtils_IsSteamRunningOnSteamDeck\0") || self.is(b"SteamAPI_ISteamUtils_IsSteamInBigPictureMode\0")
+    }
+    /// Opens Steam's keyboard for a text box with one line, clear of where that is in the game's
+    /// window: x, y, width and height. False if Steam didn't open it.
+    pub fn show_keyboard(&self, [x, y, w, h]: [i32; 4]) -> bool {
+        type Show = unsafe extern "C" fn(P, c_int, c_int, c_int, c_int, c_int) -> bool;
+        const ONE_LINE: c_int = 0;
+        unsafe { self.util::<Show>(b"SteamAPI_ISteamUtils_ShowFloatingGamepadTextInput\0").is_some_and(|(utils, f)| f(utils, ONE_LINE, x, y, w, h)) }
+    }
+    pub fn hide_keyboard(&self) {
+        self.is(b"SteamAPI_ISteamUtils_DismissFloatingGamepadTextInput\0");
     }
 
     /// Pumps Steam and hands each callback (id, payload) to `f`.
@@ -330,7 +353,8 @@ impl Steam {
             (self.run_frame)(self.pipe);
             let mut msg = CallbackMsg { user: 0, callback: 0, param: std::ptr::null_mut(), param_size: 0 };
             while (self.next_cb)(self.pipe, &mut msg) {
-                let data = std::slice::from_raw_parts(msg.param, msg.param_size.max(0) as usize);
+                // Some have nothing to say, and then there may be no address either.
+                let data = if msg.param.is_null() { &[] } else { std::slice::from_raw_parts(msg.param, msg.param_size.max(0) as usize) };
                 if msg.callback == CB_API_CALL_COMPLETED && data.len() >= std::mem::size_of::<ApiCallCompleted>() {
                     let done = &*(msg.param as *const ApiCallCompleted);
                     let mut buf = vec![0u8; done.param_size as usize];
@@ -389,6 +413,11 @@ impl Steam {
         unsafe { (self.set_owner)(self.mm, lobby, user) }
     }
     /// ELobbyType: 0 private (invite only), 1 friends only
+    /// How many can be in it. An older Steam library may not have this.
+    pub fn set_limit(&self, lobby: u64, most: i32) -> bool {
+        type F = unsafe extern "C" fn(P, u64, c_int) -> bool;
+        unsafe { self._lib.get::<F>(b"SteamAPI_ISteamMatchmaking_SetLobbyMemberLimit\0").is_ok_and(|f| f(self.mm, lobby, most)) }
+    }
     pub fn set_type(&self, lobby: u64, lobby_type: i32) -> bool {
         unsafe { (self.set_type)(self.mm, lobby, lobby_type) }
     }

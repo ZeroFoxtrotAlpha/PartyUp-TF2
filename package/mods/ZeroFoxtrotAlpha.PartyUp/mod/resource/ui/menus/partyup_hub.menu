@@ -39,7 +39,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			InheritProperties		MenuTitle
-			labelText				"Party"
+			labelText				"#PU_PARTY"
 		}
 
 		ImgTopBar
@@ -228,6 +228,203 @@ resource/ui/menus/partyup_hub.menu
 			pin_to_sibling_corner	BOTTOM_LEFT
 		}
 
+		// Over an action that has to wait. The game's own locked look is black on black here.
+
+		DimAction0
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction1
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction2
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction3
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction4
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction5
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction6
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction7
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction8
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction9
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction9
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction10
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction10
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction11
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction11
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction12
+		{
+			ControlName				ImagePanel
+			wide					538
+			tall					40
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction12
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
 		// What the button you're on does.
 
 		DescriptionBack
@@ -262,7 +459,7 @@ resource/ui/menus/partyup_hub.menu
 			ControlName				Label
 			xpos					680
 			ypos					160
-			wide					1136
+			wide					1000
 			tall					40
 			visible					1
 			font					DefaultBold_33
@@ -276,8 +473,8 @@ resource/ui/menus/partyup_hub.menu
 			ControlName				RuiPanel
 			xpos					680
 			ypos					208
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -285,8 +482,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard0
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -300,7 +497,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -316,8 +513,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState0
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -332,13 +529,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus0
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack0
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -347,8 +544,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot0
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -366,10 +563,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack1
 		{
 			ControlName				RuiPanel
-			xpos					968
+			xpos					934
 			ypos					208
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -377,8 +574,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard1
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -392,7 +589,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -408,8 +605,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState1
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -424,13 +621,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus1
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack1
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -439,8 +636,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot1
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -458,10 +655,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack2
 		{
 			ControlName				RuiPanel
-			xpos					1256
+			xpos					1188
 			ypos					208
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -469,8 +666,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard2
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -484,7 +681,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -500,8 +697,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState2
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -516,13 +713,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus2
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack2
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -531,8 +728,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot2
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -550,10 +747,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack3
 		{
 			ControlName				RuiPanel
-			xpos					1544
+			xpos					1442
 			ypos					208
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -561,8 +758,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard3
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -576,7 +773,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -592,8 +789,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState3
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -608,13 +805,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus3
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack3
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -623,8 +820,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot3
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -643,9 +840,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				RuiPanel
 			xpos					680
-			ypos					412
-			wide					272
-			tall					186
+			ypos					392
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -653,8 +850,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard4
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -668,7 +865,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -684,8 +881,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState4
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -700,13 +897,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus4
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack4
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -715,8 +912,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot4
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -734,10 +931,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack5
 		{
 			ControlName				RuiPanel
-			xpos					968
-			ypos					412
-			wide					272
-			tall					186
+			xpos					934
+			ypos					392
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -745,8 +942,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard5
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -760,7 +957,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -776,8 +973,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState5
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -792,13 +989,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus5
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack5
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -807,8 +1004,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot5
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -826,10 +1023,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack6
 		{
 			ControlName				RuiPanel
-			xpos					1256
-			ypos					412
-			wide					272
-			tall					186
+			xpos					1188
+			ypos					392
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -837,8 +1034,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard6
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -852,7 +1049,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -868,8 +1065,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState6
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -884,13 +1081,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus6
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack6
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -899,8 +1096,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot6
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -918,10 +1115,10 @@ resource/ui/menus/partyup_hub.menu
 		SlotBack7
 		{
 			ControlName				RuiPanel
-			xpos					1544
-			ypos					412
-			wide					272
-			tall					186
+			xpos					1442
+			ypos					392
+			wide					238
+			tall					168
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -929,8 +1126,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotCard7
 		{
 			ControlName				RuiPanel
-			wide					272
-			tall					146
+			wide					238
+			tall					128
 			visible					0
 			zpos					1
 			scaleImage				1
@@ -944,7 +1141,7 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			ypos					-50
-			wide					272
+			wide					238
 			tall					40
 			visible					0
 			zpos					2
@@ -960,8 +1157,8 @@ resource/ui/menus/partyup_hub.menu
 		SlotState7
 		{
 			ControlName				Label
-			ypos					-146
-			wide					272
+			ypos					-128
+			wide					238
 			tall					40
 			visible					1
 			zpos					2
@@ -976,13 +1173,13 @@ resource/ui/menus/partyup_hub.menu
 		SlotFocus7
 		{
 			ControlName				ImagePanel
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					0
 			zpos					3
 			scaleImage				1
 			image					"vgui/white"
-			drawColor				"255 255 255 24"
+			drawColor				"255 255 255 56"
 			pin_to_sibling			SlotBack7
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_LEFT
@@ -991,8 +1188,8 @@ resource/ui/menus/partyup_hub.menu
 		BtnSlot7
 		{
 			ControlName				BaseModHybridButton
-			wide					272
-			tall					186
+			wide					238
+			tall					168
 			visible					1
 			enabled					1
 			zpos					4
@@ -1011,9 +1208,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				RuiPanel
 			xpos					680
-			ypos					624
-			wide					1136
-			tall					290
+			ypos					576
+			wide					1000
+			tall					338
 			visible					1
 			rui						"ui/basic_border_box.rpak"
 		}
@@ -1022,9 +1219,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					638
-			wide					1088
-			tall					44
+			ypos					596
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27
@@ -1037,9 +1234,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					682
-			wide					1088
-			tall					44
+			ypos					645
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27
@@ -1052,9 +1249,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					726
-			wide					1088
-			tall					44
+			ypos					694
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27
@@ -1067,9 +1264,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					770
-			wide					1088
-			tall					44
+			ypos					743
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27
@@ -1082,9 +1279,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					814
-			wide					1088
-			tall					44
+			ypos					792
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27
@@ -1097,9 +1294,9 @@ resource/ui/menus/partyup_hub.menu
 		{
 			ControlName				Label
 			xpos					704
-			ypos					858
-			wide					1088
-			tall					44
+			ypos					841
+			wide					952
+			tall					49
 			visible					1
 			zpos					1
 			font					Default_27

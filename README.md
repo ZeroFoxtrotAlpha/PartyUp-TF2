@@ -6,9 +6,9 @@
 
 Client-side only: servers don't need it. The party leader can also host a private match over native Steam P2P, with no port forwarding.
 
-**[⬇ Download the PartyUp Manager](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0)** · [Website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
+**[⬇ This test build: 1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1)** · [The stable version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) · [Website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) · [Thunderstore](https://thunderstore.io/c/northstar/p/zerofoxtrotalpha/PartyUp/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Changelog](package/CHANGELOG.md) · [Report a bug](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues)
 
-> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Right now it's the same as [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) on [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
+> **You're on `labs`, for experiments and playtests. Things here may not work at all.** Right now it has [PartyUp 1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1), which nobody has played with friends or on a Steam Deck yet. For the Manager that goes with it, see [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing). The newest stable version is [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) on [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main).
 
 ## Screenshots
 
@@ -31,96 +31,136 @@ More pictures are with each part of [Using it](#using-it).
 - **Follow the leader.** When the party leader joins a server, everyone in the party joins it too, or waits for a slot when it's full.
 - **Find a server** with room for the whole party.
 - **Private matches** on the leader's PC, with no port forwarding and everyone's own loadouts.
+- **Split screen** for up to four players in private matches, together with friends online.
+- **Frontier Defense** in private matches, written for PartyUp. Only the host needs it.
 - **Sync and Join.** Gets the mods a server needs and joins without a restart, so you stay in the party.
 - **Party chat and voice chat,** in the lobby, in matches and across servers.
 - **In a match:** a party list, markers and pings for party members on your team, and highlighted names on the scoreboard.
 - **Steam and Discord.** Invite with Steam's friend picker or from the Party page. Friends can ask to join from Discord.
+- **Controller, touch and the couch:** every page works with a controller, and Large Layout makes them big enough for a Steam Deck's screen or a TV.
 - **Borderless and Audio Output** in the game's own Video and Audio settings.
+- **Windows and Linux,** with an app that sets everything up: the PartyUp Manager.
 - Up to **8 players** per party.
 
-## New in 1.7
+## New in 1.8.0 and Manager 0.4.0
 
-Since 1.6.1, the last stable version:
+- **Split screen:** up to four of you on one screen, everybody with their own loadouts and settings. Friends can still join online.
+- **Frontier Defense:** five waves, a Harvester to protect and a shop in between, on four maps and every difficulty. It comes with PartyUp, and only the PC that hosts needs it.
+- **Linux and the Steam Deck:** PartyUp works there, and so does the PartyUp Manager. **Large Layout** has bigger pages for touch or a TV.
+- **Controllers:** every page works with one. **D-pad Right** in a match pings, or opens Quick Chat when you hold it. Steam's keyboard opens for text boxes, and push to talk, ping and mute have a key from the start.
+- **Your loadouts in private matches** are there the moment you join, and stay yours on every map.
+- **The PartyUp Manager** installs itself, shows the one thing to do next, fixes problems with one button, and has an Uninstall page. It starts the game through Steam, starts the official game, and has mod profiles, mods from a file, GitHub or GitLab, other Northstar versions and launch options.
 
-- **New pages** for the party, settings, voice chat, servers and inviting friends.
-- **Find a Server** with room for the whole party, and a wait for a slot when the leader's server is full.
-- **Sync and Join** for servers that need mods.
-- **Voice chat** in menus, matches and across servers.
-- **In a match:** the party list, markers, pings, a quick chat wheel and scoreboard highlights.
-- **Private matches:** party chat and invites in the lobby, only the leader starts, and loadout changes are kept.
-- **Discord, Steam and Spotify:** your party in your status, Ask to Join, and sharing a Jam.
-- **Borderless and Audio Output** in the game's settings.
-- **Works with the PartyUp Manager:** pick a server there and the party goes.
-- **Fixed:** following the leader to public servers and to servers with long names, loadouts reverting, the Scoreboard tab closing the menus, and Capture the Flag on maps without flags.
+**What still needs real testers:** private matches, split screen and Frontier Defense with friends in other homes, four players with four real controllers, Linux and Windows in one party, and all of it on a Linux PC, a Steam Deck, a Steam Machine or another handheld. What works where is in [docs/platforms.md](docs/platforms.md). [Tell us how it went](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
-Every change is in the [changelog](package/CHANGELOG.md).
+Every change is in the changelogs of [PartyUp](package/CHANGELOG.md) and [the Manager](installer/CHANGELOG.md).
 
-## Requirements
+## What you need
 
 - Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in.
 - Northstar installed (the PartyUp Manager can install it). Start the game with the manager's **Play**, FlightCore, or a mod manager.
+- On Linux, a Proton that Northstar runs in. The PartyUp Manager gets GE-Proton for that.
 - Everyone in the party has PartyUp installed.
+
+### What your PC needs
+
+| Playing | Processor | Memory | Graphics memory |
+|---|---|---|---|
+| Alone on your screen | What Titanfall 2 needs | What Titanfall 2 needs | What Titanfall 2 needs |
+| Split screen for 2 | 4 cores | 12 GB, better 16 GB | 4 GB |
+| Split screen for 3 | 5 cores | 16 GB | 6 GB |
+| Split screen for 4 | 6 cores | 16 GB | 8 GB |
+
+PartyUp itself needs almost nothing extra. The numbers are for split screen, because every player gets their own picture. PartyUp checks your PC by itself and says how many can play. Closing other programs helps. What Titanfall 2 needs is on [EA's page](https://www.ea.com/games/titanfall/titanfall-2/pc-system-requirements).
+
+- **Controllers for split screen:** one controller for each player, or mouse and keyboard for one of them.
+- **Built-in graphics:** if the graphics are built into the processor, like in many laptops, they use the PC's memory: then it takes 16 GB for two, and 24 GB for three or four.
+- **System:** Windows 10 or 11, 64-bit. Linux, the Steam Deck with 2 players and the Steam Machine with 4 are in testing. No ARM yet.
+- **Frame rates** on other PCs haven't been tested yet. Split screen is only in the test version, 1.8.0.
 
 ## Release channels
 
-PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the Windows app that installs and updates it).
+PartyUp has two things that ship separately, each with its own branches and releases: **the mod**, and **the PartyUp Manager** (the app for Windows and Linux that installs and updates it).
 
 | Branch | What it is | Current release |
 |---|---|---|
 | [`main`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/main) | **Stable.** For everyone; the only channel on Thunderstore | [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) |
 | [`beta`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/beta) | **Beta.** Should work, but isn't stable yet and may have bugs | 1.7.0, the same as stable until the next test build |
 | [`alpha`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/alpha) | **Alpha.** Less aggressive test branch: newer features, lightly tested | 1.7.0, the same as stable until the next test build |
-| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and invited playtests. May not work at all | 1.7.0, the same as stable until the next test build |
+| [`labs`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/labs) | **Labs.** Experiments and playtests. May not work at all | [1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1), in testing |
 | [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) | **Manager, stable.** Released PartyUp Manager versions | [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0) |
-| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | Manager 0.3.0, the same as stable until the next test build |
+| [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) | **Manager, testing.** Unstable or experimental manager builds | [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1), in testing |
 
 Changes are tested on one of the test channels before they reach stable. Pick your mod channel in the PartyUp Manager under **Versions → PartyUp Channel**. Beta, Alpha and Labs show up there while they have a test build that's newer than stable. The manager updates itself from manager releases only; **Tools → Manager Updates** switches between Stable and Testing. Tags, file names and how work moves between branches: **[docs/branches.md](docs/branches.md)**.
 
 ## Install
 
-> **FlightCore can't install PartyUp.** FlightCore refuses every mod that contains a plugin (a `.dll`), and PartyUp needs one to talk to Steam. Install it one of these ways. You can keep launching from FlightCore if you like.
+> **FlightCore can't install PartyUp**, because it doesn't install mods that have a plugin. Install it one of these ways, and keep starting the game from FlightCore if you like.
 
 ### Option 1: the PartyUp Manager (easiest)
 
-1. Download `PartyUp-Manager-0.3.0.exe` from [Manager 0.3.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.3.0).
-2. Run it. On first run it installs what's missing: Northstar and PartyUp (the newest build on your channel, Stable unless you change it). It offers to close Titanfall 2 first if it's open.
+**On Windows:**
+
+1. If you have the PartyUp Manager, set **Tools → Manager Updates** to **Testing** and update it on Home. If not, download `PartyUp-Manager-0.4.0-testing.1.exe` from [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1) and open it. It installs itself, so it's in your Start menu from then on, and needs no admin rights.
+2. Set **Versions → PartyUp Channel** to **Labs**. Home shows the next step until you're in the game, and gets Northstar and PartyUp on the way.
 3. If Windows says *"Windows protected your PC"*, click **More info → Run anyway**. The program isn't code-signed; its source is in [`installer/`](installer/).
 
-**Play** is always at the bottom left. It starts Steam and the EA app if they're closed, then the game with Northstar. The manager never installs Steam, the EA app or the game.
+**On Linux and the Steam Deck,** one command installs the manager, puts it in your app menu and your Steam library, and sets up the game with GE-Proton, Northstar and PartyUp. On a Steam Deck, run it in Desktop Mode:
+
+```
+curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh
+```
+
+It needs no password and only changes things in your home folder. After that you play from Game Mode: Titanfall 2's own Play button starts Northstar with PartyUp, and the manager in your library updates everything. Run the command again to update or repair, or with `| sh -s -- --uninstall` to remove it. The AppImage from the release works on its own, too.
+
+**To go back to the stable versions,** set both to **Stable** again.
+
+**Play** is always at the bottom left. It starts Steam and the EA app if they're closed, then the game through Steam. The arrow next to it picks Northstar or the official game. The manager never installs Steam, the EA app or the game.
 
 - **Home**: what's installed, and updating it in one click. While you play, it shows where you are and who's in your party.
 - **Servers**: what's being played on Northstar right now. **Join** gets the mods you're missing, and your party follows.
-- **Mods**: your mods, and Thunderstore's to browse and install, for the game folder or an r2modman / Thunderstore Mod Manager profile
-- **Versions**: your **PartyUp Channel**, and every release with what's new in it
+- **Mods**: your mods, profiles of which ones are on, and Thunderstore's to browse and install. **Add** takes a zip, or a GitHub or GitLab link. It also works with r2modman and Thunderstore Mod Manager profiles
+- **Versions**: your **PartyUp Channel**, every PartyUp and Northstar release, and what's new in them
 - **Network**: can this PC host and join private matches
-- **Tools**: folders, Northstar on its own, **Install from a Zip File**, going back to the previous version, **Manager Updates** (Stable or Testing), uninstall
+- **Tools**: **Fix Problems**, folders, launch options, controller layouts, Large Layout, going back to the previous version, **Manager Updates** (Stable or Testing), uninstall
 - **Labs & Bug Reports**: make a bug report zip (logs, mod list, versions, network check) and leave Labs
 
 ![Servers in the PartyUp Manager](docs/images/manager/servers.jpg)
 
-More about it is on the [`manager-stable`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-stable) branch.
+More about it is on the [`manager-testing`](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/tree/manager-testing) branch.
 
 Installs keep a backup of the PartyUp version you had and put it back if anything fails. It finds Titanfall 2 in Steam, the EA app or Origin, and updates itself.
 
-### Option 2: with an r2modman or Thunderstore Mod Manager profile
+### Option 2: By hand
 
-**These two don't install all of PartyUp.** They copy a mod's scripts and leave out its plugin, so you see PartyUp's menus, but parties don't work. If you have PartyUp from one of them, remove it there first. Then pick your profile in the PartyUp Manager under **Playing With**, above **Play**, and install PartyUp on **Home**. You can keep your other mods in r2modman.
-
-By hand works, too: in r2modman, open **Settings → Browse profile folder**, and extract the zip from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest) into `R2Northstar\packages\zerofoxtrotalpha-PartyUp-<version>\` there.
-
-### Option 3: By hand
-
-Download the zip from [Releases](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/latest). Extract it into:
+Download `PartyUp-1.8.0-labs.1.zip` from [PartyUp 1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1). Extract it into this folder, with `1.8.0` as the version:
 
 ```
 Titanfall2\R2Northstar\packages\zerofoxtrotalpha-PartyUp-<version>\
 ```
 
-The folder name must match exactly, and `manifest.json` must sit directly inside it. Delete any older `zerofoxtrotalpha-PartyUp-*` folder.
+The folder name must match exactly, and `manifest.json` must sit directly inside it. If there's an older one next to it, PartyUp puts that away the next time you start the game.
+
+### Option 3: r2modman or the Thunderstore Mod Manager
+
+PartyUp 1.8.0 isn't on Thunderstore yet. To test this way, download `thunderstore-PartyUp-1.8.0-labs.1.zip` from [PartyUp 1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1), and pick it in the mod manager's settings under **Import local mod**.
+
+These two only install a mod's scripts, and leave out PartyUp's plugin. Everything for it is in the package, so one step is left:
+
+1. Install PartyUp like that. Then, in the mod manager's settings, browse to the profile folder.
+2. Open `R2Northstar`, `mods`, `ZeroFoxtrotAlpha.PartyUp`, and start **Finish Installing**. On Linux, open a terminal there and type `sh finish-installing.sh`.
+3. Start the game.
+
+After that, your mod manager updates and removes PartyUp like any other mod. Close the game before you do.
 
 ### Uninstall
 
-Run `PartyUp-Manager.exe` and use **Tools → Uninstall PartyUp**, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
+Open **Tools → Uninstall** in the PartyUp Manager, or remove **PartyUp Manager** in Windows' Installed Apps: both lead to the same page. It has two choices, and shows what goes and what stays:
+
+- **Remove PartyUp** keeps Northstar and your other mods.
+- **Put Titanfall 2 Back to Normal** also removes Northstar and its mods, and what was set up in Steam for them.
+
+**Keep my settings for next time** is on. Your campaign saves and the game's own settings are never touched. Without the Manager, remove it in your mod manager, or delete the `zerofoxtrotalpha-PartyUp-*` folder from `R2Northstar\packages\`.
 
 ## Using it
 
@@ -142,7 +182,13 @@ Run `PartyUp-Manager.exe` and use **Tools → Uninstall PartyUp**, or delete the
 
 ![Private match lobby with party chat](docs/images/1.7/private-lobby.jpg)
 
-**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
+**Split screen.** In your private match lobby, press **Start** on another controller, and that player is in the team list. Up to four of you share one screen, player one with a controller or with mouse and keyboard. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
+
+Each player besides you needs about 3 GB of free memory, and PartyUp says how many your PC can take: see [What your PC needs](#what-your-pc-needs). They play with your copy of the game and don't sign in, so it only works in private matches. Your account, loadouts and progress stay yours.
+
+**Frontier Defense.** Pick it like any other mode in the private match lobby. Up to four of you protect the Harvester through five waves, and between waves there's a shop. If the Harvester falls, you play that wave again, twice at most (not on Insane). It works on Forwardbase Kodai, Black Water Canal, Homestead and Angel City. It runs on the PC that hosts, so nobody else needs anything for it. It's a mod of its own, **PartyUp Frontier Defense**, and you can turn it off without losing PartyUp.
+
+**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, hold **B**, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
 ![Quick chat](docs/images/1.7/quick-chat.jpg)
 
@@ -155,6 +201,8 @@ Run `PartyUp-Manager.exe` and use **Tools → Uninstall PartyUp**, or delete the
 **In a match.** A small list shows your party. Teammates from your party have a marker, and you can ping things for each other. All of it can be turned off in **Party Settings**.
 
 ![Party page during a match](docs/images/1.7/party-page-match.jpg)
+
+**Controllers and touch.** Every page works with a controller. In a match, tap **D-pad Right** to ping where you're looking, or hold it for Quick Chat. **Large Layout** in Party Settings makes the pages big enough for a touch screen or a TV; on **Auto** it's on for a Steam Deck and in Steam's Game Mode.
 
 **Party Settings.** Following, the in-match display, sounds, privacy, Discord and your party's name are on one page.
 
@@ -211,19 +259,19 @@ Every `/p` command also works in the console as `party <command>`, for example `
 
 ### Key bindings
 
-The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
+The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Push to talk (B), ping (H) and mute (M) have a key from the start, unless you already use those letters. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
 | FlightCore: *"Plugin detected and install denied"* | Expected: FlightCore blocks all plugin mods. Use the PartyUp Manager or install by hand (see [Install](#install)). |
-| PartyUp's menus are there, but it never connects, and you installed it with r2modman or the Thunderstore Mod Manager | They leave out PartyUp's plugin. See [Install](#install), Option 2. |
+| PartyUp's menus are there, but the Party page has only one button, and you installed it with r2modman or the Thunderstore Mod Manager | They leave out PartyUp's plugin. See [Install](#install), Option 3. |
 | A match with a custom map or mode ends for everyone with a script error | Often the map or the mode, not PartyUp. Try the same mode on one of the game's own maps, then send your log. |
 | Party screen says Steam isn't available | Start Steam and sign in before launching Titanfall 2, or use **Play** in the PartyUp Manager. You must own Titanfall 2 on Steam. |
 | Your antivirus removes `PartyUpSteam.exe` | It's a new unsigned program, and some antivirus programs flag those. Allow it, or build it yourself from [`plugin/`](plugin/). |
 | Members don't follow the leader | If PartyUp says you're missing mods, pick **Sync and Join** on the Party page. Otherwise type `/p follow`: it turns following on and retries after a pause. Following pauses when you leave the leader's server yourself, after 3 failed joins, and right after the leader changes. The server's name must be unique. |
-| Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. In Steam, open Titanfall 2 → Properties, set the launch option to `-northstar`, and press Play in Steam. Take it out again to play on the official servers. |
+| Shift+Tab doesn't open the Steam overlay | Steam only adds its overlay to games it starts itself. The manager's **Play** (0.4.0 or newer) does that for you. Without the manager: in Steam, open Titanfall 2 → Properties, set the launch option to `-northstar`, and press Play in Steam. Take it out again to play on the official servers. |
 | Northstar's Discord status is gone | **PartyUp Only** under Discord Status in Party Settings turns it off. Pick another choice and restart the game. If PartyUp is removed already, rename `R2Northstar\plugins\DiscordRPC.dll.off` back to `DiscordRPC.dll`. |
 | A script error mentions `partyup` | Open an [issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues) with your newest log from `R2Northstar\logs\`. |
 
@@ -240,7 +288,7 @@ These projects do different jobs, and you can use several of them together.
 
 | Project | What it is | Good for |
 |---|---|---|
-| **PartyUp** | A mod that adds Steam parties to Northstar, and a Windows app that sets it up. | Playing Northstar with Steam friends and staying together. |
+| **PartyUp** | A mod that adds Steam parties to Northstar, and an app for Windows and Linux that sets it up. | Playing Northstar with Steam friends and staying together. |
 | **[Ion](https://github.com/r2ion/Ion)** | A fork of Northstar. You use it instead of the regular one. | Playing on Northstar and the official servers from one client, with redesigned menus. |
 | **[FlightCore](https://github.com/R2NorthstarTools/FlightCore)** | An installer, updater and mod manager for Northstar. | A quick setup on Windows or Linux, and testing pre-release versions of Northstar. |
 | **[VTOL](https://github.com/R2NorthstarTools/VTOL)** | A Windows mod manager for Northstar with many extra tools. | Skins, running a dedicated server, and packaging your own mods. |
@@ -254,20 +302,15 @@ The full tables, feature by feature, are on the [website](https://zerofoxtrotalp
 
 ## Roadmap
 
-1.7.0 is the current version. New versions are tested on the other channels first.
+1.7.0 and Manager 0.3.0 are the stable versions. After that, in this order and without dates:
 
-- **1.7.1:** every page works with a controller, and in a match, D-pad Right sends a Party Ping, opens Quick Chat or mutes your microphone. It also fixes loadouts that sometimes don't come through in private matches and has them ready before you load in, and makes the password box on Connect with Password visible again.
-- **1.8.0:** the manager becomes the only launcher you need. It installs, updates and starts [Titanfall 2 VR](https://github.com/CircuitLord/CircuitLordVRModInstaller), CircuitLord's VR mod. A small arrow next to Play picks Northstar, VR or the official game, and Play remembers it, so it stays one click. The game starts through Steam, which brings the Steam overlay (Shift+Tab), Steam's on-screen keyboard, and ready-made layouts for the Steam Deck, the Steam Controller and other controllers, with push to talk on a back button. The manager also gets launch options, mod profiles, mods from a file and other Northstar versions.
-- **1.9.0:** Linux, tested on the Steam Deck and Steam Machine first, with a PartyUp Manager for Linux. The manager works with touch, mouse and keyboard, or a controller, on Windows too. PartyUp gets a larger layout for touch, voice chat included.
-- **Frontier Defense:** PartyUp gets its own version of the mode for private matches, with nothing else to install. It starts with one map and comes when it's ready, after 1.7.1.
-- **Also planned:** PartyUp in other languages, and installing a mod in the manager by pasting its GitHub or GitLab link. These can arrive in any version.
-- **Planned, not scheduled: parties in VR,** for when multiplayer is back in Titanfall 2 VR.
-- **Planned, not scheduled: campaign co-op** with your party, using [cat_or_not](https://github.com/catornot)'s co-op work for Northstar or [CoopLab](https://github.com/Lutzemon/cooplab).
-- **Planned, not scheduled: AI enemies** in private matches, so you and your party can play Attrition and other modes against AI Titans, grunts and Pilots, with difficulty levels. The goal is Pilots that wallrun and use grenades and abilities.
-- **Planned, not scheduled: VR campaign co-op** with your party, once parties in VR and campaign co-op both work.
-- **Planned, not scheduled: the manager in app stores.** First on Flathub, for Linux and the Steam Deck, then on Steam. Both have to accept it first. It stays free.
+- **1.8.0 and Manager 0.4.0,** in testing now: split screen, Frontier Defense, controllers, Linux and SteamOS, easy install and uninstall.
+- **1.9.0:** campaign co-op with your party, AI enemies in private matches, the manager in the Steam store, and Remote Play Together if Steam allows it.
+- **2.0.0:** VR support, VR multiplayer and VR co-op, and devices with an ARM processor, like the Steam Frame. VR support is planned, but on hold: [CircuitLord](https://github.com/CircuitLord/CircuitLordVRModInstaller)'s next version of Titanfall 2 VR is coming soon and changes a lot, so PartyUp waits for it.
 
-None of these has a date yet. The full list is in **[ROADMAP.md](ROADMAP.md)**. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+What changed in the plan, and why, is in **[ROADMAP.md](ROADMAP.md)**, with everything else. Ideas welcome: [open an issue](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
+
+Every text of PartyUp and the Manager is in files of its own since 1.8.0, English only for the moment: [how to translate it](docs/translating.md).
 
 ## How it works
 
@@ -288,28 +331,29 @@ Everything cross-compiles from Linux with Rust, mingw-w64 and CMake (`rustup tar
 | Folder | What's in it |
 |---|---|
 | [`plugin/`](plugin/) | The plugin and helper (Rust, built on [rrplug](https://crates.io/crates/rrplug)). See [`plugin/BUILD.md`](plugin/BUILD.md). `src/lib.rs` is the plugin; `src/bin/PartyUpSteam.rs` is the helper; `src/party.rs` and `src/steam.rs` hold the party logic and the Steam bindings; `src/voice.rs` and `src/audio.rs` are voice chat; `src/mods.rs` gets mods for Sync and Join; `src/window.rs` and `src/output.rs` are Borderless and Audio Output. |
-| [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog and the Squirrel mod. The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
+| [`package/`](package/) | The Thunderstore package: manifest, icon, README, changelog, PartyUp's Squirrel mod and its Frontier Defense, which is a mod of its own. The menu layouts are made by [`tools/pages.py`](tools/pages.py). The Invite Friends screen is `ui/partyup_invite.nut` plus `resource/ui/menus/partyup_invite.menu`. |
 | [`installer/`](installer/) | The PartyUp Manager (Rust, eframe). Released separately from the mod; see [`installer/CHANGELOG.md`](installer/CHANGELOG.md). |
 
 **Size:**
 
 | Part | Lines | Characters |
 |---|---:|---:|
-| PartyUp Manager | 8,562 | 388,049 |
-| Game scripts | 8,211 | 266,586 |
-| Menu layouts | 6,804 | 127,080 |
-| Plugin and Steam helper | 6,588 | 269,420 |
-| **Total** | **30,165** | **1,051,135** |
+| PartyUp Manager | 18,266 | 821,896 |
+| Game scripts | 15,489 | 500,586 |
+| Menu layouts | 18,158 | 344,198 |
+| Plugin and Steam helper | 16,402 | 676,161 |
+| Texts | 1,943 | 134,703 |
+| **Total** | **70,258** | **2,477,544** |
 
-Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.
+Counted in PartyUp 1.8.0 and the Manager 0.4.0, with blank lines and comments. Without blank lines it's 64,876. The menu layouts are made by a program, [`tools/pages.py`](tools/pages.py). Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.
 
 **Package:**
-1. Build: `cargo build --release --target x86_64-pc-windows-gnu` in `plugin/`.
-2. Copy `PartyUp.dll` to `package/plugins/`, and `PartyUpSteam.exe` to `package/bin/`.
-3. Put `steam_api64.dll` from the Steamworks SDK (`redistributable_bin/win64`) in `package/bin/`.
-4. Zip the *contents* of `package/`, so that `manifest.json` sits at the top level of the zip.
+1. Put `steam_api64.dll` from the Steamworks SDK (`redistributable_bin/win64`) in `package/bin/`.
+2. Run `python tools/build.py <folder> partyup`. It builds the plugin and the helper, puts them in `package/`, and makes the zip.
 
-**Manager:** run `cargo build --release --target x86_64-pc-windows-gnu` in `installer/` and rename the exe to `PartyUp-Manager-<version>.exe`. It downloads releases from GitHub; only its fonts, icons and the small join script ([`installer/join-mod/`](installer/join-mod/)) are built in. `cargo test` runs its tests, and `cargo run` opens the window on Linux with a test folder instead of a real PC (see `installer/src/sys.rs`).
+Use [`tools/build.py`](tools/build.py) for anything you share. A plain `cargo build` works too, but it leaves your user name inside the programs, as part of file paths.
+
+**Manager:** `python tools/build.py <folder> manager` makes `PartyUp-Manager-<version>.exe`. It downloads releases from GitHub; only its fonts, icons and the small join script ([`installer/join-mod/`](installer/join-mod/)) are built in. `cargo test` runs its tests, and with `PARTYUP_DEV=<folder>` it runs with a made-up PC in that folder instead of the real one (see `installer/src/sys/dev.rs`). For Linux, `tools/linux/build.sh` makes the AppImage. With `PARTYUP_STORE=Flathub` it builds the version for that app store, which never updates itself, and `OFFLINE=1` builds from vendored sources.
 
 For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | /uninstall [/path "<Titanfall 2 folder>"] [/beta] [/quiet]`. `/update` installs the newest GitHub release (`/beta` or `/alpha` includes pre-releases). `/quiet` shows no windows, and the exit code is 0 on success.
 
@@ -317,12 +361,12 @@ For scripts, the installer also takes `PartyUp-Manager.exe /install | /update | 
 1. Raise the version in `package/manifest.json`, `mod.json`, and both `Cargo.toml` files.
 2. Add a `CHANGELOG.md` entry.
 3. Upload the zip to Thunderstore under team `zerofoxtrotalpha`.
-4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe`.
+4. Attach the zip to a GitHub release targeting the matching branch (see [docs/branches.md](docs/branches.md)). Manager releases are separate: tag `manager-<version>` and attach `PartyUp-Manager-<version>.exe` and the AppImage.
 
 ## Credits and license
 
 PartyUp and the PartyUp Manager are designed, built and maintained by **David Vernon** ([ZeroFoxtrotAlpha](https://github.com/ZeroFoxtrotAlpha)). Development is AI-assisted, given the size of the project.
 
-MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt).
+MIT License, © 2026 David Vernon. See [LICENSE](LICENSE). Voice chat uses the [Opus](https://opus-codec.org) codec; its license is in [`package/THIRD-PARTY.txt`](package/THIRD-PARTY.txt). The licenses of the Manager's fonts and icons are in [`installer/THIRD-PARTY.txt`](installer/THIRD-PARTY.txt).
 
 `package/mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut` is a modified copy of Northstar.Client's lobby menu (MIT, R2Northstar), and `sh_postgame_data.gnut` takes the place of the game's script of the same name. Built with [rrplug](https://crates.io/crates/rrplug) and Valve's Steamworks SDK. Not affiliated with Respawn, EA, Valve or the Northstar team.

@@ -15,5 +15,15 @@ resource/ui/menus/controls.menu
 			image					"vgui/HUD/white"
 			drawColor				"0 0 0 234"
 		}
+
+		TextEntryMouseSensitivity
+		{
+			bgcolor_override		"255 255 255 34"
+		}
+
+		TextEntryMouseSensitivityZoomed
+		{
+			bgcolor_override		"255 255 255 34"
+		}
 	}
 }

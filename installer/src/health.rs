@@ -39,9 +39,15 @@ impl Health {
     }
 }
 
-/// The entry to switch off, if it's still on.
-pub fn culprit<'a>(broken: &Broken, entries: &'a [Entry]) -> Option<&'a Entry> {
-    entries.iter().find(|e| !e.is_core() && !e.is_join_helper() && e.mods.iter().any(|m| m.enabled && m.info.name == broken.name))
+/// The entry to switch off, if it's still on. In PartyUp's own package it's only the mod that did it, so
+/// Frontier Defense doesn't take the party down with it.
+pub fn culprit(broken: &Broken, entries: &[Entry]) -> Option<Entry> {
+    let mut e = entries.iter().find(|e| !e.is_core() && !e.is_join_helper() && e.mods.iter().any(|m| m.enabled && m.info.name == broken.name))?.clone();
+    if e.is_partyup() {
+        e.mods.retain(|m| m.info.name == broken.name);
+        e.title = broken.name.clone();
+    }
+    Some(e)
 }
 
 fn newest_log(r2: &Path) -> Option<(PathBuf, SystemTime, u64)> {

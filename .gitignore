@@ -5,3 +5,4 @@ package/bin/
 installer/PartyUp.zip
 installer/target/
 hosttest/target/
+.uuid

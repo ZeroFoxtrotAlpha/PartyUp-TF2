@@ -7,8 +7,10 @@ untyped
 global function PartyUp_AddVoiceMenu
 global function PartyUp_VoiceMode
 global function PartyUp_ToggleMic
+global function PartyUp_MicIsOn
+global function PartyUp_MicIsMuted
+global function PartyUp_VoiceTip
 
-const int VOICE_ROWS = 8
 const int VOICE_OFF = 0
 const int VOICE_PUSH = 1
 const int VOICE_ALWAYS = 2
@@ -20,7 +22,6 @@ struct DeviceList
 {
 	string convar
 	string key  // in the party status
-	string what // for the messages
 	array<var> buttons
 	array<var> labels
 	array<string> ids // what each row picks; "\x01" for the row that shows more
@@ -47,7 +48,7 @@ struct
 
 void function PartyUp_AddVoiceMenu()
 {
-	AddMenu( "PartyUpVoiceMenu", $"resource/ui/menus/partyup_voice.menu", PartyUp_InitVoiceMenu )
+	PartyUp_AddMenu( "PartyUpVoiceMenu", $"resource/ui/menus/partyup_voice.menu", $"resource/ui/menus/partyup_voice_large.menu", PartyUp_InitVoiceMenu )
 }
 
 void function PartyUp_InitVoiceMenu()
@@ -62,52 +63,62 @@ void function PartyUp_InitVoiceMenu()
 	file.meterHeard = Hud_GetChild( file.menu, "MeterHeard" )
 	file.meterQuiet = Hud_GetChild( file.menu, "MeterQuiet" )
 
-	PartyUp_VoiceRow( Hud_GetChild( file.menu, "SwchMode" ), "Party Voice Chat", "Push to Talk: hold your talk key and speak.\nAlways On: the party hears you whenever you're louder than the threshold.\nMuted: you hear them, they don't hear you.\nOff: no party voice chat. The game's own voice chat isn't changed." )
-	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), "Talk and Mute Keys", "Opens Key Bindings, to set Party Push to Talk and Mute Party Microphone. They're under PartyUp at the bottom of the list, and they work in the menus too." )
-	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldGain" ), "BtnDropButton" ), "Microphone Gain", "How loud the party hears you. Speak normally: the level below should get about two thirds of the way." )
-	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldThreshold" ), "BtnDropButton" ), "Activation Threshold", "Only for Always On: quieter than this isn't sent. Set it a little above your room's noise. The level below turns green when you're loud enough." )
-	PartyUp_VoiceRow( file.testButton, "Test Microphone", "Hear yourself the way the party would. They don't hear the test. Use headphones, or it echoes." )
-	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldVolume" ), "BtnDropButton" ), "Party Volume", "How loud the party is for you. This doesn't change the game's own volume." )
+	PartyUp_VoiceRow( Hud_GetChild( file.menu, "SwchMode" ), Localize( "#PU_VOICE_PARTY_VOICE_CHAT" ), Localize( "#PU_VOICE_PUSH_TO_TALK_HOLD_YOUR" ) )
+	PartyUp_VoiceRow( Hud_GetChild( file.menu, "BtnKeys" ), Localize( "#PU_VOICE_TALK_AND_MUTE_KEYS" ), Localize( "#PU_VOICE_OPENS_KEY_BINDINGS_TO_SET" ) )
+	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldGain" ), "BtnDropButton" ), Localize( "#PU_VOICE_MICROPHONE_GAIN" ), Localize( "#PU_VOICE_HOW_LOUD_THE_PARTY_HEARS" ) )
+	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldThreshold" ), "BtnDropButton" ), Localize( "#PU_VOICE_ACTIVATION_THRESHOLD" ), Localize( "#PU_VOICE_ONLY_FOR_ALWAYS_ON_QUIETER" ) )
+	PartyUp_VoiceRow( file.testButton, Localize( "#PU_VOICE_TEST_MICROPHONE" ), Localize( "#PU_VOICE_HEAR_YOURSELF_THE_WAY_THE" ) )
+	PartyUp_VoiceRow( Hud_GetChild( Hud_GetChild( file.menu, "SldVolume" ), "BtnDropButton" ), Localize( "#PU_VOICE_PARTY_VOLUME" ), Localize( "#PU_VOICE_HOW_LOUD_THE_PARTY_IS" ) )
 
+	PartyUp_VoiceForget( file.mics )
+	PartyUp_VoiceForget( file.speakers )
 	file.mics.convar = "party_voice_input"
 	file.mics.key = "mics"
-	file.mics.what = "microphone"
 	file.speakers.convar = "party_voice_output"
 	file.speakers.key = "speakers"
-	file.speakers.what = "output"
-	for ( int i = 0; i < VOICE_ROWS; i++ )
+	for ( int i = 0; i < PartyUp_CountRows( file.menu, "BtnMic" ); i++ )
 	{
 		var mic = Hud_GetChild( file.menu, "BtnMic" + i )
 		file.mics.buttons.append( mic )
 		file.mics.labels.append( Hud_GetChild( file.menu, "LblMic" + i ) )
 		array<var> micLabels = [ Hud_GetChild( file.menu, "LblMicName" + i ), file.mics.labels[ i ] ]
 		PartyUp_AddRow( mic, Hud_GetChild( file.menu, "RowMic" + i ), micLabels )
-		file.help[ mic ] <- "The microphone for party voice chat. Windows Default follows the one set in Windows."
-		AddButtonEventHandler( mic, UIE_GET_FOCUS, PartyUp_VoiceFocused )
-		AddButtonEventHandler( mic, UIE_CLICK, PartyUp_VoiceMicClicked )
+		file.help[ mic ] <- Localize( "#PU_VOICE_THE_MICROPHONE_FOR_PARTY_VOICE" )
+		PartyUp_OnButton( mic, UIE_GET_FOCUS, PartyUp_VoiceFocused )
+		PartyUp_OnButton( mic, UIE_CLICK, PartyUp_VoiceMicClicked )
 		var speaker = Hud_GetChild( file.menu, "BtnOut" + i )
 		file.speakers.buttons.append( speaker )
 		file.speakers.labels.append( Hud_GetChild( file.menu, "LblOut" + i ) )
 		array<var> speakerLabels = [ Hud_GetChild( file.menu, "LblOutName" + i ), file.speakers.labels[ i ] ]
 		PartyUp_AddRow( speaker, Hud_GetChild( file.menu, "RowOut" + i ), speakerLabels )
-		file.help[ speaker ] <- "Where you hear the party: your headset, for example, while the game plays on your speakers."
-		AddButtonEventHandler( speaker, UIE_GET_FOCUS, PartyUp_VoiceFocused )
-		AddButtonEventHandler( speaker, UIE_CLICK, PartyUp_VoiceSpeakerClicked )
+		file.help[ speaker ] <- Localize( "#PU_VOICE_WHERE_YOU_HEAR_THE_PARTY" )
+		PartyUp_OnButton( speaker, UIE_GET_FOCUS, PartyUp_VoiceFocused )
+		PartyUp_OnButton( speaker, UIE_CLICK, PartyUp_VoiceSpeakerClicked )
 	}
 
-	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnKeys" ), UIE_CLICK, PartyUp_VoiceKeys )
-	AddButtonEventHandler( file.testButton, UIE_CLICK, PartyUp_VoiceTest )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, PartyUp_VoiceOpened )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, PartyUp_VoiceClosed )
-	AddMenuFooterOption( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
-	AddMenuFooterOption( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+	PartyUp_OnButton( Hud_GetChild( file.menu, "BtnKeys" ), UIE_CLICK, PartyUp_VoiceKeys )
+	PartyUp_OnButton( file.testButton, UIE_CLICK, PartyUp_VoiceTest )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_OPEN, PartyUp_VoiceOpened )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_CLOSE, PartyUp_VoiceClosed )
+	PartyUp_Footer( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
+	PartyUp_Footer( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+}
+
+// The rows of the other size of this page.
+void function PartyUp_VoiceForget( DeviceList list )
+{
+	list.buttons.clear()
+	list.labels.clear()
+	list.ids.clear()
+	list.page = 0
 }
 
 void function PartyUp_VoiceRow( var button, string label, string help )
 {
-	SetButtonRuiText( button, label )
+	PartyUp_WideText( button, label )
+	PartyUp_SwitchTexts( button )
 	file.help[ button ] <- help
-	AddButtonEventHandler( button, UIE_GET_FOCUS, PartyUp_VoiceFocused )
+	PartyUp_OnButton( button, UIE_GET_FOCUS, PartyUp_VoiceFocused )
 }
 
 void function PartyUp_VoiceFocused( var button )
@@ -205,22 +216,24 @@ string function PartyUp_Percent( float share )
 void function PartyUp_VoiceRender()
 {
 	table st = PartyUp_GetStatus()
-	SetButtonRuiText( file.testButton, file.testing ? "Stop the Test" : "Test Microphone" )
+	PartyUp_WideText( file.testButton, file.testing ? Localize( "#PU_VOICE_STOP_THE_TEST" ) : Localize( "#PU_VOICE_TEST_MICROPHONE" ) )
 	bool micGone = PartyUp_VoiceDevices( st, file.mics )
 	bool speakerGone = PartyUp_VoiceDevices( st, file.speakers )
 
 	string status = ""
 	string error = expect string( st.voiceError )
 	if ( !st.steam )
-		status = "Steam isn't connected yet, so there's no voice chat right now."
+		status = Localize( "#PU_VOICE_STEAM_ISNT_CONNECTED_YET_SO" )
 	else if ( micGone || speakerGone )
-		status = "The " + ( micGone ? file.mics.what : file.speakers.what ) + " you picked isn't connected. Until it's back, the Windows default is used."
+		status = micGone ? Localize( "#PU_VOICE_THE_MICROPHONE_YOU_PICKED_ISNT" ) : Localize( "#PU_VOICE_THE_OUTPUT_YOU_PICKED_ISNT" )
 	else if ( error != "" )
 		status = error.slice( 0, 1 ).toupper() + error.slice( 1 ) + "."
 	else if ( file.testing )
-		status = "Testing: you hear yourself, and the party doesn't."
+		status = Localize( "#PU_VOICE_TESTING_YOU_HEAR_YOURSELF_AND" )
+	else if ( GetConVarInt( "party_voice" ) == VOICE_PUSH && IsControllerModeActive() )
+		status = Localize( "#PU_VOICE_WITH_A_CONTROLLER_ALWAYS_ON" )
 	else if ( GetConVarInt( "party_voice" ) == VOICE_PUSH && !PartyUp_HasTalkKey() )
-		status = "Push to Talk needs a key. Set Party Push to Talk in Key Bindings."
+		status = Localize( "#PU_VOICE_PUSH_TO_TALK_NEEDS_A" )
 	PartyUp_VoiceShow( "LblStatus", status )
 }
 
@@ -230,7 +243,7 @@ bool function PartyUp_VoiceDevices( table st, DeviceList list )
 	array devices = expect array( st[ list.key ] )
 	string picked = GetConVarString( list.convar )
 	array<string> ids = [ "" ]
-	array<string> names = [ "Windows Default" ]
+	array<string> names = [ Localize( "#PU_WINDOWS_DEFAULT" ) ]
 	bool found = picked == "" || devices.len() == 0
 	foreach ( entry in devices )
 	{
@@ -242,12 +255,12 @@ bool function PartyUp_VoiceDevices( table st, DeviceList list )
 	}
 
 	// More than fit: the last row turns the page.
-	bool paged = ids.len() > VOICE_ROWS
-	int rows = paged ? VOICE_ROWS - 1 : VOICE_ROWS
+	bool paged = ids.len() > list.buttons.len()
+	int rows = list.buttons.len() - ( paged ? 1 : 0 )
 	int pages = ( ids.len() + rows - 1 ) / rows
 	list.page = list.page % pages
 	list.ids = []
-	for ( int i = 0; i < VOICE_ROWS; i++ )
+	for ( int i = 0; i < list.buttons.len(); i++ )
 	{
 		int at = list.page * rows + i
 		bool more = paged && i == rows
@@ -258,9 +271,9 @@ bool function PartyUp_VoiceDevices( table st, DeviceList list )
 			continue
 		}
 		list.ids.append( more ? "\x01" : ids[ at ] )
-		PartyUp_ShowRow( list.buttons[ i ], true, more ? "More Devices" : names[ at ] )
+		PartyUp_ShowRow( list.buttons[ i ], true, more ? Localize( "#PU_VOICE_MORE_DEVICES" ) : names[ at ] )
 		bool inUse = !more && ( found ? ids[ at ] == picked : ids[ at ] == "" )
-		Hud_SetText( list.labels[ i ], more ? ( list.page + 1 ) + "/" + pages : ( inUse ? "In Use" : "" ) )
+		Hud_SetText( list.labels[ i ], more ? ( list.page + 1 ) + "/" + pages : ( inUse ? Localize( "#PU_VOICE_IN_USE" ) : "" ) )
 	}
 	return !found
 }
@@ -307,13 +320,34 @@ string function PartyUp_VoiceMode()
 	switch ( GetConVarInt( "party_voice" ) )
 	{
 		case VOICE_OFF:
-			return "Off"
+			return Localize( "#PU_OFF" )
 		case VOICE_ALWAYS:
-			return "Always On"
+			return Localize( "#PU_VOICE_ALWAYS_ON" )
 		case VOICE_MUTED:
-			return "Muted"
+			return Localize( "#PU_VOICE_MUTED" )
 	}
-	return "Push to Talk"
+	return Localize( "#PU_PUSH_TO_TALK" )
+}
+
+bool function PartyUp_MicIsOn()
+{
+	int mode = GetConVarInt( "party_voice" )
+	return mode == VOICE_PUSH || mode == VOICE_ALWAYS
+}
+
+bool function PartyUp_MicIsMuted()
+{
+	return GetConVarInt( "party_voice" ) == VOICE_MUTED
+}
+
+// Push to talk is what everyone starts with, and a controller has no button left for it. Said once.
+void function PartyUp_VoiceTip( table st )
+{
+	if ( !IsControllerModeActive() || GetConVarBool( "party_voice_tip" ) || expect array( st.members ).len() < 2 )
+		return
+	SetConVarBool( "party_voice_tip", true )
+	if ( GetConVarInt( "party_voice" ) == VOICE_PUSH )
+		PU_LocalNotice( Localize( "#PU_VOICE_PLAYING_WITH_A_CONTROLLER_SET" ) )
 }
 
 // The Mute Party Microphone key. Unmuting goes back to what you had before.
@@ -322,10 +356,10 @@ void function PartyUp_ToggleMic()
 	int mode = GetConVarInt( "party_voice" )
 	if ( mode == VOICE_OFF )
 	{
-		PU_LocalNotice( "Party voice chat is off. Turn it on under Voice Chat on the Party page." )
+		PU_LocalNotice( Localize( "#PU_VOICE_PARTY_VOICE_CHAT_IS_OFF" ) )
 		return
 	}
 	SetConVarInt( "party_voice", mode == VOICE_MUTED ? GetConVarInt( "party_voice_last" ) : VOICE_MUTED )
 	EmitUISound( "Menu.Accept" )
-	PU_LocalNotice( mode == VOICE_MUTED ? "Your microphone is back: " + PartyUp_VoiceMode() + "." : "Your microphone is muted for the party." )
+	PU_LocalNotice( mode == VOICE_MUTED ? Localize( "#PU_VOICE_YOUR_MICROPHONE_IS_BACK", PartyUp_VoiceMode() ) : Localize( "#PU_VOICE_YOUR_MICROPHONE_IS_MUTED_FOR" ) )
 }

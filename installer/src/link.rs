@@ -91,10 +91,10 @@ impl State {
         let others = self.party.saturating_sub(1);
         Some(match self.with.as_slice() {
             _ if others == 0 => return None,
-            [] => if others == 1 { "1 other".into() } else { format!("{others} others") },
+            [] => if others == 1 { t!("link.1_other").into() } else { t!("link.others", others) },
             [a] => a.clone(),
-            [a, b] => format!("{a} and {b}"),
-            [a, b, rest @ ..] => format!("{a}, {b} and {} more", rest.len()),
+            [a, b] => t!("link.and", a, b),
+            [a, b, rest @ ..] => t!("link.and_more", a, b, rest = rest.len()),
         })
     }
 }
@@ -122,7 +122,7 @@ impl Link {
 
     /// Takes a request back. False if PartyUp already has it.
     pub fn take_back(&self) -> bool {
-        fs::remove_file(self.dir.join(JOIN_FILE)).is_ok()
+        take_away(&self.dir.join(JOIN_FILE))
     }
 
     /// Takes back this request if PartyUp still hasn't picked it up, and leaves any newer one.
@@ -146,8 +146,19 @@ impl Link {
 /// Takes back whatever request is still lying around in this R2Northstar folder.
 pub fn take_back_all(r2: &Path) {
     for dir in fs::read_dir(r2.join("save_data")).into_iter().flatten().flatten() {
-        let _ = fs::remove_file(dir.path().join(JOIN_FILE));
+        take_away(&dir.path().join(JOIN_FILE));
     }
+}
+
+/// Deletes a file the game looks for while it runs. False if it wasn't there. It gets another name first: while
+/// Windows deletes a file, whoever looks for it is told "access denied" for a moment, and Northstar closes the game
+/// over that. Nobody looks for the other name.
+pub fn take_away(file: &Path) -> bool {
+    let away = file.with_extension("old");
+    let there = fs::rename(file, &away).is_ok();
+    // There can be a server's password in it, so one that was left behind goes too.
+    let _ = fs::remove_file(&away);
+    there
 }
 
 pub fn parse_state(body: &[u8]) -> Option<State> {

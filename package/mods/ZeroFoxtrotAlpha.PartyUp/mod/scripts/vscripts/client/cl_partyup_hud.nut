@@ -53,6 +53,8 @@ void function PartyUp_HudInit()
 	// Frontier Defense uses this hook for its own scoreboard.
 	if ( GameRules_GetGameMode().find( "fd" ) != 0 )
 		SetScoreboardUpdateCallback( PartyUp_ScoreboardRow )
+	RegisterButtonPressedCallback( BUTTON_DPAD_RIGHT, PartyUp_PadRightDown )
+	RegisterButtonReleasedCallback( BUTTON_DPAD_RIGHT, PartyUp_PadRightUp )
 	file.scoreAt = Time() + SCORE_TICK // after the menu scripts have said where we are
 	thread PartyUp_HudThink()
 }
@@ -107,7 +109,7 @@ void function PartyUp_SendScore( entity player )
 	if ( GetGameState() == eGameState.Playing && player.GetTeam() >= TEAM_IMC )
 	{
 		if ( GameRules_GetGameMode() == FD )
-			score = "Wave " + ( GetGlobalNetInt( "FD_currentWave" ) + 1 ) + " of " + GetGlobalNetInt( "FD_totalWaves" )
+			score = Localize( "#PU_HUD_WAVE_OF", ( GetGlobalNetInt( "FD_currentWave" ) + 1 ), GetGlobalNetInt( "FD_totalWaves" ) )
 		else
 		{
 			int best = 0
@@ -116,7 +118,7 @@ void function PartyUp_SendScore( entity player )
 				if ( IsValid( other ) && other.GetTeam() != player.GetTeam() )
 					best = maxint( best, GameRules_GetTeamScore( other.GetTeam() ) )
 			}
-			score = "Score " + GameRules_GetTeamScore( player.GetTeam() ) + " to " + best
+			score = Localize( "#PU_HUD_SCORE_TO", GameRules_GetTeamScore( player.GetTeam() ), best )
 		}
 	}
 	if ( score != file.score && PU_Command( "SCORE", score ) )
@@ -144,9 +146,10 @@ void function PartyUp_DrawRows( table st, entity me, array<entity> team )
 {
 	int used = 0
 	bool show = GetConVarBool( "party_hud" ) && !IsWatchingKillReplay() && GetGameState() < eGameState.WinnerDetermined
-	foreach ( i, member in expect array( st.members ) )
+	int mine = PartyUp_MyIndex( st )
+	for ( int i = 0; i < expect array( st.members ).len(); i++ )
 	{
-		if ( member == st.me )
+		if ( i == mine )
 			continue
 		string ign = PartyUp_ListText( st, "igns", i )
 		entity player = PartyUp_PlayerNamed( ign )
@@ -157,37 +160,56 @@ void function PartyUp_DrawRows( table st, entity me, array<entity> team )
 		if ( !show )
 			continue
 
-		string name = GetConVarBool( "party_streamer" ) ? "Pilot " + ( i + 1 ) : PartyUp_ListText( st, "shown", i )
-		string status = !here ? "Not Here" : ( mate ? PartyUp_PilotStatus( player ) : "Other Team" )
-		if ( ign in file.pinged && Time() < file.pinged[ ign ] )
-			status = "Pinged"
-		if ( PartyUp_ListFlag( st, "talking", i ) )
-			status = "Talking"
+		string name = GetConVarBool( "party_streamer" ) ? Localize( "#PU_PILOT_2", ( i + 1 ) ) : PartyUp_ListText( st, "shown", i )
+		string status = !here ? Localize( "#PU_HUD_NOT_HERE" ) : ( mate ? PartyUp_PilotStatus( player ) : Localize( "#PU_HUD_OTHER_TEAM" ) )
+		bool pinged = ign in file.pinged && Time() < file.pinged[ ign ]
+		bool talking = PartyUp_ListFlag( st, "talking", i )
+		if ( pinged )
+			status = Localize( "#PU_HUD_PINGED" )
+		if ( talking )
+			status = Localize( "#PU_TALKING" )
 		vector color = <0.6, 0.6, 0.6>
-		if ( status == "Talking" || status == "Pinged" )
+		if ( pinged || talking )
 			color = <1.0, 1.0, 1.0>
 		else if ( mate && IsAlive( player ) )
 			color = SCOREBOARD_PARTY_COLOR
 		used++
 		PartyUp_SetRow( used, name + "   " + status, color )
 	}
+	used = PartyUp_DrawCouches( st, me, team, show, used )
 	if ( used > 0 )
-		PartyUp_SetRow( 0, "PARTY" + PartyUp_MyVoice( st ), <1.0, 1.0, 1.0> )
+		PartyUp_SetRow( 0, Localize( "#PU_HUD_PARTY", PartyUp_MyVoice( st ) ), <1.0, 1.0, 1.0> )
 	for ( int i = used == 0 ? 0 : used + 1; i < file.rows.len(); i++ )
 		PartyUp_HideRow( file.rows[ i ] )
+}
+
+// Whoever plays next to a member. The ones next to you need no line: you see their part of the screen.
+int function PartyUp_DrawCouches( table st, entity me, array<entity> team, bool show, int used )
+{
+	foreach ( entry in expect array( st.couchList ) )
+	{
+		table guest = expect table( entry )
+		entity player = PartyUp_PlayerNamed( expect string( guest.name ) )
+		bool here = IsValid( player )
+		bool mate = here && player.GetTeam() == me.GetTeam()
+		if ( mate )
+			team.append( player )
+		if ( !show || guest.member == PartyUp_MyIndex( st ) )
+			continue
+		used++
+		string name = GetConVarBool( "party_streamer" ) ? Localize( "#PU_PILOT_2", expect array( st.members ).len() + used ) : expect string( guest.shown )
+		string status = !here ? Localize( "#PU_HUD_NOT_HERE" ) : ( mate ? PartyUp_PilotStatus( player ) : Localize( "#PU_HUD_OTHER_TEAM" ) )
+		PartyUp_SetRow( used, name + "   " + status, mate && IsAlive( player ) ? SCOREBOARD_PARTY_COLOR : <0.6, 0.6, 0.6> )
+	}
+	return used
 }
 
 // Next to the heading: whether the party hears you right now.
 string function PartyUp_MyVoice( table st )
 {
 	if ( GetConVarInt( "party_voice" ) == 3 )
-		return "   Your Microphone Is Muted"
-	foreach ( i, member in expect array( st.members ) )
-	{
-		if ( member == st.me && PartyUp_ListFlag( st, "talking", i ) )
-			return "   You're Talking"
-	}
-	return ""
+		return "   " + Localize( "#PU_HUD_YOUR_MICROPHONE_IS_MUTED" )
+	return PartyUp_ListFlag( st, "talking", PartyUp_MyIndex( st ) ) ? "   " + Localize( "#PU_HUD_YOURE_TALKING" ) : ""
 }
 
 string function PartyUp_PilotStatus( entity player )
@@ -195,29 +217,29 @@ string function PartyUp_PilotStatus( entity player )
 	switch ( GetPilotTitanStatusForPlayer( player ) )
 	{
 		case ePlayerStatusType.PTS_TYPE_READY:
-			return "Titan Ready"
+			return Localize( "#PU_HUD_TITAN_READY" )
 		case ePlayerStatusType.PTS_TYPE_DEAD_READY:
-			return "Down, Titan Ready"
+			return Localize( "#PU_HUD_DOWN_TITAN_READY" )
 		case ePlayerStatusType.PTS_TYPE_PILOT_TITAN:
-			return "Titan Out"
+			return Localize( "#PU_HUD_TITAN_OUT" )
 		case ePlayerStatusType.PTS_TYPE_EVAC:
-			return "Dropship"
+			return Localize( "#PU_HUD_DROPSHIP" )
 		case ePlayerStatusType.PTS_TYPE_ION:
-			return "Ion"
+			return Localize( "#PU_HUD_ION" )
 		case ePlayerStatusType.PTS_TYPE_SCORCH:
-			return "Scorch"
+			return Localize( "#PU_HUD_SCORCH" )
 		case ePlayerStatusType.PTS_TYPE_RONIN:
-			return "Ronin"
+			return Localize( "#PU_HUD_RONIN" )
 		case ePlayerStatusType.PTS_TYPE_TONE:
-			return "Tone"
+			return Localize( "#PU_HUD_TONE" )
 		case ePlayerStatusType.PTS_TYPE_LEGION:
-			return "Legion"
+			return Localize( "#PU_HUD_LEGION" )
 		case ePlayerStatusType.PTS_TYPE_NORTHSTAR:
-			return "Northstar"
+			return Localize( "#PU_HUD_NORTHSTAR" )
 		case ePlayerStatusType.PTS_TYPE_VANGUARD:
-			return "Monarch"
+			return Localize( "#PU_HUD_MONARCH" )
 	}
-	return IsAlive( player ) ? "Pilot" : "Down"
+	return IsAlive( player ) ? Localize( "#PU_PILOT" ) : Localize( "#PU_HUD_DOWN" )
 }
 
 void function PartyUp_SetRow( int index, string text, vector color )
@@ -300,6 +322,33 @@ void function PartyUp_DrawMarkers( array<entity> team )
 }
 
 // ---------------------------------------------------------------- pings and callouts
+
+// D-pad Right on a controller: partyup_wheel.nut tells a tap from a hold.
+void function PartyUp_PadRightDown( entity player )
+{
+	if ( PartyUp_PadRightIsFree() )
+		RunUIScript( "PartyUp_PadDown" )
+}
+
+void function PartyUp_PadRightUp( entity player )
+{
+	RunUIScript( "PartyUp_PadUp" )
+}
+
+// The game has its own uses for it: the scoreboard, choosing how to spawn, the Harvester's shield in
+// Frontier Defense, sending your Titan somewhere in a few modes, and whatever you've put on it.
+bool function PartyUp_PadRightIsFree()
+{
+	entity player = GetLocalClientPlayer()
+	if ( !IsValid( player ) || !IsAlive( player ) || IsLobby() || IsWatchingKillReplay() || clGlobal.showingScoreboard )
+		return false
+	if ( GameRules_GetGameMode() == FD && player.GetPlayerNetInt( "numHarvesterShieldBoost" ) > 0 )
+		return false
+	if ( GetCurrentPlaylistVarInt( "titan_move_command_enabled", 0 ) != 0 && IsAlive( player.GetPetTitan() ) )
+		return false
+	string bound = GetKeyBinding( BUTTON_DPAD_RIGHT ).tolower()
+	return bound == "" || bound == "scoreboard_focus" || bound == "scoreboard_toggle_focus"
+}
 
 // Ping where you're looking.
 void function PartyUp_MarkAim()
@@ -419,5 +468,10 @@ void function PartyUp_ScoreboardRow( entity player, var rui )
 			RuiSetFloat3( rui, "textColor", SCOREBOARD_PARTY_COLOR )
 			return
 		}
+	}
+	foreach ( guest in expect array( st.couchList ) )
+	{
+		if ( guest.name == name )
+			RuiSetFloat3( rui, "textColor", SCOREBOARD_PARTY_COLOR )
 	}
 }
