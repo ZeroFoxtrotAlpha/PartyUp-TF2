@@ -2,6 +2,42 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
+## 0.4.0-testing.1
+
+Everything new since 0.3.0. Works together with PartyUp 1.8.0.
+
+**Easy from start to finish**
+- **It installs itself.** Open the download once, and the Manager is in your Start menu like any other program. Updates replace it in the same place. It needs no admin rights.
+- **One next step.** Home always shows the one thing to do next, with one button, from a new PC to being in the game. It goes on by itself when a step is done.
+- **Fix Problems** checks everything and repairs what's broken: Northstar, PartyUp, the game's start settings.
+- **PC Check** looks at your PC once and says how many players split screen can take. Nothing is sent anywhere.
+- **Uninstall** has a page of its own, and shows what goes and what stays. Remove only PartyUp, or put Titanfall 2 back to normal, with or without keeping your settings.
+- Every message says what happened and what to do. The technical part is behind Details.
+
+**Linux and the Steam Deck**
+- The Manager runs on Linux. One command installs it, puts it in your Steam library, and sets up the game with GE-Proton, Northstar and PartyUp. After that, everything works from Game Mode.
+- It connects the game with Discord and Spotify while you play, with its window open or closed. That stays on your PC.
+
+**Playing**
+- **Play goes through Steam**, so you have Steam's overlay. If Steam can't start the game, Play starts it the way it did before.
+- **Official Game**, with the arrow next to Play, starts Titanfall 2 without Northstar.
+- **Launch Options** and **Controller Layouts** in Tools.
+- **Controller, touch and Large Layout** work on every page, on Windows, too.
+
+**Mods**
+- **Profiles:** named lists of which mods are on. Switch on the Mods page or next to Play.
+- **Mods from a file, GitHub or GitLab**, with updates.
+- **Move in** from r2modman or Thunderstore Mod Manager. Nothing changes over there.
+- **Every Northstar version** on Versions, older ones and release candidates included.
+- **Install with Mod Manager** on Thunderstore's website can open the Manager. It's a switch in Tools.
+
+**Safer**
+- Downloads are checked against the checksum GitHub lists.
+- An install, update or removal that's cut off is finished the next time you open the Manager.
+- If you move the game to another drive, the Manager finds it again.
+- Cancel while the game joins a server could, very rarely, make the game close.
+- Screen readers can read and use the whole window.
+
 ## 0.3.0
 
 Everything that changed since 0.2.1. Works together with PartyUp 1.7.0.

@@ -1,18 +1,18 @@
 # Branches, channels and releases
 
-PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam helper) and **the PartyUp Manager** (the Windows app that installs, updates and checks the mod). Each has its own branches and its own release tags.
+PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam helper) and **the PartyUp Manager** (the app for Windows and Linux that installs, updates and checks the mod). Each has its own branches and its own release tags.
 
 ## The mod
 
 | Branch | Channel | What it is | Tag | Release |
 |---|---|---|---|---|
 | `main` | **Stable** | The stable release. What everyone should use. | `1.7.0` | Normal release ("Latest"), Thunderstore |
-| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.7.1-beta.1` | Pre-release |
-| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.7.1-alpha.1` | Pre-release |
-| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.7.1-labs.1` | Pre-release, invited testers |
+| `beta` | **Beta** | Should work, but isn't stable yet and may have bugs | `1.8.0-beta.1` | Pre-release |
+| `alpha` | **Alpha** | Less aggressive test branch: newer features, lightly tested | `1.8.0-alpha.1` | Pre-release |
+| `labs` | **Labs** | Experiments and playtests. May not work at all | `1.8.0-labs.1` | Pre-release, invited testers |
 
-- Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`).
-- **Start `package/CHANGELOG.md` with the full tag** (`## 1.7.1-labs.1`). `manifest.json` can only hold `1.7.1`, so the manager reads that heading to tell a test build from a release.
+- Each release attaches the package zip: `PartyUp-<tag>.zip` (the name must start with `PartyUp-`). The one that `tools/build.py` calls `thunderstore-PartyUp-<tag>.zip` is for uploading to Thunderstore, and only stable versions go there.
+- **Start `package/CHANGELOG.md` with the full tag** (`## 1.8.0-labs.1`). `manifest.json` can only hold `1.8.0`, so the manager reads that heading to tell a test build from a release.
 - **Set the release's target to the matching branch**, so GitHub's "Source code" download matches the build.
 - Only stable releases go to Thunderstore. It has no pre-releases, so anything uploaded there is live for everyone.
 - Work flows upward: `labs` → `alpha` → `beta` → `main`, merging when a build has earned it.
@@ -26,7 +26,13 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 | `manager-stable` | **Stable** | Released manager versions | `manager-0.3.0` | Normal release |
 | `manager-testing` | **Testing** | Unstable or experimental manager builds | `manager-0.4.0-testing.1` | Pre-release |
 
-- Each manager release attaches one file: `PartyUp-Manager-<version>.exe` (for example `PartyUp-Manager-0.3.0.exe`).
+- Each manager release attaches two files: `PartyUp-Manager-<version>.exe`, and for Linux `PartyUp-Manager-x86_64.AppImage`. That one has no version in its name, and `install.sh` only finds it under exactly this.
+- `docs/install.sh` is the one-command install for Linux. It only works once it's on `main` (that's the website) and a stable manager release has the AppImage.
+- A testing release also attaches `install-testing.sh`, which `tools/build.py` makes from it. It gets the newest manager for testing and PartyUp from Labs, and stays there for updates. The command goes in the release's notes. The usual command brings you back to stable:
+
+  ```
+  curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh
+  ```
 - The manager isn't tied to a mod version. It installs whatever mod channel the user picks, from GitHub or a zip file.
 - **It updates itself** from manager releases only (tags starting with `manager-`). Stable-track users get stable manager releases. Users who pick **Tools → Manager Updates → Testing** also get testing builds, and any newer stable one.
 - Mod releases can attach a copy of the manager for convenience (for example `PartyUp-Manager-0.3.0-labs.exe` on a Labs release). A copy named with `labs`, `alpha` or `beta` starts on that mod channel the first time it runs. These copies are never used for self-updates.
@@ -37,6 +43,8 @@ PartyUp has two things that ship separately: **the mod** (scripts, plugin, Steam
 Versions sort like semantic versions: `1.5.0` > `1.5.0-rc.1` > `1.5.0-labs.2` > `1.5.0-labs.1`, and numbers compare as numbers (`labs.10` > `labs.9`). Any new pre-release word (for example `-rc.1`) becomes its own channel in the manager automatically.
 
 Use a number after the channel word (`-beta.1`, not `-beta`), so later builds of the same version sort after earlier ones.
+
+A test build has its full number as the first heading of its changelog. The manager has it in `installer/Cargo.toml` and `installer/Cargo.lock`, too, and doesn't build if they differ.
 
 ## The website
 

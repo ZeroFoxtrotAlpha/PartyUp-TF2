@@ -7,6 +7,7 @@
 //! Nothing here touches the game's memory. All of it happens on a thread of its own, so a busy
 //! game never waits for it, nor the other way round.
 
+use crate::log;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::OnceLock;
@@ -29,7 +30,15 @@ const MOST_CHECKS: u32 = 40;
 /// Moving it back this often without it staying means something else wants it elsewhere.
 const MOST_TRIES: u32 = 8;
 
+/// What the file says while the window has been changed and the main menu isn't there yet. Still
+/// saying it at the next start means the game never got that far.
+const STARTING: &str = "borderless, starting";
+
 static BORDERLESS: AtomicBool = AtomicBool::new(false);
+/// The main menu is there. Before that, a window with another size than its picture crashes the game.
+static LOADED: AtomicBool = AtomicBool::new(false);
+/// The last start didn't get to the main menu, so this one leaves the window alone until then.
+static CAREFUL: AtomicBool = AtomicBool::new(false);
 /// The window lost its frame since the game started.
 static UNFRAMED: AtomicBool = AtomicBool::new(false);
 /// The window is getting its frame back. Never held while changing the window: that can wait for
@@ -54,13 +63,38 @@ fn file() -> Option<PathBuf> {
 
 /// When the plugin loads, which is before the game makes its window.
 pub fn start() {
-    let saved = file().and_then(|f| std::fs::read_to_string(f).ok()).map(|t| t.trim() == "borderless").unwrap_or(false);
+    let text = file().and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default();
+    let text = text.trim();
+    let saved = text == "borderless" || text == STARTING;
+    if text == STARTING {
+        log::warn!("The game didn't get to the main menu last time, so Borderless waits for it now.");
+        CAREFUL.store(true, Relaxed);
+    }
     BORDERLESS.store(saved, Relaxed);
     if saved {
         // Otherwise Windows draws the game smaller and stretches it on a display with scaling.
         unsafe { SetProcessDPIAware() };
         wake();
     }
+}
+
+fn save(text: &str) {
+    let Some(f) = file() else { return };
+    if let Some(dir) = f.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Err(e) = std::fs::write(&f, text) {
+        log::warn!("Couldn't save the display mode: {e}");
+    }
+}
+
+/// The main menu is there, so from now on the window can be changed at any time.
+pub fn loaded() {
+    if LOADED.swap(true, Relaxed) || !BORDERLESS.load(Relaxed) {
+        return;
+    }
+    save("borderless");
+    wake();
 }
 
 /// Starts the thread the first time it's needed.
@@ -77,15 +111,10 @@ fn wake() {
 pub fn set(mode: &str) {
     let on = mode == "borderless";
     let was = BORDERLESS.swap(on, Relaxed);
+    // Only the Video page and the main menu ask for this, so the game has loaded.
+    LOADED.store(true, Relaxed);
     if was != on {
-        if let Some(f) = file() {
-            if let Some(dir) = f.parent() {
-                let _ = std::fs::create_dir_all(dir);
-            }
-            if let Err(e) = std::fs::write(&f, if on { "borderless" } else { "game" }) {
-                log::warn!("Couldn't save the display mode: {e}");
-            }
-        }
+        save(if on { "borderless" } else { "game" });
         log::info!("Display mode: {mode}");
     }
     if on {
@@ -138,7 +167,7 @@ unsafe extern "system" fn check(window: HWND, found: LPARAM) -> BOOL {
     0
 }
 
-fn find() -> Option<HWND> {
+pub fn find() -> Option<HWND> {
     let mut found: HWND = std::ptr::null_mut();
     unsafe { EnumWindows(Some(check), &mut found as *mut HWND as LPARAM) };
     (!found.is_null()).then_some(found)
@@ -185,6 +214,25 @@ unsafe fn place(window: HWND, to: &RECT) {
     SetWindowPos(window, std::ptr::null_mut(), to.left, to.top, to.right - to.left, to.bottom - to.top, flags);
 }
 
+/// The game had the whole screen and lost it, and it can't take it back right now: its window covers the
+/// monitor instead. Afterwards the game does what it wants with its window again.
+pub fn cover() {
+    let Some(window) = find() else { return };
+    unsafe {
+        if IsIconic(window) != 0 {
+            return;
+        }
+        let changed = style(window, |s| s & !(WS_CAPTION | WS_THICKFRAME), |s| s & !(FRAME_EX | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE));
+        let mut now: RECT = std::mem::zeroed();
+        GetWindowRect(window, &mut now);
+        let (area, _) = monitor(window);
+        if changed || !same(&now, &area) {
+            log::info!("The game's window covers the whole monitor.");
+            place(window, &area);
+        }
+    }
+}
+
 fn watch() {
     let mut window: HWND = std::ptr::null_mut();
     let mut tries = 0;
@@ -206,6 +254,17 @@ fn watch() {
                 continue;
             }
             if BORDERLESS.load(Relaxed) {
+                if !LOADED.load(Relaxed) && !UNFRAMED.load(Relaxed) {
+                    // The game made this window as big as its picture.
+                    let mut picture: RECT = std::mem::zeroed();
+                    GetClientRect(window, &mut picture);
+                    let (area, _) = monitor(window);
+                    let fits = (picture.right, picture.bottom) == (area.right - area.left, area.bottom - area.top);
+                    if !fits || CAREFUL.load(Relaxed) {
+                        continue;
+                    }
+                    save(STARTING);
+                }
                 let changed = style(window, |s| s & !(WS_CAPTION | WS_THICKFRAME), |s| s & !(FRAME_EX | WS_EX_DLGMODALFRAME | WS_EX_STATICEDGE));
                 if changed {
                     UNFRAMED.store(true, Relaxed);
@@ -266,4 +325,67 @@ unsafe fn around(window: HWND, width: i32, height: i32) {
     let left = (area.left + (area.right - area.left - w) / 2).max(area.left);
     let top = (area.top + (area.bottom - area.top - h) / 2).max(area.top);
     place(window, &RECT { left, top, right: left + w, bottom: top + h });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    unsafe extern "system" fn plain(window: HWND, message: u32, w: usize, l: isize) -> isize {
+        DefWindowProcW(window, message, w, l)
+    }
+
+    /// A window like the game's, on a thread of its own.
+    fn games_window(width: i32, height: i32) -> HWND {
+        let (tell, told) = std::sync::mpsc::channel();
+        std::thread::spawn(move || unsafe {
+            let class: Vec<u16> = CLASS.encode_utf16().chain([0]).collect();
+            let mut c: WNDCLASSW = std::mem::zeroed();
+            c.lpfnWndProc = Some(plain);
+            c.lpszClassName = class.as_ptr();
+            RegisterClassW(&c);
+            let mut r = RECT { left: 0, top: 0, right: width, bottom: height };
+            AdjustWindowRectEx(&mut r, FRAME, 0, WS_EX_WINDOWEDGE);
+            let null = std::ptr::null_mut();
+            let window = CreateWindowExW(WS_EX_WINDOWEDGE, class.as_ptr(), class.as_ptr(), FRAME, 60, 60, r.right - r.left, r.bottom - r.top, null, null, null, std::ptr::null());
+            ShowWindow(window, SW_SHOWNOACTIVATE);
+            tell.send(window as isize).unwrap();
+            let mut m: MSG = std::mem::zeroed();
+            while GetMessageW(&mut m, std::ptr::null_mut(), 0, 0) > 0 {
+                DispatchMessageW(&m);
+            }
+        });
+        told.recv().unwrap() as HWND
+    }
+
+    /// Shows a window for a moment, so it only runs when asked for: `cargo test -- --ignored`. It's the same
+    /// on Windows and in Proton, which is Wine.
+    #[test]
+    #[ignore]
+    fn borderless_and_back() {
+        let dir = std::env::temp_dir().join(format!("partyup-window-{}", std::process::id()));
+        std::env::set_var("LOCALAPPDATA", &dir);
+        let window = games_window(800, 600);
+        let look = || unsafe {
+            let (mut outside, mut picture): (RECT, RECT) = (std::mem::zeroed(), std::mem::zeroed());
+            GetWindowRect(window, &mut outside);
+            GetClientRect(window, &mut picture);
+            (outside, (picture.right, picture.bottom), GetWindowLongPtrW(window, GWL_STYLE) as u32 & WS_CAPTION == WS_CAPTION)
+        };
+        let wait = |right: &dyn Fn() -> bool| (0..50).any(|_| right() || { std::thread::sleep(Duration::from_millis(100)); false });
+        let (area, _) = monitor(window);
+        assert!(wait(&|| look().2 && look().1 == (800, 600)), "a window with a frame to start with: {:?}", look().1);
+        for _ in 0..2 {
+            set("borderless");
+            assert!(wait(&|| same(&look().0, &area) && !look().2), "fills the monitor: {:?}", look().1);
+            std::thread::sleep(Duration::from_millis(600));
+            assert!(same(&look().0, &area), "and stays there");
+            assert_eq!(status().split(' ').next(), Some("borderless"));
+            set("windowed");
+            fit(800, 600);
+            assert!(wait(&|| look().2 && look().1 == (800, 600)), "a window again: {:?}", look().1);
+        }
+        assert_eq!(std::fs::read_to_string(dir.join("PartyUp/display.txt")).unwrap(), "game");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

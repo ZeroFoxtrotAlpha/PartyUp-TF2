@@ -1,9 +1,12 @@
 {
 	"Name": "PartyUp",
 	"Description": "Steam parties for Titanfall 2: invite friends, stay together from match to match, host private matches, and talk.",
-	"Version": "1.7.0",
+	"Version": "1.8.0",
 	"LoadPriority": 2,
 	"RequiredOnClient": false,
+	"Localisation": [
+		"resource/partyup_%language%.txt"
+	],
 	"ConVars": [
 		{
 			"Name": "party_follow",
@@ -16,6 +19,18 @@
 			"DefaultValue": "0",
 			"HelpString": "Internal: set while hosting for the party, so the server settings are put back after a crash",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_code",
+			"DefaultValue": "",
+			"HelpString": "Internal: tells the leader's match which loadouts are yours",
+			"Flags": "USERINFO"
+		},
+		{
+			"Name": "party_with",
+			"DefaultValue": "",
+			"HelpString": "Internal: whose split screen you play on, by their party_code",
+			"Flags": "USERINFO"
 		},
 		{
 			"Name": "party_last_match",
@@ -72,6 +87,98 @@
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
+			"Name": "party_large",
+			"DefaultValue": "0",
+			"HelpString": "Large Layout, bigger pages for touch and for a TV: 0 auto (on for a Steam Deck and in Game Mode), 1 on, 2 off",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_split",
+			"DefaultValue": "1",
+			"HelpString": "Split screen in your own private matches: another controller joins with Start",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_split_layout",
+			"DefaultValue": "0",
+			"HelpString": "Split screen for two: 0 what fits the window, 1 top and bottom, 2 side by side",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_split_share",
+			"DefaultValue": "0",
+			"HelpString": "Split screen: everybody can start the match and pick the mode and the map",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_couch_aim",
+			"DefaultValue": "2",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_ads",
+			"DefaultValue": "-1",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_curve",
+			"DefaultValue": "0",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_invert",
+			"DefaultValue": "0",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_rumble",
+			"DefaultValue": "1",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_buttons",
+			"DefaultValue": "0",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_south",
+			"DefaultValue": "0",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_sticks",
+			"DefaultValue": "0",
+			"HelpString": "Internal: another player's controller setting while their page is open"
+		},
+		{
+			"Name": "party_couch_name",
+			"DefaultValue": "",
+			"HelpString": "Internal: what the match calls the player of a hidden copy"
+		},
+		{
+			"Name": "party_couch_for",
+			"DefaultValue": "",
+			"HelpString": "Internal: whose loadouts the match lets you change"
+		},
+		{
+			"Name": "party_split_name2",
+			"DefaultValue": "",
+			"HelpString": "What player two is called in split screen",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_split_name3",
+			"DefaultValue": "",
+			"HelpString": "What player three is called in split screen",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_split_name4",
+			"DefaultValue": "",
+			"HelpString": "What player four is called in split screen",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
 			"Name": "party_blocked",
 			"DefaultValue": "",
 			"HelpString": "Internal: Steam IDs you blocked with /p block",
@@ -105,6 +212,30 @@
 			"Name": "party_markers",
 			"DefaultValue": "1",
 			"HelpString": "Markers over party teammates, and party pings",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_dpad",
+			"DefaultValue": "1",
+			"HelpString": "D-pad Right in a match: tap for a party ping, hold for quick chat",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_keys_given",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 once push to talk, mute and ping got a key",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_first_tip",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 once the tip about inviting a friend was shown",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		},
+		{
+			"Name": "party_voice_tip",
+			"DefaultValue": "0",
+			"HelpString": "Internal: 1 once Always On was suggested for a controller",
 			"Flags": "ARCHIVE_PLAYERPROFILE"
 		},
 		{
@@ -244,11 +375,27 @@
 			"RunOn": "UI || CLIENT"
 		},
 		{
+			"Path": "sh_partyup_loadouts.nut",
+			"RunOn": "UI || ( CLIENT && MP ) || ( SERVER && MP )"
+		},
+		{
+			"Path": "sh_partyup_couch.nut",
+			"RunOn": "UI || ( CLIENT && MP )"
+		},
+		{
 			"Path": "ui/partyup_where.nut",
 			"RunOn": "UI",
 			"UICallback": {
 				"After": "PartyUp_WhereInit"
 			}
+		},
+		{
+			"Path": "ui/partyup_shared.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_layout.nut",
+			"RunOn": "UI"
 		},
 		{
 			"Path": "ui/partyup_rows.nut",
@@ -313,6 +460,31 @@
 			"RunOn": "UI"
 		},
 		{
+			"Path": "ui/partyup_keyboard.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/partyup_couch.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddCouchMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_split.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddSplitMenu"
+			}
+		},
+		{
+			"Path": "ui/partyup_seat.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"Before": "PartyUp_AddSeatMenu"
+			}
+		},
+		{
 			"Path": "ui/partyup_wheel.nut",
 			"RunOn": "UI",
 			"UICallback": {
@@ -345,6 +517,13 @@
 			}
 		},
 		{
+			"Path": "client/cl_partyup_couch.nut",
+			"RunOn": "CLIENT && MP",
+			"ClientCallback": {
+				"After": "PartyUp_CouchClientInit"
+			}
+		},
+		{
 			"Path": "client/cl_partyup_hud.nut",
 			"RunOn": "CLIENT && MP",
 			"ClientCallback": {
@@ -356,6 +535,13 @@
 			"RunOn": "SERVER && MP",
 			"ServerCallback": {
 				"After": "PartyUp_ServerInit"
+			}
+		},
+		{
+			"Path": "server/sv_partyup_couch.nut",
+			"RunOn": "SERVER && MP",
+			"ServerCallback": {
+				"After": "PartyUp_CouchServerInit"
 			}
 		},
 		{

@@ -8,6 +8,7 @@ global function PartyUp_LobbyThink
 const int PANEL_MEMBERS = 8
 const float INVITE_SHOWN = 30.0
 const float LABEL_REFRESH = 5.0 // the game resets the label now and then
+const float TIP_AFTER = 1.5
 
 struct ChatPanel
 {
@@ -24,6 +25,7 @@ struct
 	float labelAt = -99.0
 	array<string> shown // what each member line says now
 	var invitesSeen = null
+	float tipAt = -1.0 // since when nothing is in the way of the first tip
 	bool inviteOpen = false
 } file
 
@@ -62,21 +64,23 @@ void function PartyUp_LobbyInit()
 void function PartyUp_LobbyThink( table st )
 {
 	PartyUp_InviteThink( st )
-	if ( !IsConnected() || !IsLobby() || GetMenuVarBool( "isPrivateMatch" ) )
+	if ( !PartyUp_InMainLobby() )
 	{
 		file.label = ""
 		return
 	}
 
-	array members = expect array( st.members )
-	int count = members.len()
-	string label = "PARTY `2| `1Not in a Party"
+	PartyUp_FirstTip( st )
+
+	int count = expect array( st.members ).len()
+	array couches = expect array( st.couchList )
+	string label = Localize( "#PU_LOBBY_PARTY_2_1NOT_IN_A" )
 	if ( st.inParty )
 	{
 		string name = expect string( st.partyName )
 		if ( name == "" )
-			name = GetConVarBool( "party_streamer" ) && !st.leader ? "Party" : PartyUp_LeaderShown( st ) + "'s Party"
-		label = "PARTY `2| `1" + name + "  (" + count + "/8)"
+			name = GetConVarBool( "party_streamer" ) && !st.leader ? Localize( "#PU_PARTY" ) : Localize( "#PU_LOBBY_S_PARTY", PartyUp_LeaderShown( st ) )
+		label = Localize( "#PU_LOBBY_PARTY_2_1_8", name, st.peopleCount )
 	}
 	if ( label != file.label || Time() - file.labelAt > LABEL_REFRESH )
 	{
@@ -86,8 +90,8 @@ void function PartyUp_LobbyThink( table st )
 			SetLabelRuiText( chat.label, label )
 	}
 
-	string hint = st.inParty ? "" : "Create a party or invite friends, and everyone shows up here."
-	string hintAlone = st.inParty == true && count == 1 ? "It's just you so far. Invite friends to fill your party." : ""
+	string hint = st.inParty ? "" : Localize( PU_Complete() ? "#PU_LOBBY_CREATE_A_PARTY_OR_INVITE" : "#PU_LOBBY_ISNT_COMPLETE" )
+	string hintAlone = st.inParty == true && count == 1 ? Localize( "#PU_LOBBY_ITS_JUST_YOU_SO_FAR" ) : ""
 	foreach ( ChatPanel chat in file.panels )
 	{
 		if ( chat.hint == null )
@@ -100,12 +104,14 @@ void function PartyUp_LobbyThink( table st )
 	{
 		bool here = st.inParty == true && i < count
 		string text = here ? PartyUp_MemberLine( st, i ) : ""
+		if ( !here && i - count < couches.len() ) // then whoever sits next to them
+			text = PartyUp_ShownGuest( st, expect table( couches[ i - count ] ) )
 		bool talking = here && PartyUp_ListFlag( st, "talking", i )
 		string key = text + ( talking ? "*" : "" )
 		if ( key == file.shown[ i ] )
 			continue
 		file.shown[ i ] = key
-		bool me = here && members[ i ] == st.me
+		bool me = here && i == PartyUp_MyIndex( st )
 		foreach ( ChatPanel chat in file.panels )
 		{
 			if ( i >= chat.members.len() )
@@ -122,27 +128,58 @@ void function PartyUp_LobbyThink( table st )
 
 string function PartyUp_LeaderShown( table st )
 {
-	foreach ( i, m in expect array( st.members ) )
-	{
-		if ( m == st.leaderName )
-			return PartyUp_ShownMember( st, i )
-	}
-	return expect string( st.leaderName )
+	int index = PartyUp_LeaderIndex( st )
+	return index == -1 ? expect string( st.leaderName ) : PartyUp_ShownMember( st, index )
 }
 
 string function PartyUp_MemberLine( table st, int index )
 {
 	string line = PartyUp_ShownMember( st, index )
-	array members = expect array( st.members )
-	if ( members[ index ] == st.leaderName )
-		return line + "  [Leader]"
+	if ( index == PartyUp_LeaderIndex( st ) )
+		return Localize( "#PU_LOBBY_LEADER", line )
 	if ( PartyUp_ListFlag( st, "waitList", index ) )
-		return line + "  [Waiting for a Slot]"
+		return Localize( "#PU_LOBBY_WAITING_FOR_A_SLOT", line )
 	if ( PartyUp_ListFlag( st, "afkList", index ) )
-		return line + "  [AFK]"
+		return Localize( "#PU_LOBBY_AFK", line )
 	if ( st.server != "" )
 		return line
-	return line + ( PartyUp_ListFlag( st, "readyList", index ) ? "  [Ready]" : "  [Not Ready]" )
+	return line + ( PartyUp_ListFlag( st, "readyList", index ) ? "  " + Localize( "#PU_LOBBY_READY" ) : "  " + Localize( "#PU_LOBBY_NOT_READY" ) )
+}
+
+// The first time in the game: how to play with a friend. Said once, and never to somebody who was in a
+// party before.
+void function PartyUp_FirstTip( table st )
+{
+	if ( GetConVarBool( "party_first_tip" ) )
+		return
+	if ( st.inParty || expect array( st.people ).len() > 0 )
+	{
+		SetConVarBool( "party_first_tip", true )
+		return
+	}
+	bool free = st.steam == true && st.invite == "" && uiGlobal.activeMenu == GetMenu( "LobbyMenu" )
+	if ( !free || file.tipAt < 0.0 || Time() < file.tipAt )
+	{
+		file.tipAt = free ? Time() : -1.0
+		return
+	}
+	if ( Time() - file.tipAt < TIP_AFTER )
+		return
+	SetConVarBool( "party_first_tip", true )
+	SavePlayerSettings()
+	DialogData dialogData
+	dialogData.header = Localize( "#PU_LOBBY_TIP" )
+	dialogData.message = Localize( "#PU_LOBBY_TIP_TEXT" )
+	AddDialogButton( dialogData, Localize( "#PU_INVITE_FRIENDS" ), PartyUp_FirstTipInvite )
+	AddDialogButton( dialogData, Localize( "#PU_SYNC_NOT_NOW" ) )
+	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
+	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
+	OpenDialog( dialogData )
+}
+
+void function PartyUp_FirstTipInvite()
+{
+	PartyUp_OpenInvitePage( null )
 }
 
 // ---------------------------------------------------------------- party invites
@@ -195,10 +232,11 @@ void function PartyUp_InvitePopup()
 			}
 			popup.numClaimedSlots = popup.members.len()
 			popup.numFreeSlots = PANEL_MEMBERS - popup.numClaimedSlots
-			string from = GetConVarBool( "party_streamer" ) ? "A friend" : expect string( st.invite )
+			string text = GetConVarBool( "party_streamer" ) ? Localize( "#PU_LOBBY_FFC83200A_FRIEND_FFFFFFFF_INVITED_YOU" )
+				: Localize( "#PU_LOBBY_FFC83200_FFFFFFFF_INVITED_YOU_TO", expect string( st.invite ) )
 			ShowOpenInvite()
-			UpdateOpenInvites( popup, "^FFC83200" + from + "^FFFFFFFF invited you to their party", "", null, int( ceil( popup.timeLeft ) ) )
-			SetNamedRuiText( button, "buttonText", "Join Party" )
+			UpdateOpenInvites( popup, text, "", null, int( ceil( popup.timeLeft ) ) )
+			SetNamedRuiText( button, "buttonText", Localize( "#PU_LOBBY_JOIN_PARTY" ) )
 			Hud_Show( button )
 		}
 		wait 0.1

@@ -5,6 +5,7 @@ use crate::mods;
 use crate::net;
 use crate::output::{self, Outputs};
 use crate::presence::{self, Activity, Discord, Idle};
+use crate::seats::{self, Guest};
 use crate::steam::*;
 use crate::voice::Voice;
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -33,6 +34,7 @@ pub struct Party {
     pub notices: VecDeque<String>,  // for the UI vm (console + party screen)
     pub events: VecDeque<String>,   // for the CLIENT vm (pings, callouts)
     pub chat_count: u64,            // party chat messages received, for sound cues
+    chatted: HashSet<u64>,          // whose first message is in the log already
     muted: HashSet<u64>,
     blocked: HashSet<u64>,
     favorites: HashSet<u64>,
@@ -80,6 +82,18 @@ pub struct Party {
     /// Steam's relay functions, looked up once.
     relay: Option<Option<net::RelayApi>>,
     pub voice: Voice,
+    /// Ours on the way to the leader's match, or the members' on their way to the one we host.
+    pub loadouts: crate::loadouts::Loadouts,
+    /// For the game: members' loadouts that just came in. An empty one forgets them all.
+    pub guests: VecDeque<String>,
+    /// Who else plays on this PC, next to us.
+    couch: Vec<Guest>,
+    /// And next to each member, as last announced.
+    couches: HashMap<u64, Vec<Guest>>,
+    /// For the game: players on our couch who the leader removed.
+    pub stand_up: VecDeque<usize>,
+    /// A party we want to get into with our whole couch: first we ask how full it is. With whose invite it was.
+    wanted: Option<(u64, Option<u64>, Instant)>,
     /// Our name in the game (it can differ from the Steam name), so the others' HUD finds us.
     ign: String,
     /// The mods we have that matter to a server, "name/version/1|..." (1: switched on), so the
@@ -104,6 +118,8 @@ pub struct Party {
     /// "Score 212 to 187", for Discord.
     score: String,
     shown_presence: String,
+    /// What the Join Game button on Steam does. Empty: there's none.
+    shown_join: String,
     marked_at: Option<Instant>,
     slow_at: Option<Instant>,
     /// Steam's own invite window, while it's open.
@@ -177,12 +193,14 @@ fn refresh_members(s: &Steam, p: &mut Party) {
     }
     let owner = s.owner(p.lobby);
     if p.owner != 0 && owner != p.owner && owner != 0 {
-        let who = if owner == s.me() { "You are".to_string() } else { format!("{} is", who(s, p, owner, true)) };
-        p.notice(&format!("{who} now the party leader."));
-        if owner == s.me() {
-            // Clear the old leader's server so nobody chases it; our game posts ours next.
-            s.set_data(p.lobby, "server", "");
-            s.set_data(p.lobby, "pass", "");
+        let mine = owner == s.me();
+        let who = who(s, p, owner, true);
+        p.notice(&if mine { t!("party.you_are_now_the_party").to_string() } else { t!("party.is_now_the_party_leader", who) });
+        if mine {
+            // Clear the old leader's server and match so nobody chases them; our game posts ours next.
+            for key in ["server", "pass", "host"] {
+                s.set_data(p.lobby, key, "");
+            }
         }
     }
     p.owner = owner;
@@ -201,16 +219,17 @@ fn check_versions(s: &Steam, p: &mut Party) {
         }
         if theirs != VERSION {
             p.version_warned.insert(m);
-            p.notice(&format!(
-                "{} is on PartyUp {theirs} and you're on {VERSION}. Use the same version so following works the same for everyone.",
-                who(s, p, m, true)
-            ));
+            p.notice(&t!("party.is_on_partyup_and_youre", m = who(s, p, m, true), theirs, version = VERSION));
         }
     }
 }
 
-/// Party member whose name matches (exact first, then starts-with), case-insensitive.
+/// Party member whose name matches (exact first, then starts-with), case-insensitive. The Party page
+/// says "#" and their Steam ID: two people can have the same name.
 fn find_member(s: &Steam, p: &Party, name: &str) -> Option<u64> {
+    if let Some(id) = name.trim().strip_prefix('#').and_then(|v| v.parse::<u64>().ok()).filter(|id| p.members.contains(id)) {
+        return Some(id);
+    }
     let want = name.trim().to_lowercase();
     if want.is_empty() {
         return None;
@@ -239,7 +258,7 @@ fn find_person(s: &Steam, p: &Party, name: &str) -> Option<u64> {
 /// Someone's name for a notice; hidden in streamer mode (notices show on screen).
 fn who(s: &Steam, p: &Party, id: u64, start_of_sentence: bool) -> String {
     if p.streamer && id != s.me() {
-        if start_of_sentence { "Someone".into() } else { "someone".into() }
+        if start_of_sentence { t!("common.someone").into() } else { t!("party.someone_in_a_sentence").into() }
     } else {
         s.name_of(id)
     }
@@ -247,6 +266,65 @@ fn who(s: &Steam, p: &Party, id: u64, start_of_sentence: bool) -> String {
 
 fn is_leader(s: &Steam, p: &Party) -> bool {
     p.lobby != 0 && p.owner == s.me()
+}
+
+/// Who's next to this member.
+fn couch_of(s: &Steam, p: &Party, member: u64) -> Vec<Guest> {
+    if member == s.me() { p.couch.clone() } else { seats::read(&s.member_data(p.lobby, member, seats::KEY)) }
+}
+
+/// Everybody who plays: the members, and whoever is next to them.
+fn people(s: &Steam, p: &Party) -> usize {
+    p.members.iter().map(|m| 1 + couch_of(s, p, *m).len()).sum()
+}
+
+/// Every way into another party comes through here. With somebody else on the couch, there has to be room
+/// for all of us.
+pub fn join(s: &Steam, p: &mut Party, lobby: u64, invited_by: Option<u64>) {
+    if p.couch.is_empty() || lobby == p.lobby {
+        p.wanted = None;
+        return s.join_lobby(lobby);
+    }
+    p.wanted = Some((lobby, invited_by, Instant::now()));
+    s.request_data(lobby);
+}
+
+/// How full the party we want into is, once Steam has told us.
+fn join_if_it_fits(s: &Steam, p: &mut Party) {
+    let Some((lobby, invited_by, _)) = p.wanted.take() else { return };
+    let there = s.data(lobby, "people").parse().unwrap_or(0).max(s.members(lobby).len());
+    let (room, us) = ((MAX_PARTY as usize).saturating_sub(there), p.couch.len() + 1);
+    if there == 0 || us <= room {
+        return s.join_lobby(lobby);
+    }
+    p.rejoining = false;
+    // The invite stays, for when somebody leaves.
+    if let Some(from) = invited_by {
+        p.invite = Some((lobby, from));
+    }
+    p.notice(&t!("party.no_room_for_the_couch", room, us));
+}
+
+/// Says who sits down next to a friend, and who gets up.
+fn update_couches(s: &Steam, p: &mut Party) {
+    p.couches.retain(|m, _| p.members.contains(m));
+    for m in p.members.clone() {
+        let now = couch_of(s, p, m);
+        let before = p.couches.insert(m, now.clone());
+        let Some(before) = before.filter(|b| m != s.me() && *b != now) else { continue };
+        let owner = who(s, p, m, false);
+        let shown = |g: &Guest| if p.streamer { t!("common.someone").to_string() } else { shown_name(&g.name) };
+        let mut news = Vec::new();
+        for g in now.iter().filter(|g| !before.iter().any(|b| b.player == g.player)) {
+            news.push(t!("party.sat_down", name = shown(g), owner));
+        }
+        for g in before.iter().filter(|b| !now.iter().any(|g| g.player == b.player)) {
+            news.push(t!("party.got_up", name = shown(g), owner));
+        }
+        for text in news {
+            p.notice(&text);
+        }
+    }
 }
 
 fn send_control(s: &Steam, p: &Party, body: &str) {
@@ -280,9 +358,20 @@ fn on_control(s: &Steam, p: &mut Party, from: u64, body: &str) {
             if target == s.me() {
                 leave(s, p);
                 remove_file("last_party.txt");
-                p.notice(&format!("{} removed you from the party.", who(s, p, from, true)));
+                p.notice(&t!("party.removed_you_from_the_party", from = who(s, p, from, true)));
             } else if target != 0 {
-                p.notice(&format!("{} was removed from the party.", who(s, p, target, true)));
+                p.notice(&t!("party.was_removed_from_the_party", target = who(s, p, target, true)));
+            }
+        }
+        // Only somebody on a couch. Whose couch it is stays in the party.
+        "KICKSEAT" if from_leader => {
+            let mut number = || words.next().and_then(|w| w.parse::<u64>().ok()).unwrap_or(0);
+            let (target, player) = (number(), number() as usize);
+            if target == s.me() {
+                if let Some(g) = p.couch.iter().find(|g| g.player == player).cloned() {
+                    p.stand_up.push_back(player);
+                    p.notice(&t!("party.removed_from_the_party", from = who(s, p, from, true), name = shown_name(&g.name)));
+                }
             }
         }
         "MARK" if !p.muted.contains(&from) && !p.blocked.contains(&from) => {
@@ -391,7 +480,8 @@ pub fn invite_recent(s: &Steam, p: &mut Party) {
     load_saved(p);
     let me = s.me();
     let current: Vec<u64> = if p.lobby != 0 { s.members(p.lobby) } else { vec![me] };
-    let room = 8usize.saturating_sub(current.len().max(1));
+    let here = if p.lobby != 0 { people(s, p) } else { 1 + p.couch.len() };
+    let room = (MAX_PARTY as usize).saturating_sub(here.max(1));
     let usable = |id: &u64, p: &Party| *id != me && !current.contains(id) && !p.blocked.contains(id);
     let mut targets: Vec<u64> = p.last_members.iter().copied().filter(|id| usable(id, p)).collect();
     let from_last = !targets.is_empty();
@@ -401,20 +491,21 @@ pub fn invite_recent(s: &Steam, p: &mut Party) {
     targets.truncate(room);
     if targets.is_empty() {
         return p.notice(if room == 0 {
-            "Your party is full."
+            t!("party.your_party_is_full")
         } else if p.last_members.is_empty() && p.recent.is_empty() {
-            "No recent players yet. Party up with someone first."
+            t!("party.no_recent_players_yet_party")
         } else {
-            "Everyone from your last party is already here, and no other recent players are online."
+            t!("party.everyone_from_your_last_party")
         });
     }
     let names: Vec<String> = targets.iter().map(|id| who(s, p, *id, false)).collect();
-    p.notice(&format!(
-        "Inviting {} from your {}: {}.",
-        if targets.len() == 1 { "1 person".to_string() } else { format!("{} people", targets.len()) },
-        if from_last { "last party" } else { "recent players" },
-        names.join(", ")
-    ));
+    let names = names.join(", ");
+    p.notice(&match (targets.len(), from_last) {
+        (1, true) => t!("party.inviting_1_person_from_your", names),
+        (n, true) => t!("party.inviting_people_from_your_last", n, names),
+        (1, false) => t!("party.inviting_1_person_from_your_recent_players", names),
+        (n, false) => t!("party.inviting_people_from_your_recent", n, names),
+    });
     for id in targets {
         invite_user(s, p, id);
     }
@@ -423,18 +514,18 @@ pub fn invite_recent(s: &Steam, p: &mut Party) {
 /// After a crash or restart: rejoin the party you were in, if it was recent.
 pub fn rejoin(s: &Steam, p: &mut Party) {
     if p.lobby != 0 || p.creating {
-        return p.notice("You're in a party already.");
+        return p.notice(t!("party.youre_in_a_party_already"));
     }
     let saved = read_file("last_party.txt");
     let mut parts = saved.split_whitespace();
     let lobby: u64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
     let when: u64 = parts.next().and_then(|v| v.parse().ok()).unwrap_or(0);
     if lobby == 0 || now_secs().saturating_sub(when) > REJOIN_WINDOW_SECS {
-        return p.notice("There's no party to go back to. You can rejoin one for 15 minutes after a crash or restart.");
+        return p.notice(t!("party.theres_no_party_to_go"));
     }
     p.rejoining = true;
-    p.notice("Rejoining your party...");
-    s.join_lobby(lobby);
+    p.notice(t!("party.rejoining_your_party"));
+    join(s, p, lobby, None);
 }
 
 pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
@@ -443,8 +534,10 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             p.creating = false;
             if let Some(c) = read::<LobbyCreated>(data) {
                 if c.result != 1 {
+                    // Nobody gets an invite later, to another party.
                     p.open_invite_after_create = false;
-                    p.notice(&format!("Couldn't create the party (Steam error {}).", c.result));
+                    p.pending_invites.clear();
+                    p.notice(&t!("party.couldnt_create_the_party_steam", result = c.result));
                 } else {
                     s.set_data(c.lobby, "partyup", "1");
                 }
@@ -462,9 +555,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 if p.rejoining {
                     p.rejoining = false;
                     remove_file("last_party.txt");
-                    p.notice("Your last party has ended.");
+                    p.notice(t!("party.your_last_party_has_ended"));
                 } else {
-                    p.notice("Couldn't join that party. It may be full or closed.");
+                    p.notice(t!("party.couldnt_join_that_party_it"));
                 }
                 return;
             }
@@ -497,6 +590,8 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             s.set_member_data(e.lobby, "afk", if p.afk { "1" } else { "" });
             s.set_member_data(e.lobby, "ign", &p.ign);
             s.set_member_data(e.lobby, "card", &p.card);
+            s.set_member_data(e.lobby, seats::KEY, &seats::write(&p.couch));
+            p.couches.clear();
             if let Some(relay) = relay_api(s, p) {
                 relay.init_relay(); // so the first words of voice chat aren't lost
             }
@@ -505,12 +600,11 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             if p.owner == s.me() && p.private {
                 s.set_type(e.lobby, 0);
             }
-            s.set_rich_presence("connect", &format!("+partyup_lobby {}", e.lobby));
             if p.owner == s.me() {
                 let inviting = p.open_invite_after_create || !p.pending_invites.is_empty();
-                p.notice(if inviting { "Party created." } else { "Party created. Use Invite Friends to add people." });
+                p.notice(if inviting { t!("party.party_created") } else { t!("party.party_created_use_invite_friends") });
             } else {
-                p.notice(&if p.streamer { "Joined the party.".to_string() } else { format!("Joined {}'s party.", s.name_of(p.owner)) });
+                p.notice(&if p.streamer { t!("party.joined_the_party").to_string() } else { t!("party.joined_s_party", owner = s.name_of(p.owner)) });
             }
             if p.open_invite_after_create {
                 p.open_invite_after_create = false;
@@ -527,9 +621,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             }
             let name = who(s, p, u.changed, true);
             if u.state & 0x1 != 0 {
-                p.notice(&format!("{name} joined the party."));
+                p.notice(&t!("party.joined_the_party_2", name));
             } else if u.state & 0x1E != 0 {
-                p.notice(&format!("{name} left the party."));
+                p.notice(&t!("party.left_the_party", name));
             }
             refresh_members(s, p);
         }
@@ -537,6 +631,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
             if let Some(u) = read::<LobbyDataUpdate>(data) {
                 if u.lobby == p.lobby {
                     refresh_members(s, p);
+                }
+                if p.wanted.is_some_and(|(lobby, ..)| lobby == u.lobby) {
+                    join_if_it_fits(s, p);
                 }
             }
         }
@@ -555,6 +652,9 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 }
                 p.chat_count += 1;
                 let me = from == s.me();
+                if p.chatted.insert(from) {
+                    log::info!("{}", if me { "[chat] sent to the party" } else { "[chat] heard from the party" });
+                }
                 push(&mut p.chat, format!(
                     "{{\"system\":false,\"me\":{me},\"name\":{},\"msg\":{}}}",
                     json_str(&s.name_of(from)),
@@ -588,7 +688,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 if match_on {
                     p.relay_announced.remove(&user);
                     let shown = who(s, p, user, false);
-                    p.notice(&format!("The connection with {shown} failed (reason {reason}: {debug})."));
+                    p.notice(&t!("party.the_connection_with_failed_reason", shown, reason, debug));
                 }
             }
         }
@@ -597,7 +697,7 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                 if k.lobby == p.lobby {
                     leave(s, p);
                     remove_file("last_party.txt");
-                    p.notice("You were removed from the party.");
+                    p.notice(t!("party.you_were_removed_from_the"));
                 }
             }
         }
@@ -614,21 +714,21 @@ pub fn on_callback(s: &Steam, p: &mut Party, id: i32, data: &[u8]) {
                     p.invite = Some((i.lobby, i.user));
                     p.invite_count += 1;
                     s.request_data(i.lobby); // who's in it, for the invite pop-up
-                    p.notice(&format!("{} invited you to a party. Open the Party page, or type /p accept.", who(s, p, i.user, true)));
+                    p.notice(&t!("party.invited_you_to_a_party", user = who(s, p, i.user, true)));
                 }
             }
         }
         CB_GAME_LOBBY_JOIN_REQUESTED => {
             // Accepted an invite (or clicked "Join game") in the Steam overlay / friends list.
             if let Some(j) = read::<GameLobbyJoinRequested>(data) {
-                s.join_lobby(j.lobby);
+                join(s, p, j.lobby, None);
             }
         }
         CB_RICH_PRESENCE_JOIN_REQUESTED => {
             if let Some(j) = read::<RichPresenceJoinRequested>(data) {
                 let text = unsafe { std::ffi::CStr::from_ptr(j.connect.as_ptr()) }.to_string_lossy().into_owned();
                 if let Some(lobby) = parse_lobby_arg(&text) {
-                    s.join_lobby(lobby);
+                    join(s, p, lobby, None);
                 }
             }
         }
@@ -651,9 +751,12 @@ pub fn leave(s: &Steam, p: &mut Party) {
     p.ready_server.clear();
     stop_hosting(s, p, false);
     p.tunnel = None;
+    p.loadouts.over();
+    p.guests.push_back(String::new());
     p.voice.stop();
     s.clear_rich_presence();
     p.shown_presence.clear();
+    p.shown_join.clear();
 }
 
 /// Steam's relay functions, looked up the first time they're needed.
@@ -667,6 +770,23 @@ pub fn create(s: &Steam, p: &mut Party) {
     if p.lobby == 0 && !p.creating {
         p.creating = true;
         s.create_lobby(MAX_PARTY);
+    }
+}
+
+/// Four whole numbers with spaces between them.
+fn numbers(text: &str) -> Option<[i32; 4]> {
+    let all: Option<Vec<i32>> = text.split_whitespace().map(|n| n.parse().ok()).collect();
+    all?.try_into().ok()
+}
+
+fn keyboard(s: &Steam, at: [i32; 4]) {
+    if s.show_keyboard(at) {
+        return;
+    }
+    // Steam's other way to its keyboard, for games it can't open one in by itself.
+    let [x, y, w, h] = at;
+    if !crate::overlay::open_link(&format!("steam://open/keyboard?XPosition={x}&YPosition={y}&Width={w}&Height={h}&Mode=0")) {
+        log::warn!("Steam's keyboard didn't open");
     }
 }
 
@@ -714,15 +834,15 @@ fn send_invite(s: &Steam, p: &mut Party, lobby: u64, user: u64) {
     let name = who(s, p, user, false);
     let here = s.members(lobby);
     if here.contains(&user) {
-        return p.notice(&format!("{} is in your party already.", who(s, p, user, true)));
+        return p.notice(&t!("party.is_in_your_party_already", user = who(s, p, user, true)));
     }
-    if here.len() >= MAX_PARTY as usize {
-        return p.notice(&format!("Your party is full, so {name} can't be invited."));
+    if here.len() >= MAX_PARTY as usize || people(s, p) >= MAX_PARTY as usize {
+        return p.notice(&t!("party.your_party_is_full_so", name));
     }
     if s.invite_user(lobby, user) {
-        p.notice(&format!("Invite sent to {name}."));
+        p.notice(&t!("party.invite_sent_to", name));
     } else {
-        p.notice(&format!("Couldn't invite {name}."));
+        p.notice(&t!("party.couldnt_invite", name));
     }
 }
 
@@ -783,16 +903,16 @@ pub fn leave_cmd(s: &Steam, p: &mut Party) {
     remove_file("last_party.txt");
     if p.lobby != 0 {
         leave(s, p);
-        p.notice("You left the party.");
+        p.notice(t!("party.you_left_the_party"));
     }
 }
 
 pub fn accept(s: &Steam, p: &mut Party) {
-    if let Some((lobby, _)) = p.invite.take() {
+    if let Some((lobby, from)) = p.invite.take() {
         if lobby == p.lobby {
-            return p.notice("You're already in that party.");
+            return p.notice(t!("party.youre_already_in_that_party"));
         }
-        s.join_lobby(lobby);
+        join(s, p, lobby, Some(from));
     }
 }
 
@@ -812,12 +932,27 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
     match name {
         "HOST" => {
             if !is_leader(s, p) {
-                return p.notice("Only the party leader can host a private match. Create a party first.");
+                return p.notice(t!("party.only_the_party_leader_can"));
             }
             if !p.host_mode.is_empty() {
-                return p.notice("You're already hosting a private match.");
+                return p.notice(t!("party.youre_already_hosting_a_private"));
             }
             start_relay(s, p);
+        }
+        "LOADOUT" => p.loadouts.set(arg),
+        // Somebody next to us, or nobody any more.
+        "SEAT" => {
+            let Some((player, who)) = seats::from_game(arg) else { return };
+            p.loadouts.seat(player - 1, who.as_ref().map(|(code, _, text)| (*code, *text)));
+            let before = p.couch.clone();
+            p.couch.retain(|g| g.player != player);
+            if let Some((_, name, _)) = who {
+                p.couch.push(Guest { player, name });
+                p.couch.sort_by_key(|g| g.player);
+            }
+            if p.couch != before && p.lobby != 0 {
+                s.set_member_data(p.lobby, seats::KEY, &seats::write(&p.couch));
+            }
         }
         "RELAYRESET" => {
             // Member, before (re)joining the leader's relay match: a fresh local port, so the
@@ -835,6 +970,11 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         }
         "INVITERECENT" => invite_recent(s, p),
         "STEAMINVITE" => invite_window(s, p),
+        // Steam's keyboard, for the text box at "x y width height", or away with it ("").
+        "KEYBOARD" if s.wants_keyboard() => match numbers(arg) {
+            Some(at) => keyboard(s, at),
+            None => s.hide_keyboard(),
+        },
         "IGN" => {
             p.ign = arg.chars().filter(|c| !c.is_control()).take(64).collect();
             if p.lobby != 0 {
@@ -899,21 +1039,21 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         }
         "JAM" => {
             if p.lobby == 0 {
-                return p.notice("You're not in a party.");
+                return p.notice(t!("party.youre_not_in_a_party"));
             }
             // "copied": from the menu, the link is whatever was copied last.
             let link = if arg == "copied" { presence::copied_jam_link() } else { presence::jam_link(arg) };
             match link {
                 Some(link) => {
                     s.set_member_data(p.lobby, "jam", &link);
-                    say(s, p, "I'm sharing my Spotify Jam. Join it from the Party page.");
+                    say(s, p, t!("party.im_sharing_my_spotify_jam"));
                 }
                 None if arg.is_empty() => {
                     s.set_member_data(p.lobby, "jam", "");
-                    p.notice("Your Spotify Jam link is gone from the party.");
+                    p.notice(t!("party.your_spotify_jam_link_is"));
                 }
                 None if arg == "copied" => p.jam_misses += 1,
-                None => p.notice("That isn't a Spotify Jam link. In Spotify, start a Jam and copy its invite link."),
+                None => p.notice(t!("party.that_isnt_a_spotify_jam")),
             }
         }
         "DISCORD" => p.discord.set_app(arg),
@@ -921,127 +1061,129 @@ pub fn command(s: &Steam, p: &mut Party, name: &str, arg: &str) {
         "DISCORDONLY" => {
             p.discord_instead = arg == "1";
             match mods::packages_root().map(|r2| presence::northstar_status(&r2, !p.discord_instead)) {
-                Ok(Ok(true)) if p.discord_instead => p.notice("Northstar's own Discord status is off from the next time you start the game, and PartyUp's takes its place."),
-                Ok(Ok(true)) => p.notice("Northstar's own Discord status is back from the next time you start the game."),
-                Ok(Err(e)) => p.notice(&format!("Couldn't change Northstar's own Discord status: {e}")),
+                Ok(Ok(true)) if p.discord_instead => p.notice(t!("party.northstars_own_discord_status_is")),
+                Ok(Ok(true)) => p.notice(t!("party.northstars_own_discord_status_is_back_from_the_next")),
+                Ok(Err(e)) => p.notice(&t!("party.couldnt_change_northstars_own_discord", e)),
                 Ok(Ok(false)) => {}
                 Err(e) => log::info!("[discord] {e}"),
             }
         }
         "LETIN" => match p.discord.answer(arg != "0") {
-            Some(name) if arg != "0" => {
-                let name = if p.streamer { "They".to_string() } else { shown_name(&name) };
-                p.notice(&format!("{name} can join from Discord now."));
-            }
+            Some(_) if arg != "0" && p.streamer => p.notice(t!("party.they_can_join_from_discord")),
+            Some(name) if arg != "0" => p.notice(&t!("party.can_join_from_discord_now", shown_name = shown_name(&name))),
             Some(_) => {}
-            None => p.notice("Nobody is asking to join from Discord right now."),
+            None => p.notice(t!("party.nobody_is_asking_to_join")),
         },
         "NETCHECK" => {
             if p.net_wait.is_some() {
-                return p.notice("The network check is already running.");
+                return p.notice(t!("party.the_network_check_is_already"));
             }
-            p.net_wait = Some(net::network_check(s.relay_api().is_some()));
-            p.notice("Checking your network...");
+            p.net_wait = Some(net::network_check(s.has_relay()));
+            p.notice(t!("party.checking_your_network"));
         }
         "HOSTSTOP" => {
             if p.host_mode.is_empty() {
                 if arg != "auto" {
-                    p.notice("You're not hosting a private match.");
+                    p.notice(t!("party.youre_not_hosting_a_private"));
                 }
                 return;
             }
             if arg == "auto" {
                 // The game saw our private match close (we left it, or went elsewhere).
                 stop_hosting(s, p, false);
-                return p.notice("Your private match closed, so hosting is off. The party follows you to your next server as usual.");
+                return p.notice(t!("party.your_private_match_closed_so"));
             }
             stop_hosting(s, p, true);
         }
         "LEAD" => {
             if !is_leader(s, p) {
-                return p.notice("Only the party leader can hand over leadership.");
+                return p.notice(t!("party.only_the_party_leader_can_hand_over_leadership"));
             }
             match find_member(s, p, arg) {
-                Some(id) if id == s.me() => p.notice("You're already the leader."),
+                Some(id) if id == s.me() => p.notice(t!("party.youre_already_the_leader")),
                 Some(id) => {
                     if !s.set_owner(p.lobby, id) {
-                        p.notice("Steam wouldn't change the leader. Try again.");
+                        p.notice(t!("party.steam_wouldnt_change_the_leader"));
                     }
                 }
-                None => p.notice(&format!("No party member called \"{arg}\".")),
+                None => p.notice(&t!("party.no_party_member_called", arg)),
             }
         }
         // Ready up: members mark themselves ready; the leader can only open the server browser
         // or start a private match once every member is ready.
         "READY" | "UNREADY" => {
             if p.lobby == 0 {
-                return p.notice("You're not in a party.");
+                return p.notice(t!("party.youre_not_in_a_party"));
             }
             if is_leader(s, p) {
-                return p.notice("You're the leader: you're always ready. Members ready up before you can start.");
+                return p.notice(t!("party.youre_the_leader_youre_always"));
             }
             let on = name == "READY";
             if on == p.ready.contains(&s.me()) {
-                return p.notice(if on { "You're already Ready." } else { "You're already Not Ready." });
+                return p.notice(if on { t!("party.youre_already_ready") } else { t!("party.youre_already_not_ready") });
             }
             s.set_member_data(p.lobby, "ready", if on { "1" } else { "" });
         }
         "KICK" => {
             if !is_leader(s, p) {
-                return p.notice("Only the party leader can remove people.");
+                return p.notice(t!("party.only_the_party_leader_can_remove_people"));
+            }
+            // "#<Steam ID>/2": only player two of theirs.
+            if let Some((member, player)) = arg.split_once('/').and_then(|(m, n)| Some((find_member(s, p, m)?, n.parse::<usize>().ok()?))) {
+                return send_control(s, p, &format!("KICKSEAT {member} {player}"));
             }
             match find_member(s, p, arg) {
-                Some(id) if id == s.me() => p.notice("You can't remove yourself. Use /p leave."),
+                Some(id) if id == s.me() => p.notice(t!("party.you_cant_remove_yourself_use")),
                 Some(id) => send_control(s, p, &format!("KICK {id}")),
-                None => p.notice(&format!("No party member called \"{arg}\".")),
+                None => p.notice(&t!("party.no_party_member_called", arg)),
             }
         }
         "NAME" => {
             if !is_leader(s, p) {
-                return p.notice("Only the party leader can name the party.");
+                return p.notice(t!("party.only_the_party_leader_can_name_the_party"));
             }
             let name: String = arg.chars().filter(|c| !c.is_control()).take(24).collect();
             s.set_data(p.lobby, "name", &name);
-            p.notice(&if name.is_empty() { "Party name cleared.".to_string() } else { format!("Party is now called \"{name}\".") });
+            p.notice(&if name.is_empty() { t!("party.party_name_cleared").to_string() } else { t!("party.party_is_now_called", name) });
         }
         "MUTE" | "UNMUTE" => match find_member(s, p, arg).or_else(|| find_person(s, p, arg)) {
             Some(id) if name == "MUTE" => {
                 p.muted.insert(id);
                 let n = who(s, p, id, false);
-                p.notice(&format!("Muted {n} in party chat."));
+                p.notice(&t!("party.muted_in_party_chat", n));
             }
             Some(id) => {
                 p.muted.remove(&id);
                 let n = who(s, p, id, false);
-                p.notice(&format!("Unmuted {n}."));
+                p.notice(&t!("party.unmuted", n));
             }
-            None => p.notice(&format!("No party member or friend called \"{arg}\".")),
+            None => p.notice(&t!("party.no_party_member_or_friend", arg)),
         },
         "BLOCK" | "UNBLOCK" => match find_person(s, p, arg) {
             Some(id) if name == "BLOCK" => {
                 p.blocked.insert(id);
                 let n = who(s, p, id, false);
-                p.notice(&format!("Blocked {n}: no invites or party chat from them."));
+                p.notice(&t!("party.blocked_no_invites_or_party", n));
             }
             Some(id) => {
                 p.blocked.remove(&id);
                 let n = who(s, p, id, false);
-                p.notice(&format!("Unblocked {n}."));
+                p.notice(&t!("party.unblocked", n));
             }
-            None => p.notice(&format!("Couldn't find \"{arg}\" in your party or friends list.")),
+            None => p.notice(&t!("party.couldnt_find_in_your_party", arg)),
         },
         "FAV" | "UNFAV" => match find_person(s, p, arg) {
             Some(id) if name == "FAV" => {
                 p.favorites.insert(id);
                 let n = who(s, p, id, true);
-                p.notice(&format!("{n} is now a favorite. With /p dnd favorites, only favorites can invite you."));
+                p.notice(&t!("party.is_now_a_favorite_with", n));
             }
             Some(id) => {
                 p.favorites.remove(&id);
                 let n = who(s, p, id, true);
-                p.notice(&format!("{n} is no longer a favorite."));
+                p.notice(&t!("party.is_no_longer_a_favorite", n));
             }
-            None => p.notice(&format!("Couldn't find \"{arg}\" in your party or friends list.")),
+            None => p.notice(&t!("party.couldnt_find_in_your_party", arg)),
         },
         "SERVERID" => {
             if is_leader(s, p) {
@@ -1086,13 +1228,16 @@ fn start_relay(s: &Steam, p: &mut Party) {
     let Some(api) = s.relay_api() else {
         p.relay_missing = true;
         p.host_mode.clear();
-        return p.notice("The Steam relay isn't available with this Steam version, so you can't host. Update Steam and restart the game.");
+        return p.notice(t!("party.the_steam_relay_isnt_available"));
     };
     p.relay_announced.clear();
+    p.loadouts.over();
+    p.guests.push_back(String::new());
     p.tunnel = Some(net::Tunnel::host(api, others(s, p)));
     p.host_mode = "relay".into();
     s.set_data(p.lobby, "host", &format!("relay:{}", s.me()));
-    p.notice("Hosting a private match. Party members join automatically and bring their loadouts.");
+    s.set_data(p.lobby, "seats", &s.me().to_string()); // so a whole couch knows it can come
+    p.notice(t!("party.hosting_a_private_match_party"));
 }
 
 fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
@@ -1104,7 +1249,7 @@ fn stop_hosting(s: &Steam, p: &mut Party, announce: bool) {
         s.set_data(p.lobby, "host", "");
     }
     if announce && !was.is_empty() {
-        p.notice("Stopped hosting.");
+        p.notice(t!("party.stopped_hosting"));
     }
 }
 
@@ -1142,26 +1287,25 @@ fn update_ready(s: &Steam, p: &mut Party) {
     }
     // Also when the last one we waited for leaves or goes AFK.
     if all && !p.ready_all {
-        let can = if p.owner == me { "You can start." } else { "The leader can start." };
-        p.notice(&format!("Everyone is Ready ({have}/{need}). {can}"));
+        p.notice(&if p.owner == me { t!("party.everyone_is_ready_you_can", have, need) } else { t!("party.everyone_is_ready_the_leader", have, need) });
     } else {
         let became: Vec<u64> = now.difference(&p.ready).copied().filter(|id| *id != me).collect();
         // Not someone who became the leader or went AFK: they just don't have to ready up now.
         let stopped: Vec<u64> = p.ready.difference(&now).copied().filter(|id| *id != me && others.contains(id)).collect();
         for id in became {
             let n = who(s, p, id, true);
-            p.notice(&format!("{n} is Ready ({have}/{need})."));
+            p.notice(&t!("party.is_ready", n, have, need));
         }
         for id in stopped {
             if quiet {
                 continue;
             }
             let n = who(s, p, id, true);
-            p.notice(&format!("{n} is No Longer Ready ({have}/{need})."));
+            p.notice(&t!("party.is_no_longer_ready", n, have, need));
         }
     }
     if now.contains(&me) != p.ready.contains(&me) && !( quiet && !now.contains(&me) ) {
-        p.notice(if now.contains(&me) { "You're Ready." } else { "You're Not Ready." });
+        p.notice(if now.contains(&me) { t!("party.youre_ready") } else { t!("party.youre_not_ready") });
     }
     p.ready = now;
     p.ready_all = all;
@@ -1185,9 +1329,9 @@ fn update_needs(s: &Steam, p: &mut Party) {
         if m != me && !now.is_empty() {
             let n = who(s, p, m, true);
             p.notice(&if now == "+" {
-                format!("{n} is getting the mods, then joins.")
+                t!("party.is_getting_the_mods_then", n)
             } else {
-                format!("{n} needs {now} to join. Sync and Join on their Party page gets it.")
+                t!("party.needs_to_join_sync_and", n, now)
             });
         }
         p.needs.insert(m, now);
@@ -1221,9 +1365,9 @@ fn slow_tick(s: &Steam, p: &mut Party) {
             s.set_member_data(p.lobby, "afk", if afk { "1" } else { "" });
             if p.members.len() > 1 {
                 p.notice(if afk {
-                    "You're marked AFK: the party can start without you, and you'll join them when you're back."
+                    t!("party.youre_marked_afk_the_party")
                 } else {
-                    "Welcome back: you're no longer marked AFK."
+                    t!("party.welcome_back_youre_no_longer")
                 });
             }
         }
@@ -1240,8 +1384,19 @@ fn slow_tick(s: &Steam, p: &mut Party) {
         }
     }
 
+    // A private party is for people who were invited, so nobody in it has a Join Game button on Steam.
+    let private = invite_only(s, p);
+    let join = if private { String::new() } else { format!("+partyup_lobby {}", p.lobby) };
+    if join != p.shown_join {
+        s.set_rich_presence("connect", &join);
+        p.shown_join = join;
+    }
+
     // For people we invite: each member's patch, so their pop-up shows who's here.
     if s.owner(p.lobby) == s.me() {
+        if (s.data(p.lobby, "private") == "1") != private {
+            s.set_data(p.lobby, "private", if private { "1" } else { "" });
+        }
         let patches: Vec<String> = p
             .members
             .iter()
@@ -1251,36 +1406,54 @@ fn slow_tick(s: &Steam, p: &mut Party) {
         if s.data(p.lobby, "patches") != patches {
             s.set_data(p.lobby, "patches", &patches);
         }
+        // And how many play, with everybody on the couches. Steam only counts the members, so it lets
+        // fewer of those in.
+        let all = people(s, p);
+        if s.data(p.lobby, "people") != all.to_string() {
+            s.set_data(p.lobby, "people", &all.to_string());
+            let members = p.members.len();
+            s.set_limit(p.lobby, (MAX_PARTY - (all - members) as i32).max(members as i32));
+        }
     }
 
-    let place = if p.place.is_empty() { String::new() } else { format!(", {}", p.place) };
-    let text = format!("In a party ({}/{MAX_PARTY}){place}", p.members.len());
+    let n = people(s, p);
+    let text = if p.place.is_empty() { t!("party.in_a_party", n, max_party = MAX_PARTY) } else { t!("party.in_a_party_2", n, max_party = MAX_PARTY, place = p.place) };
     if text != p.shown_presence {
         s.set_rich_presence("status", &text);
         s.set_rich_presence("steam_player_group", &p.lobby.to_string());
-        s.set_rich_presence("steam_player_group_size", &p.members.len().to_string());
+        s.set_rich_presence("steam_player_group_size", &n.to_string());
         p.shown_presence = text;
+    }
+}
+
+/// The leader decides that, for everybody in the party.
+fn invite_only(s: &Steam, p: &Party) -> bool {
+    if s.owner(p.lobby) == s.me() {
+        p.private
+    } else {
+        s.data(p.lobby, "private") == "1"
     }
 }
 
 fn discord_tick(s: &Steam, p: &mut Party) {
     // On its own it's always there, like Northstar's was. Next to Northstar's, only for a party.
     let shown = p.lobby != 0 || (p.discord_instead && p.discord.alone);
+    let all = people(s, p);
     let activity = shown.then(|| Activity {
-        place: if p.place.is_empty() { "In the Lobby".into() } else { p.place.clone() },
+        place: if p.place.is_empty() { t!("party.in_the_lobby").into() } else { p.place.clone() },
         score: p.score.clone(),
-        party: (p.lobby != 0).then(|| (format!("partyup-{}", p.lobby), p.members.len().max(1), MAX_PARTY as usize)),
-        join: (p.lobby != 0 && !p.private && p.members.len() < MAX_PARTY as usize).then_some(p.lobby),
+        party: (p.lobby != 0).then(|| (format!("partyup-{}", p.lobby), all.max(1), MAX_PARTY as usize)),
+        join: (p.lobby != 0 && !invite_only(s, p) && all < MAX_PARTY as usize).then_some(p.lobby),
     });
     // With Do Not Disturb, only the Party page shows it.
     if std::mem::take(&mut p.discord.news) && !p.discord.asking().is_empty() && p.dnd != 1 {
-        let who = if p.streamer { "Someone".to_string() } else { shown_name(p.discord.asking()) };
-        p.notice(&format!("{who} asks to join from Discord. Let them in on the Party page, or with /p letin."));
+        let who = if p.streamer { t!("common.someone").to_string() } else { shown_name(p.discord.asking()) };
+        p.notice(&t!("party.asks_to_join_from_discord", who));
     }
     if let Some(lobby) = p.discord.tick(activity.as_ref()) {
         if lobby != p.lobby {
-            p.notice("Joining the party from Discord...");
-            s.join_lobby(lobby);
+            p.notice(t!("party.joining_the_party_from_discord"));
+            join(s, p, lobby, None);
         }
     }
 }
@@ -1315,6 +1488,11 @@ fn output_tick(p: &mut Party) {
     }
 }
 
+/// The leader, while they host a private match. What an earlier leader left behind doesn't count.
+fn host(s: &Steam, p: &Party) -> Option<u64> {
+    (p.lobby != 0 && p.owner != 0 && s.data(p.lobby, "host") == format!("relay:{}", p.owner)).then_some(p.owner)
+}
+
 /// Called every helper loop: finishes the network check and keeps the relay tunnel in step with the party.
 pub fn tick(s: &Steam, p: &mut Party) {
     if let Some(rx) = &p.net_wait {
@@ -1323,8 +1501,8 @@ pub fn tick(s: &Steam, p: &mut Party) {
             for l in &lines {
                 log::info!("[network check] {l}");
             }
-            if let Some(result) = lines.iter().find(|l| l.starts_with("RESULT")) {
-                p.notice(&format!("Network check done. {result}"));
+            if let Some(result) = lines.last() {
+                p.notice(&t!("party.network_check_done", result));
             }
             p.net_lines = lines;
             p.net_runs += 1;
@@ -1334,6 +1512,10 @@ pub fn tick(s: &Steam, p: &mut Party) {
     slow_tick(s, p);
     discord_tick(s, p);
     output_tick(p);
+    // Steam doesn't always say how full a party is.
+    if p.wanted.is_some_and(|(.., asked)| asked.elapsed() > Duration::from_secs(4)) {
+        join_if_it_fits(s, p);
+    }
     if p.lobby == 0 {
         // The Voice Chat page works without a party, too.
         p.voice.tick(None, &HashSet::new(), &HashSet::new());
@@ -1342,6 +1524,7 @@ pub fn tick(s: &Steam, p: &mut Party) {
     let me = s.me();
     update_ready(s, p);
     update_needs(s, p);
+    update_couches(s, p);
     update_pings(s, p);
 
     let peers = others(s, p);
@@ -1353,7 +1536,7 @@ pub fn tick(s: &Steam, p: &mut Party) {
     for user in p.tunnel.as_ref().map(|t| t.take_joined()).unwrap_or_default() {
         if p.relay_announced.insert(user) {
             let shown = who(s, p, user, true);
-            p.notice(&format!("{shown} is connecting to your private match."));
+            p.notice(&t!("party.is_connecting_to_your_private", shown));
         }
     }
 
@@ -1365,32 +1548,44 @@ pub fn tick(s: &Steam, p: &mut Party) {
                 stop_hosting(s, p, true);
             } else {
                 t.set_allowed(others(s, p));
+                t.set_couch(peers.iter().any(|m| p.couches.get(m).is_some_and(|c| !c.is_empty())) as u8);
+                if let Some(api) = relay {
+                    p.guests.extend(p.loadouts.host_tick(api, |m| peers.contains(&m)));
+                }
             }
             return;
         }
     }
 
-    // Member: follow the current leader's relay, and only theirs.
-    let host = s.data(p.lobby, "host");
-    let relay_host = host.strip_prefix("relay:").and_then(|id| id.parse::<u64>().ok()).filter(|id| *id == p.owner && *id != me);
-    match (relay_host, &p.tunnel) {
-        (Some(h), Some(t)) if t.peer == h => {}
+    match (host(s, p).filter(|id| *id != me), &p.tunnel) {
+        (Some(h), Some(t)) if t.peer == h => {
+            t.set_couch(p.couch.iter().fold(0, |all, g| all | 1 << (g.player - 1)));
+            if let Some(api) = relay {
+                p.loadouts.member_tick(api, h);
+            }
+        }
         (Some(h), _) => {
             p.tunnel = None;
             match s.relay_api() {
                 Some(api) => match net::Tunnel::member(api, h) {
-                    Ok(t) => p.tunnel = Some(t),
-                    Err(e) => p.notice(&format!("Couldn't open the Steam relay: {e}.")),
+                    Ok(t) => {
+                        p.tunnel = Some(t);
+                        p.loadouts.joining();
+                    }
+                    Err(e) => p.notice(&t!("party.couldnt_open_the_steam_relay", e)),
                 },
                 None => {
                     if !p.relay_missing {
                         p.relay_missing = true;
-                        p.notice("The leader is hosting through the Steam relay, but it isn't available with this Steam version.");
+                        p.notice(t!("party.the_leader_is_hosting_through"));
                     }
                 }
             }
         }
-        (None, Some(_)) => p.tunnel = None,
+        (None, Some(_)) => {
+            p.tunnel = None;
+            p.loadouts.over();
+        }
         (None, None) => {}
     }
 }
@@ -1524,11 +1719,17 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
     let (mics, speakers) = p.voice.devices();
     let (mics, speakers) = (listed(mics), listed(speakers));
     let outputs = listed(p.outputs.devices.clone());
-    let host = if p.lobby != 0 { s.data(p.lobby, "host") } else { String::new() };
-    let host_kind = if host.starts_with("relay:") { "relay" } else { "" };
+    let host_kind = if host(s, p).is_some() { "relay" } else { "" };
     let tunnel_port = p.tunnel.as_ref().filter(|t| t.peer != 0).map(|t| t.port()).unwrap_or(0);
+    // The same for everybody else on this couch, once the leader's PC knows them and their loadouts.
+    let way = |seat: usize| p.tunnel.as_ref().filter(|t| t.peer != 0 && p.loadouts.settled(seat)).map(|t| t.way(seat)).unwrap_or(0);
+    let couch_list = p.members.iter().enumerate().flat_map(|(i, m)| {
+        let one = move |g: Guest| format!("{{\"member\":{i},\"player\":{},\"name\":{},\"shown\":{}}}", g.player, json_str(&g.name), json_str(&shown_name(&g.name)));
+        couch_of(s, p, *m).into_iter().map(one)
+    });
+    let couch_list = couch_list.collect::<Vec<_>>().join(",");
     format!(
-        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}],\"needsList\":[{}],\"modLists\":[{}],\"sync\":\"{}\",\"syncText\":{},\"syncRuns\":{},\"outputs\":[{}],\"gameOutput\":{},\"outputError\":{},\"outputRuns\":{},\"discordAsk\":{},\"discordAlone\":{}}}",
+        "{{\"steam\":true,\"me\":{},\"inParty\":{},\"creating\":{},\"leader\":{},\"leaderName\":{},\"members\":[{}],\"server\":{},\"pass\":{},\"invite\":{},\"partyName\":{},\"helperVersion\":{},\"helperId\":{},\"private\":{},\"dnd\":{},\"streamer\":{},\"notReady\":[{}],\"chatCount\":{},\"blocked\":{},\"muted\":{},\"favorites\":{},\"serverId\":{},\"readyList\":[{}],\"meReady\":{},\"blockedNames\":[{}],\"mutedNames\":[{}],\"favoriteNames\":[{}],\"people\":[{}],\"hostMode\":{},\"hostKind\":{},\"tunnelPort\":{},\"tunnelUp\":{},\"relayStats\":{},\"netChecking\":{},\"netRuns\":{},\"inviteMisses\":{},\"jamMisses\":{},\"netLines\":[{}],\"shown\":[{}],\"pings\":[{}],\"waitList\":[{}],\"waitAhead\":{},\"igns\":[{}],\"songs\":[{}],\"jams\":[{}],\"afkList\":[{}],\"talking\":[{}],\"meAfk\":{},\"voiceError\":{},\"mics\":[{}],\"speakers\":[{}],\"discord\":\"{}\",\"cards\":[{}],\"inviteCount\":{},\"invitePatches\":[{}],\"needsList\":[{}],\"modLists\":[{}],\"sync\":\"{}\",\"syncText\":{},\"syncRuns\":{},\"outputs\":[{}],\"gameOutput\":{},\"outputError\":{},\"outputRuns\":{},\"discordAsk\":{},\"discordAlone\":{},\"code\":\"{}\",\"meId\":\"{}\",\"leaderId\":\"{}\",\"ids\":[{}],\"ways\":[{},{},{}],\"hostSeats\":{},\"peopleCount\":{},\"couchList\":[{}]}}",
         json_str(&s.my_name()),
         p.lobby != 0,
         p.creating,
@@ -1593,7 +1794,17 @@ pub fn status_json(s: &Steam, p: &Party) -> String {
         json_str(&p.outputs.error),
         p.output_runs,
         json_str(&shown_name(p.discord.asking())),
-        p.discord.alone
+        p.discord.alone,
+        p.loadouts.code(),
+        s.me(),
+        p.owner,
+        p.members.iter().map(|m| format!("\"{m}\"")).collect::<Vec<_>>().join(","),
+        way(1),
+        way(2),
+        way(3),
+        p.lobby != 0 && s.data(p.lobby, "seats") == p.owner.to_string(),
+        if p.lobby != 0 { people(s, p) } else { 1 + p.couch.len() },
+        couch_list
     )
 }
 

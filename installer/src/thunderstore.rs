@@ -5,6 +5,7 @@
 use crate::core::version_cmp;
 use crate::http::*;
 use crate::modman::{is_core, Entry, PackageId};
+use crate::sources::Newest;
 use crate::sys;
 use std::collections::{HashMap, HashSet};
 use std::sync::{Arc, Mutex};
@@ -83,8 +84,8 @@ fn not_a_mod(owner: &str, name: &str) -> bool {
 
 impl Catalog {
     fn from_json(index: &[u8], verified: &[u8], fetched: u64) -> Result<Catalog, String> {
-        let json: serde_json::Value = serde_json::from_slice(index).map_err(|e| format!("Thunderstore sent something unexpected ({e})."))?;
-        let list = json.as_array().ok_or("Thunderstore sent something unexpected.")?;
+        let json: serde_json::Value = serde_json::from_slice(index).map_err(|e| t!("thunderstore.thunderstore_sent_something_unexpected", e))?;
+        let list = json.as_array().ok_or(t!("thunderstore.thunderstore_sent_something_unexpected_2"))?;
         let mut packages = Vec::with_capacity(list.len());
         let mut counts: HashMap<String, usize> = HashMap::new();
         for p in list {
@@ -182,6 +183,14 @@ impl Catalog {
     /// The package at `version` and everything it needs that isn't installed yet, in the order to
     /// install them. Northstar itself is left out (Home takes care of it).
     pub fn with_dependencies(&self, package: &Arc<Package>, version: &Version, installed: &[Entry]) -> Vec<Pick> {
+        let mut out = self.missing(&version.deps, Some(&package.key()), installed);
+        out.extend(package.id(version).map(|id| Pick::new(id, version)));
+        out
+    }
+
+    /// What's needed ("Owner-Name-1.2.3") and isn't installed yet, with what that needs, in the order to
+    /// install it. `for_` is the package that needs it.
+    pub fn missing(&self, needs: &[String], for_: Option<&str>, installed: &[Entry]) -> Vec<Pick> {
         fn walk(c: &Catalog, deps: &[String], have: &HashSet<String>, seen: &mut HashSet<String>, out: &mut Vec<Pick>) {
             for d in deps {
                 let Some(id) = PackageId::parse(d) else { continue };
@@ -191,18 +200,13 @@ impl Catalog {
                 }
                 let Some(p) = c.get(&id.key()) else { continue };
                 walk(c, &p.newest().deps, have, seen, out);
-                if let Some(id) = p.id(p.newest()) {
-                    out.push(Pick { id, url: p.newest().url.clone(), size: p.newest().size, sha256: None, needs_mod: None });
-                }
+                out.extend(p.id(p.newest()).map(|id| Pick::new(id, p.newest())));
             }
         }
         let have: HashSet<String> = installed.iter().filter_map(|e| e.package.as_ref()).map(|p| p.key().to_lowercase()).collect();
-        let mut seen = HashSet::from([package.key().to_lowercase()]);
+        let mut seen: HashSet<String> = for_.map(str::to_lowercase).into_iter().collect();
         let mut out = Vec::new();
-        walk(self, &version.deps, &have, &mut seen, &mut out);
-        if let Some(id) = package.id(version) {
-            out.push(Pick { id, url: version.url.clone(), size: version.size, sha256: None, needs_mod: None });
-        }
+        walk(self, needs, &have, &mut seen, &mut out);
         out
     }
 
@@ -229,7 +233,7 @@ impl Catalog {
             let file = v.url.rsplit('/').next().unwrap_or("").trim_end_matches(".zip");
             if let Some(id) = PackageId::parse(file) {
                 let size = self.get(&id.key()).and_then(|p| p.versions.iter().find(|x| x.number == id.version)).map(|x| x.size).unwrap_or(0);
-                return Some(Pick { id, url: v.url.clone(), size, sha256: Some(v.sha256.clone()), needs_mod: Some((name.into(), version.into())) });
+                return Some(Pick { id, url: v.url.clone(), size, sha256: Some(v.sha256.clone()), needs_mod: Some((name.into(), version.into())), from: None });
             }
         }
         let (score, p) = self.packages.iter().map(|p| (name_match(name, version, p), p)).max_by_key(|(s, p)| (*s, p.downloads))?;
@@ -239,7 +243,7 @@ impl Catalog {
         // The package's version usually matches the mod's; if it has none like it, the mod isn't
         // there in the version the server runs.
         let v = p.versions.iter().find(|v| v.number == version || v.number.trim_end_matches(".0") == version.trim_end_matches(".0"))?;
-        Some(Pick { id: p.id(v)?, url: v.url.clone(), size: v.size, sha256: None, needs_mod: Some((name.into(), version.into())) })
+        Some(Pick { needs_mod: Some((name.into(), version.into())), ..Pick::new(p.id(v)?, v) })
     }
 
     pub fn search(&self, q: &Query) -> Vec<Arc<Package>> {
@@ -292,6 +296,14 @@ pub struct Pick {
     pub sha256: Option<String>,
     /// The mod (name, version) this must turn out to contain, when it was found by name.
     pub needs_mod: Option<(String, String)>,
+    /// It's on GitHub or GitLab, not on Thunderstore.
+    pub from: Option<Arc<Newest>>,
+}
+
+impl Pick {
+    pub fn new(id: PackageId, v: &Version) -> Pick {
+        Pick { id, url: v.url.clone(), size: v.size, sha256: None, needs_mod: None, from: None }
+    }
 }
 
 #[derive(Clone, PartialEq, Default)]
@@ -313,7 +325,9 @@ pub enum Sort {
 }
 
 impl Sort {
-    pub const ALL: [(Sort, &'static str); 5] = [(Sort::Downloads, "Most Downloaded"), (Sort::Updated, "Recently Updated"), (Sort::Newest, "Newest"), (Sort::Likes, "Most Liked"), (Sort::Name, "Name")];
+    pub fn all() -> [(Sort, &'static str); 5] {
+        [(Sort::Downloads, t!("thunderstore.most_downloaded")), (Sort::Updated, t!("thunderstore.recently_updated")), (Sort::Newest, t!("common.newest")), (Sort::Likes, t!("thunderstore.most_liked")), (Sort::Name, t!("common.name"))]
+    }
 }
 
 fn squeeze(s: &str) -> String {
@@ -353,17 +367,13 @@ fn name_match(name: &str, version: &str, p: &Package) -> u32 {
 pub fn fetch(pick: &Pick, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<Vec<u8>, String> {
     let total = (pick.size > 0).then_some(pick.size);
     let data = http_get_with(&pick.url, "application/octet-stream", 30, &mut |n, t| on_progress(n, t.or(total)))?;
-    if let Some(want) = &pick.sha256 {
-        use sha2::Digest;
-        let got: String = sha2::Sha256::digest(&data).iter().map(|b| format!("{b:02x}")).collect();
-        if &got != want {
-            return Err(format!("{} doesn't match Northstar's checksum for it, so it wasn't installed.", pick.id.name));
-        }
+    if pick.sha256.as_ref().is_some_and(|want| &sha256(&data) != want) {
+        return Err(t!("thunderstore.doesnt_match_northstars_checksum_for", id = pick.id.name));
     }
     if let Some((name, version)) = &pick.needs_mod {
         let (mods, _) = crate::modman::package_contents(&data)?;
         if !mods.iter().any(|m| &m.name == name && &m.version == version) {
-            return Err(format!("{} on Thunderstore doesn't contain {name} {version}, so it wasn't installed. Ask the server's owner where to get it.", pick.id.full()));
+            return Err(t!("thunderstore.on_thunderstore_doesnt_contain_so", full = pick.id.full(), name, version));
         }
     }
     Ok(data)

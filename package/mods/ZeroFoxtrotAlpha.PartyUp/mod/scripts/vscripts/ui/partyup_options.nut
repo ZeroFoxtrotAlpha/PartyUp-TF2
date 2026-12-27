@@ -21,6 +21,7 @@ struct
 	void functionref() videoBack
 	void functionref( var ) videoApply
 	int displayWas = -1 // the game's own mode when the page opened
+	bool loaded = false // the plugin knows that the main menu is there
 
 	var audioMenu
 	var output
@@ -32,8 +33,8 @@ struct
 
 void function PartyUp_OptionsInit()
 {
-	if ( PU_Window() == "" )
-		return // no plugin, no changes
+	if ( PartyUp_IsSeat() || PU_Window() == "" )
+		return // no window of its own, or no plugin
 	PartyUp_VideoInit()
 	PartyUp_AudioInit()
 }
@@ -44,7 +45,7 @@ void function PartyUp_VideoInit()
 {
 	file.videoMenu = GetMenu( "VideoMenu" )
 	file.display = Hud_GetChild( file.videoMenu, "SwchDisplayMode" )
-	Hud_DialogList_AddListItem( file.display, "Borderless", BORDERLESS )
+	Hud_DialogList_AddListItem( file.display, Localize( "#PU_OPTIONS_BORDERLESS" ), BORDERLESS )
 	AddButtonEventHandler( file.display, UIE_CHANGE, PartyUp_DisplayChanged )
 	AddButtonEventHandler( file.display, UIE_GET_FOCUS, PartyUp_DisplayFocused )
 
@@ -116,10 +117,10 @@ void function PartyUp_DisplayFocused( var button )
 		SetElementsTextByClassname( file.videoMenu, "MenuItemDescriptionClass", "#ADVANCED_VIDEO_MENU_DISPLAYMODE_DESC" )
 		return
 	}
-	string text = "Fills the whole screen without being full screen, so you can switch to other programs right away. Uses your desktop's resolution."
+	string text = Localize( "#PU_OPTIONS_FILLS_THE_WHOLE_SCREEN_WITHOUT" )
 	array<string> window = split( PU_Window(), " " )
 	if ( window.len() > 3 && window[ 3 ] == "1" )
-		text += "\n\nWindows makes everything bigger on this monitor. Restart the game after changing to Borderless for the sharpest picture."
+		text += "\n\n" + Localize( "#PU_OPTIONS_WINDOWS_MAKES_EVERYTHING_BIGGER_ON" )
 	SetElementsTextByClassname( file.videoMenu, "MenuItemDescriptionClass", text )
 }
 
@@ -191,8 +192,8 @@ void function PartyUp_DisplayAfter( string before, bool later )
 	if ( later )
 	{
 		DialogData dialogData
-		dialogData.header = "BORDERLESS"
-		dialogData.message = "It uses your desktop's resolution, and the game can only change that in the main menu. You'll have it as soon as you're back there."
+		dialogData.header = Localize( "#PU_OPTIONS_BORDERLESS_2" )
+		dialogData.message = Localize( "#PU_OPTIONS_IT_USES_YOUR_DESKTOPS_RESOLUTION" )
 		AddDialogButton( dialogData, "#OK" )
 		OpenDialog( dialogData )
 		SetConVarString( "party_display_check", "" )
@@ -256,6 +257,9 @@ void function PartyUp_OptionsThink()
 {
 	if ( IsConnected() || uiGlobal.isLoading || uiGlobal.activeMenu != GetMenu( "MainMenu" ) )
 		return
+	if ( !file.loaded )
+		PU_Window( "loaded" )
+	file.loaded = true
 	bool wanted = GetConVarBool( "party_display_wanted" )
 	array<string> window = split( PU_Window( wanted ? BORDERLESS : "" ), " " )
 	if ( window.len() < 3 || window[ 0 ] != BORDERLESS )
@@ -276,8 +280,8 @@ void function PartyUp_AudioInit()
 	if ( !Hud_HasChild( file.audioMenu, "SwchPartyUpOutput" ) )
 		return
 	file.output = Hud_GetChild( file.audioMenu, "SwchPartyUpOutput" )
-	SetButtonRuiText( file.output, "Audio Output" )
-	PartyUp_OutputAdd( DEFAULT_OUTPUT, "Windows Default" )
+	SetButtonRuiText( file.output, Localize( "#PU_OPTIONS_AUDIO_OUTPUT" ) )
+	PartyUp_OutputAdd( DEFAULT_OUTPUT, Localize( "#PU_WINDOWS_DEFAULT" ) )
 	AddButtonEventHandler( file.output, UIE_CHANGE, PartyUp_OutputChanged )
 	AddButtonEventHandler( file.output, UIE_GET_FOCUS, PartyUp_OutputFocused )
 
@@ -323,7 +327,7 @@ void function PartyUp_OutputAsk( string command, string id )
 	{
 		if ( Time() > until )
 		{
-			PartyUp_OutputProblem( "PartyUp isn't connected to Steam yet, and it needs that first." )
+			PartyUp_OutputProblem( Localize( "#PU_OPTIONS_PARTYUP_ISNT_CONNECTED_TO_STEAM" ) )
 			return
 		}
 		wait 0.5
@@ -332,7 +336,7 @@ void function PartyUp_OutputAsk( string command, string id )
 	{
 		if ( Time() > until )
 		{
-			PartyUp_OutputProblem( "Windows didn't answer." )
+			PartyUp_OutputProblem( Localize( "#PU_OPTIONS_WINDOWS_DIDNT_ANSWER" ) )
 			return
 		}
 		wait 0.1
@@ -348,7 +352,7 @@ void function PartyUp_OutputAsk( string command, string id )
 	if ( used == "" )
 		used = DEFAULT_OUTPUT
 	else if ( !( used in file.outputs ) )
-		PartyUp_OutputAdd( used, "Not Connected" )
+		PartyUp_OutputAdd( used, Localize( "#PU_OPTIONS_NOT_CONNECTED" ) )
 	file.picked = used
 	Hud_SetDialogListSelectionValue( file.output, used )
 	PartyUp_OutputProblem( expect string( st.outputError ) )
@@ -363,9 +367,12 @@ void function PartyUp_OutputProblem( string problem )
 
 void function PartyUp_OutputFocused( var button )
 {
-	string text = "Where you hear the game. " + ( file.picked == DEFAULT_OUTPUT ? "Windows Default follows the output set in Windows." : "Now: " + file.outputs[ file.picked ] + "." )
-	text += "\n\nParty voice chat has an output of its own, on the Voice Chat page."
+	string text = file.picked == DEFAULT_OUTPUT ? Localize( "#PU_OPTIONS_WHERE_YOU_HEAR_THE_GAME" ) : Localize( "#PU_OPTIONS_WHERE_YOU_HEAR_THE_GAME_NOW", file.outputs[ file.picked ] )
+	text += "\n\n" + Localize( "#PU_OPTIONS_PARTY_VOICE_CHAT_HAS_AN" )
 	if ( file.problem != "" )
-		text = "It can't be changed from here right now: " + file.problem + ( file.problem.find( "." ) == null ? "." : "" ) + "\n\nIn Windows it's under Settings, System, Sound, Volume Mixer."
+	{
+		string problem = file.problem.find( "." ) == null ? file.problem + "." : file.problem
+		text = Localize( "#PU_OPTIONS_IT_CANT_BE_CHANGED_FROM", problem )
+	}
 	SetElementsTextByClassname( file.audioMenu, "MenuItemDescriptionClass", text )
 }

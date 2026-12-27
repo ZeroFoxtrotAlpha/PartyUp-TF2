@@ -161,17 +161,17 @@ impl Mic {
         let mut handle: HWAVEIN = unsafe { std::mem::zeroed() };
         let r = unsafe {
             if waveInGetNumDevs() == 0 {
-                return Err("no microphone found".into());
+                return Err(t!("audio.no_microphone_found").into());
             }
             waveInOpen(&mut handle, chosen.unwrap_or(WAVE_MAPPER), &format(), 0, 0, 0)
         };
         if r != 0 {
-            return Err("Windows won't let PartyUp use the microphone (see Settings > Privacy > Microphone)".into());
+            return Err(t!("audio.windows_wont_let_partyup_use").into());
         }
         let mut mic = Mic { handle, buffers: buffers(8), next: 0, moved_at: Instant::now(), fallback: chosen.is_none() };
         let queued = (0..mic.buffers.len()).all(|i| mic.queue(i));
         if !queued || unsafe { waveInStart(mic.handle) } != 0 {
-            return Err("the microphone didn't start".into());
+            return Err(t!("audio.the_microphone_didnt_start").into());
         }
         Ok(mic)
     }
@@ -241,7 +241,7 @@ impl Player {
         let mut handle: HWAVEOUT = unsafe { std::mem::zeroed() };
         let r = unsafe { waveOutOpen(&mut handle, chosen.unwrap_or(WAVE_MAPPER), &format(), 0, 0, 0) };
         if r != 0 {
-            return Err("no sound output found".into());
+            return Err(t!("audio.no_sound_output_found").into());
         }
         Ok(Player { handle, buffers: buffers(5), moved_at: Instant::now(), fallback: chosen.is_none() })
     }
@@ -286,6 +286,23 @@ impl Drop for Player {
                 waveOutUnprepareHeader(self.handle, &mut b.header, HEADER);
             }
             waveOutClose(self.handle);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Prints what this PC has, so it only runs when asked for: `cargo test -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn devices_have_whole_names() {
+        for (kind, what) in [(Kind::Mic, "mic"), (Kind::Speaker, "speaker")] {
+            for (n, d) in devices(kind).iter().enumerate() {
+                println!("{what}\t{}\t{}", d.id, d.name);
+                assert_eq!(number(kind, &d.id), Some(n as u32), "found again by its ID");
+            }
         }
     }
 }

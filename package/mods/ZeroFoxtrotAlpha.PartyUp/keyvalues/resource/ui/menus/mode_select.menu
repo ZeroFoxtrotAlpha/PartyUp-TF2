@@ -32,5 +32,10 @@ resource/ui/menus/mode_select.menu
 			destination				"match"
 			messageModeAlwaysOn		1
 		}
+
+		BtnModeSearch
+		{
+			bgcolor_override		"255 255 255 34"
+		}
 	}
 }

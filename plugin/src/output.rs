@@ -61,7 +61,7 @@ fn second_copy(game: u32, pick: Option<&str>) -> Result<String, String> {
             _ => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err("Windows didn't answer".into());
+                return Err(t!("output.windows_didnt_answer").into());
             }
         }
     }
@@ -72,7 +72,7 @@ fn second_copy(game: u32, pick: Option<&str>) -> Result<String, String> {
     match text.trim().split_once(' ').unwrap_or((text.trim(), "")) {
         ("OK", id) => Ok(id.trim().to_string()),
         ("ERR", why) => Err(why.trim().to_string()),
-        _ => Err("Windows stopped it".into()),
+        _ => Err(t!("output.windows_stopped_it").into()),
     }
 }
 
@@ -125,7 +125,7 @@ type GetFn = unsafe extern "system" fn(*mut c_void, u32, i32, i32, *mut Hstring)
 
 unsafe fn change(game: u32, pick: &str) -> Result<String, String> {
     let wide = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
-    let too_old = |_| "This Windows can't set an app's output".to_string();
+    let too_old = |_| t!("output.this_windows_cant_set_an").to_string();
     // Not there before Windows 8, and this program has to start anyway.
     let lib = libloading::Library::new("combase.dll").map_err(too_old)?;
     let init: libloading::Symbol<unsafe extern "system" fn(i32) -> i32> = lib.get(b"RoInitialize\0").map_err(too_old)?;
@@ -151,18 +151,18 @@ unsafe fn change(game: u32, pick: &str) -> Result<String, String> {
         settings = std::ptr::null_mut();
     }
     if settings.is_null() {
-        return Err(format!("This Windows can't set an app's output ({result:#x})"));
+        return Err(t!("output.this_windows_cant_set_an_apps_output", result = format_args!("{:#x}", result)));
     }
     let table = *(settings as *const *const *const c_void);
 
     if pick != "?" {
         // Nothing at all means Windows' default.
-        let device = if pick.is_empty() { std::ptr::null_mut() } else { text(&long_id(pick).ok_or("Windows has no ID for that device")?) };
+        let device = if pick.is_empty() { std::ptr::null_mut() } else { text(&long_id(pick).ok_or(t!("output.windows_has_no_id_for"))?) };
         let set: SetFn = std::mem::transmute(*table.add(SET));
         for role in ROLES {
             let r = set(settings, game, RENDER, role, device);
             if r < 0 {
-                return Err(format!("Windows didn't take it ({r:#x})"));
+                return Err(t!("output.windows_didnt_take_it", r = format_args!("{:#x}", r)));
             }
         }
     }

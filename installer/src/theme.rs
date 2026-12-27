@@ -3,6 +3,7 @@
 //! controls every page shares.
 
 use eframe::egui::{self, pos2, vec2, Align2, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Margin, Pos2, Rect, Response, RichText, Sense, Shape, Stroke, StrokeKind, Ui, Vec2, WidgetInfo, Role};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 const fn rgb(hex: u32) -> Color32 {
@@ -20,8 +21,10 @@ pub const PLATE: Color32 = rgb(0x21304F);
 pub const LINE: Color32 = rgb(0x2B3B5E);
 pub const TEXT: Color32 = rgb(0xEDF2FB);
 pub const MIST: Color32 = rgb(0xA3B4D1);
-/// The one loud color: Play, and whatever needs doing.
-pub const AMBER: Color32 = rgb(0xFFA93F);
+/// The one loud color: Play, and whatever needs doing. The amber the game gives a party leader.
+pub const AMBER: Color32 = rgb(0xFEB800);
+/// The leader in PartyUp's icon.
+const LEADER: Color32 = rgb(0xFFA93F);
 pub const STEEL: Color32 = rgb(0x6FA3E0);
 pub const STAR: Color32 = rgb(0xFFD35C);
 /// The same green and red as Ready and Not Ready on PartyUp's Party page.
@@ -140,6 +143,40 @@ pub fn install(ctx: &egui::Context) {
     });
 }
 
+/// The Large Layout is on: for touch and for a screen across the room.
+static LARGE: AtomicBool = AtomicBool::new(false);
+
+pub fn is_large() -> bool {
+    LARGE.load(Ordering::Relaxed)
+}
+
+/// Everything that can be pressed gets at least this high. With the zoom that goes with it, that's 7 mm
+/// on a Steam Deck.
+const FINGER: f32 = 48.0;
+
+/// How high something you can press is.
+pub fn tap(height: f32) -> f32 {
+    if is_large() { height.max(FINGER) } else { height }
+}
+
+pub fn set_large(ctx: &egui::Context, on: bool) {
+    LARGE.store(on, Ordering::Relaxed);
+    ctx.all_styles_mut(|s| {
+        s.spacing.interact_size.y = tap(32.0);
+        s.spacing.scroll.bar_width = if on { 12.0 } else { 8.0 };
+        s.spacing.scroll.floating_allocated_width = if on { 14.0 } else { 10.0 };
+        // A finger isn't as exact as a mouse.
+        s.interaction.interact_radius = if on { 12.0 } else { 5.0 };
+    });
+}
+
+/// What's selected by keyboard or controller scrolls into view.
+fn keep_in_view(ui: &Ui, resp: &Response) {
+    if resp.gained_focus() {
+        ui.scroll_to_rect(resp.rect.expand(10.0), None);
+    }
+}
+
 pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     a.lerp_to_gamma(b, t.clamp(0.0, 1.0))
 }
@@ -166,7 +203,7 @@ pub fn paint_mark(p: &egui::Painter, r: Rect) {
     };
     person(0.2, 0.55, 0.92, STEEL);
     person(0.8, 0.55, 0.92, STEEL);
-    person(0.5, 0.46, 1.18, AMBER);
+    person(0.5, 0.46, 1.18, LEADER);
     p.add(star(at(0.5, 0.17), s * 0.17, s * 0.065, 5, STAR));
 }
 
@@ -209,16 +246,18 @@ pub struct Btn<'a> {
     width: Option<f32>,
     font: f32,
     tip: &'a str,
+    /// For a screen reader, if the text alone doesn't say enough.
+    name: &'a str,
     flush: bool,
 }
 
 pub fn btn<'a>(kind: Kind, text: &'a str) -> Btn<'a> {
-    Btn { text, icon: "", kind, enabled: true, height: 32.0, width: None, font: 14.0, tip: "", flush: false }
+    Btn { text, icon: "", kind, enabled: true, height: 32.0, width: None, font: 14.0, tip: "", name: "", flush: false }
 }
 
 /// A square button with only an icon. `tip` says what it does.
 pub fn icon_btn<'a>(icon: &'a str, tip: &'a str) -> Btn<'a> {
-    Btn { text: "", icon, kind: Kind::Quiet, enabled: true, height: 32.0, width: Some(32.0), font: 14.0, tip, flush: false }
+    Btn { text: "", icon, kind: Kind::Quiet, enabled: true, height: 32.0, width: Some(32.0), font: 14.0, tip, name: "", flush: false }
 }
 
 impl<'a> Btn<'a> {
@@ -232,6 +271,10 @@ impl<'a> Btn<'a> {
     }
     pub fn tip(mut self, t: &'a str) -> Self {
         self.tip = t;
+        self
+    }
+    pub fn called(mut self, n: &'a str) -> Self {
+        self.name = n;
         self
     }
     pub fn size(mut self, height: f32, font: f32) -> Self {
@@ -257,9 +300,13 @@ impl<'a> Btn<'a> {
         let gap = if label.is_some() && glyph.is_some() { 8.0 } else { 0.0 };
         let content = label.as_ref().map(|l| l.size().x).unwrap_or(0.0) + glyph.as_ref().map(|g| g.size().x).unwrap_or(0.0) + gap;
         let pad = if self.flush { 0.0 } else if self.height >= 44.0 { 26.0 } else { 14.0 };
-        let size = vec2(self.width.unwrap_or(content + pad * 2.0), self.height);
+        let height = tap(self.height);
+        // One with only an icon stays square.
+        let width = self.width.map(|w| if w == self.height { height } else { w });
+        let size = vec2(width.unwrap_or(content + pad * 2.0), height);
         let (rect, mut resp) = ui.allocate_exact_size(size, if enabled { Sense::click() } else { Sense::hover() });
-        let name = if self.text.is_empty() { self.tip } else { self.text };
+        keep_in_view(ui, &resp);
+        let name = [self.name, self.text, self.tip].into_iter().find(|n| !n.is_empty()).unwrap_or_default();
         resp.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, name));
         if !self.tip.is_empty() {
             resp = resp.on_hover_text(self.tip);
@@ -268,6 +315,7 @@ impl<'a> Btn<'a> {
             resp = resp.on_hover_cursor(egui::CursorIcon::PointingHand);
         }
         if ui.is_rect_visible(rect) {
+            let looks = looks_on(ui, self.enabled);
             let hot = ui.ctx().animate_bool(resp.id, enabled && (resp.hovered() || resp.has_focus()));
             let down = resp.is_pointer_button_down_on() && enabled;
             let (fill, over, ink) = match self.kind {
@@ -282,11 +330,11 @@ impl<'a> Btn<'a> {
             if down {
                 bg = mix(bg, RAIL, 0.25);
             }
-            if !enabled {
+            if !looks {
                 bg = if self.kind == Kind::Quiet { Color32::TRANSPARENT } else { mix(PLATE, HULL, 0.35) };
                 fg = MIST.gamma_multiply(0.55);
             }
-            let cut = if self.kind == Kind::Quiet { 0.0 } else { (self.height * 0.26).min(14.0) };
+            let cut = if self.kind == Kind::Quiet { 0.0 } else { (height * 0.26).min(14.0) };
             let p = ui.painter();
             if self.flush {
                 // Only the text changes.
@@ -316,19 +364,123 @@ impl<'a> Btn<'a> {
     }
 }
 
+/// Play: `what` under it says what it starts, and the arrow next to it picks that. Returns the two
+/// halves; without anything to pick there's no arrow.
+pub fn play_btn(ui: &mut Ui, text: &str, what: &str, enabled: bool, arrow: bool, tip: &str) -> (Response, Option<Response>) {
+    let (looks, enabled) = (looks_on(ui, enabled), enabled && ui.is_enabled());
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 58.0), Sense::hover());
+    let side = if arrow { tap(40.0) } else { 0.0 };
+    let main = Rect::from_min_max(rect.min, pos2(rect.right() - side, rect.bottom()));
+    let id = ui.scope_id().with("play");
+    let play = ui.interact(main, id, if enabled { Sense::click() } else { Sense::hover() });
+    play.widget_info(|| WidgetInfo::labeled(Role::Button, enabled, format!("{text} {what}").trim_end()));
+    let pick = arrow.then(|| ui.interact(Rect::from_min_max(pos2(main.right(), rect.top()), rect.max), id.with("pick"), Sense::click()));
+    if let Some(p) = &pick {
+        p.widget_info(|| WidgetInfo::labeled(Role::Button, true, t!("theme.choose_what_play_starts")));
+    }
+    let hot = |r: &Response, on: bool| ui.ctx().animate_bool(r.id, on && (r.hovered() || r.has_focus()));
+    let fill = |r: &Response, on: bool| {
+        let c = if on { mix(AMBER, STAR, hot(r, on)) } else { mix(PLATE, HULL, 0.35) };
+        if r.is_pointer_button_down_on() && on { mix(c, RAIL, 0.25) } else { c }
+    };
+    let ink = if looks { INK } else { MIST.gamma_multiply(0.55) };
+    let p = ui.painter();
+    // One shape with one cut corner, whichever half that's on.
+    if let Some(pick) = &pick {
+        p.rect_filled(main, 0.0, fill(&play, looks));
+        p.add(Shape::convex_polygon(clipped(pick.rect, 14.0), fill(pick, looks), Stroke::NONE));
+        p.vline(pick.rect.left(), rect.shrink2(vec2(0.0, 10.0)).y_range(), Stroke::new(1.0, ink.gamma_multiply(0.35)));
+        p.text(pick.rect.center(), Align2::CENTER_CENTER, icon::DOWN, icons(17.0), ink);
+    } else {
+        p.add(Shape::convex_polygon(clipped(main, 14.0), fill(&play, looks), Stroke::NONE));
+    }
+    let label = p.layout_no_wrap(text.to_string(), display(21.0), ink);
+    let glyph = p.layout_no_wrap(icon::PLAY.to_string(), icons(20.0), ink);
+    let wide = glyph.size().x + 8.0 + label.size().x;
+    let (x, y) = (main.center().x - wide / 2.0, main.center().y - if what.is_empty() { 0.0 } else { 8.0 });
+    p.galley(pos2(x, y - glyph.size().y / 2.0), glyph.clone(), ink);
+    p.galley(pos2(x + glyph.size().x + 8.0, y - label.size().y / 2.0), label, ink);
+    if !what.is_empty() {
+        p.text(pos2(main.center().x, main.center().y + 15.0), Align2::CENTER_CENTER, what, semibold(12.5), ink);
+    }
+    for r in std::iter::once(&play).chain(&pick).filter(|r| r.has_focus()) {
+        p.rect_stroke(r.rect.expand(2.0), 3.0, Stroke::new(1.5, TEXT), StrokeKind::Outside);
+    }
+    let play = play.on_hover_text(tip);
+    let hand = egui::CursorIcon::PointingHand;
+    (if enabled { play.on_hover_cursor(hand) } else { play }, pick.map(|p| p.on_hover_text(t!("theme.choose_what_play_starts_2")).on_hover_cursor(hand)))
+}
+
+/// A question is open over the window. Nothing behind it can be pressed then, by a screen reader
+/// neither, but it keeps its look: it's dimmed already.
+static BEHIND: AtomicBool = AtomicBool::new(false);
+
+pub fn behind(ui: &mut Ui, question: bool) {
+    BEHIND.store(question, Ordering::Relaxed);
+    if question {
+        ui.visuals_mut().disabled_alpha = 1.0;
+        ui.disable();
+    }
+}
+
+fn looks_on(ui: &Ui, enabled: bool) -> bool {
+    enabled && (ui.is_enabled() || BEHIND.load(Ordering::Relaxed))
+}
+
+/// A line of a menu to pick from.
+pub fn menu_item(ui: &mut Ui, on: bool, title: &str, about: &str) -> bool {
+    menu_line(ui, Some(on), title, about)
+}
+
+/// A line of a menu that does something.
+pub fn menu_command(ui: &mut Ui, title: &str, about: &str) -> bool {
+    menu_line(ui, None, title, about)
+}
+
+fn menu_line(ui: &mut Ui, picked: Option<bool>, title: &str, about: &str) -> bool {
+    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), tap(if about.is_empty() { 34.0 } else { 46.0 })), Sense::click());
+    keep_in_view(ui, &resp);
+    let name = if about.is_empty() { title.to_string() } else { format!("{title}: {about}") };
+    resp.widget_info(|| match picked {
+        Some(on) => WidgetInfo::selected(Role::RadioButton, ui.is_enabled(), on, &name),
+        None => WidgetInfo::labeled(Role::Button, ui.is_enabled(), &name),
+    });
+    let on = picked == Some(true);
+    let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
+    ui.painter().rect_filled(rect, 0.0, if on { PLATE } else { mix(PANEL, PLATE, hot) });
+    if on {
+        ui.painter().rect_filled(Rect::from_min_size(rect.min, vec2(3.0, rect.height())), 0.0, AMBER);
+    }
+    let (x, y, width) = (rect.left() + 14.0, rect.center().y, rect.width() - 24.0);
+    line_at(ui, pos2(x, if about.is_empty() { y } else { y - 9.0 }), width, title, semibold(14.5), TEXT);
+    line_at(ui, pos2(x, y + 10.0), width, about, body(12.5), MIST);
+    if resp.has_focus() {
+        ui.painter().rect_stroke(rect.shrink(1.0), 0.0, Stroke::new(1.5, TEXT), StrokeKind::Inside);
+    }
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// A thin line between two parts of a menu.
+pub fn menu_rule(ui: &mut Ui) {
+    let (r, _) = ui.allocate_exact_size(vec2(ui.available_width(), 9.0), Sense::hover());
+    ui.painter().hline(r.x_range(), r.center().y, Stroke::new(1.0, LINE));
+}
 /// An on/off switch.
 pub fn switch(ui: &mut Ui, on: bool, enabled: bool, what: &str) -> Response {
-    let enabled = enabled && ui.is_enabled();
-    let (rect, resp) = ui.allocate_exact_size(vec2(38.0, 22.0), if enabled { Sense::click() } else { Sense::hover() });
+    let (looks, enabled) = (looks_on(ui, enabled), enabled && ui.is_enabled());
+    let (space, resp) = ui.allocate_exact_size(if is_large() { vec2(48.0, FINGER) } else { vec2(38.0, 22.0) }, if enabled { Sense::click() } else { Sense::hover() });
+    let rect = Rect::from_center_size(space.center(), if is_large() { vec2(48.0, 28.0) } else { space.size() });
+    keep_in_view(ui, &resp);
     resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, enabled, on, what));
     let t = ui.ctx().animate_bool(resp.id, on);
     let p = ui.painter();
     let track = mix(if resp.hovered() && enabled { LINE } else { PLATE }, rgb(0x3F7A5C), t);
-    let k = if enabled { 1.0 } else { 0.45 };
-    p.rect_filled(rect, 11.0, track.gamma_multiply(k));
-    p.circle_filled(pos2(egui::lerp(rect.left() + 11.0..=rect.right() - 11.0, t), rect.center().y), 7.5, mix(MIST, TEXT, t).gamma_multiply(k));
+    let k = if looks { 1.0 } else { 0.45 };
+    let round = rect.height() / 2.0;
+    p.rect_filled(rect, round, track.gamma_multiply(k));
+    p.circle_filled(pos2(egui::lerp(rect.left() + round..=rect.right() - round, t), rect.center().y), round - 3.5, mix(MIST, TEXT, t).gamma_multiply(k));
     if resp.has_focus() {
-        p.rect_stroke(rect.expand(2.0), 13.0, Stroke::new(1.5, TEXT), StrokeKind::Outside);
+        p.rect_stroke(rect.expand(2.0), round + 2.0, Stroke::new(1.5, TEXT), StrokeKind::Outside);
     }
     if enabled {
         resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -340,7 +492,8 @@ pub fn switch(ui: &mut Ui, on: bool, enabled: bool, what: &str) -> Response {
 /// A filter that's on or off, like the ones over the server list in the game.
 pub fn toggle(ui: &mut Ui, on: &mut bool, text: &str) {
     let galley = ui.painter().layout_no_wrap(text.to_string(), semibold(14.0), Color32::PLACEHOLDER);
-    let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 32.0), Sense::click());
+    let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, tap(32.0)), Sense::click());
+    keep_in_view(ui, &resp);
     resp.widget_info(|| WidgetInfo::selected(Role::CheckBox, true, *on, text));
     let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
     let p = ui.painter();
@@ -362,7 +515,8 @@ pub fn choices<T: PartialEq + Clone>(ui: &mut Ui, value: &mut T, options: &[(T, 
         for (v, text) in options {
             let on = v == value;
             let galley = ui.painter().layout_no_wrap(text.clone(), semibold(14.0), Color32::PLACEHOLDER);
-            let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 28.0, 32.0), Sense::click());
+            let (rect, resp) = ui.allocate_exact_size(vec2((galley.size().x + 28.0).max(tap(32.0)), tap(32.0)), Sense::click());
+            keep_in_view(ui, &resp);
             resp.widget_info(|| WidgetInfo::selected(Role::RadioButton, true, on, text));
             let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
             let p = ui.painter();
@@ -380,8 +534,13 @@ pub fn choices<T: PartialEq + Clone>(ui: &mut Ui, value: &mut T, options: &[(T, 
     changed
 }
 
+/// What a screen reader calls a control that has no text of its own.
+fn call(ui: &Ui, id: egui::Id, name: &str) {
+    ui.ctx().accesskit_node_builder(id, |node| node.set_label(name));
+}
+
 pub fn search(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> Response {
-    let (rect, _) = ui.allocate_exact_size(vec2(width, 32.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(vec2(width, tap(32.0)), Sense::hover());
     let id = ui.make_persistent_id(("search", hint));
     let focused = ui.memory(|m| m.has_focus(id));
     ui.painter().rect(rect, 2.0, RAIL, Stroke::new(1.0, if focused { STEEL } else { LINE }), StrokeKind::Inside);
@@ -389,10 +548,11 @@ pub fn search(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> Respons
     let clear = !text.is_empty();
     let field = Rect::from_min_max(rect.left_top() + vec2(33.0, 0.0), rect.right_bottom() - vec2(if clear { 32.0 } else { 8.0 }, 0.0));
     let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(field).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    let resp = inner.add(egui::TextEdit::singleline(text).id(id).hint_text(RichText::new(hint).color(MIST)).frame(egui::Frame::NONE).margin(Margin::ZERO).align(Align2::LEFT_CENTER).min_size(vec2(0.0, 30.0)).desired_width(field.width()));
+    let resp = inner.add(egui::TextEdit::singleline(text).id(id).hint_text(RichText::new(hint).color(MIST)).frame(egui::Frame::NONE).margin(Margin::ZERO).align(Align2::LEFT_CENTER).min_size(vec2(0.0, rect.height() - 2.0)).desired_width(field.width()));
+    call(ui, id, hint);
     if clear {
-        let mut side = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(rect.right() - 30.0, rect.top() + 2.0), rect.right_bottom() - vec2(2.0, 2.0))));
-        if icon_btn(icon::X, "Clear").size(28.0, 12.0).width(28.0).clicked(&mut side) {
+        let mut side = ui.new_child(egui::UiBuilder::new().max_rect(Rect::from_min_max(pos2(rect.right() - 30.0, rect.top() + 2.0), rect.right_bottom() - vec2(2.0, 2.0))).layout(egui::Layout::left_to_right(egui::Align::Center)));
+        if icon_btn(icon::X, t!("theme.clear")).size(28.0, 12.0).width(28.0).clicked(&mut side) {
             text.clear();
             ui.memory_mut(|m| m.request_focus(id));
         }
@@ -400,11 +560,19 @@ pub fn search(ui: &mut Ui, text: &mut String, hint: &str, width: f32) -> Respons
     resp
 }
 
-/// A drop-down list.
-pub fn select<T: PartialEq + Clone>(ui: &mut Ui, id: &str, width: f32, value: &mut T, options: &[(T, String)]) -> bool {
+/// A box for a line of text.
+pub fn field(ui: &mut Ui, text: &mut String, name: &str, hint: &str, width: f32) -> Response {
+    let resp = ui.add(egui::TextEdit::singleline(text).hint_text(RichText::new(hint).color(MIST)).margin(Margin::symmetric(10, if is_large() { 15 } else { 8 })).desired_width(width));
+    keep_in_view(ui, &resp);
+    call(ui, resp.id, name);
+    resp
+}
+
+/// A drop-down list. `name` is what it's for.
+pub fn select<T: PartialEq + Clone>(ui: &mut Ui, name: &str, width: f32, value: &mut T, options: &[(T, String)]) -> bool {
     let before = value.clone();
     let text = options.iter().find(|(v, _)| v == value).map(|(_, t)| t.clone()).unwrap_or_default();
-    egui::ComboBox::from_id_salt(id)
+    let shown = egui::ComboBox::from_id_salt(name)
         .width(width)
         .height(340.0)
         .truncate()
@@ -415,9 +583,14 @@ pub fn select<T: PartialEq + Clone>(ui: &mut Ui, id: &str, width: f32, value: &m
         .show_ui(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 2.0;
             for (v, t) in options {
-                ui.selectable_value(value, v.clone(), RichText::new(t).font(body(14.5)));
+                if menu_item(ui, *v == *value, t, "") {
+                    *value = v.clone();
+                    ui.close();
+                }
             }
         });
+    keep_in_view(ui, &shown.response);
+    call(ui, shown.response.id, name);
     *value != before
 }
 
@@ -452,8 +625,13 @@ pub fn weak(text: impl Into<String>) -> RichText {
 pub fn small(text: impl Into<String>) -> RichText {
     RichText::new(text).font(body(12.5)).color(MIST)
 }
-pub fn glyph(i: &str, size: f32, color: Color32) -> RichText {
-    RichText::new(i).font(icons(size)).color(color)
+/// An icon. It's only drawn: a screen reader would try to read it out, and the text next to it says
+/// the same.
+pub fn glyph(ui: &mut Ui, i: &str, size: f32, color: Color32) -> Response {
+    let g = ui.painter().layout_no_wrap(i.to_string(), icons(size), color);
+    let (rect, resp) = ui.allocate_exact_size(g.size(), Sense::hover());
+    ui.painter().galley(rect.min, g, color);
+    resp
 }
 
 pub fn panel<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
@@ -471,16 +649,14 @@ pub fn panel<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 pub fn status(ui: &mut Ui, i: &str, text: &str, color: Color32) -> Response {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
-        let parts = [glyph(i, 14.0, color), RichText::new(text).font(semibold(13.5)).color(color)];
+        let text = RichText::new(text).font(semibold(13.5)).color(color);
         // Inside right-aligned rows widgets go from right to left: keep the icon in front.
         if ui.layout().prefer_right_to_left() {
-            for p in parts.into_iter().rev() {
-                ui.label(p);
-            }
+            ui.label(text);
+            glyph(ui, i, 14.0, color);
         } else {
-            for p in parts {
-                ui.label(p);
-            }
+            glyph(ui, i, 14.0, color);
+            ui.label(text);
         }
     })
     .response
@@ -520,7 +696,7 @@ pub fn notes(ui: &mut Ui, md: &str) {
         }
     }
     if !any {
-        ui.label(weak("No notes for this one."));
+        ui.label(weak(t!("theme.no_notes_for_this_one")));
     }
 }
 
@@ -554,8 +730,13 @@ pub fn line_at(ui: &Ui, pos: Pos2, width: f32, text: &str, font: FontId, color: 
 }
 
 /// A clickable list row: hover and selection background, and a hairline under it.
-pub fn row(ui: &mut Ui, height: f32, selected: bool, name: &str) -> (Rect, Response) {
-    let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+///
+/// `key` is what this row is about. With it the row stays the same one while the list scrolls or changes, so
+/// a controller doesn't lose its place.
+pub fn row(ui: &mut Ui, height: f32, selected: bool, name: &str, key: impl std::hash::Hash + std::fmt::Debug) -> (Rect, Response) {
+    let (_, rect) = ui.allocate_space(vec2(ui.available_width(), height));
+    let resp = ui.interact(rect, ui.scope_id().with(("row", key)), Sense::click());
+    keep_in_view(ui, &resp);
     resp.widget_info(|| WidgetInfo::selected(Role::ListItem, true, selected, name));
     let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
     let p = ui.painter();
@@ -571,9 +752,9 @@ pub fn row(ui: &mut Ui, height: f32, selected: bool, name: &str) -> (Rect, Respo
 }
 
 /// A place for widgets at the right end of a row, laid out from the right.
-pub fn right_side(ui: &mut Ui, row: Rect, width: f32, add: impl FnOnce(&mut Ui)) {
-    let area = Rect::from_min_max(pos2(row.right() - width, row.top()), row.right_bottom() - vec2(14.0, 0.0));
-    let mut child = ui.new_child(egui::UiBuilder::new().id_salt(("row", row.top() as i32)).max_rect(area).layout(egui::Layout::right_to_left(egui::Align::Center)));
+pub fn right_side(ui: &mut Ui, row: &Response, width: f32, add: impl FnOnce(&mut Ui)) {
+    let area = Rect::from_min_max(pos2(row.rect.right() - width, row.rect.top()), row.rect.right_bottom() - vec2(14.0, 0.0));
+    let mut child = ui.new_child(egui::UiBuilder::new().scope_id(row.id.with("right")).max_rect(area).layout(egui::Layout::right_to_left(egui::Align::Center)));
     add(&mut child);
 }
 
@@ -600,7 +781,7 @@ pub fn progress(ui: &Ui, rect: Rect, fraction: Option<f32>, color: Color32) {
 pub fn empty(ui: &mut Ui, i: &str, title: &str, text: &str) {
     ui.vertical_centered(|ui| {
         ui.add_space(44.0);
-        ui.label(glyph(i, 30.0, LINE));
+        glyph(ui, i, 30.0, LINE);
         ui.add_space(4.0);
         ui.label(heading(title));
         ui.set_max_width(440.0);

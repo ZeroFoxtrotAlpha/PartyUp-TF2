@@ -1,0 +1,49 @@
+{
+	"Name": "PartyUp Frontier Defense",
+	"Description": "Four pilots, one Harvester, five waves. Runs on the PC that hosts, so nobody else needs it.",
+	"Version": "1.8.0",
+	"LoadPriority": 3,
+	"RequiredOnClient": false,
+	"Localisation": [
+		"resource/partyup_fd_%language%.txt"
+	],
+	"Dependencies": {
+		"PARTYUP_MOD": "PartyUp"
+	},
+	"Scripts": [
+		{
+			"Path": "gamemodes/partyup_fd_map.nut",
+			"RunOn": "SERVER && MP"
+		},
+		{
+			"Path": "gamemodes/partyup_fd_harvester.nut",
+			"RunOn": "SERVER && MP"
+		},
+		{
+			"Path": "gamemodes/partyup_fd_enemies.nut",
+			"RunOn": "SERVER && MP"
+		},
+		{
+			"Path": "gamemodes/partyup_fd_waves.nut",
+			"RunOn": "SERVER && MP"
+		},
+		{
+			"Path": "gamemodes/partyup_fd_shop.nut",
+			"RunOn": "SERVER && MP"
+		},
+		{
+			"Path": "client/cl_partyup_fd_lobby.nut",
+			"RunOn": "CLIENT && MP",
+			"ClientCallback": {
+				"After": "PartyUp_FrontierDefenseLobbyInit"
+			}
+		},
+		{
+			"Path": "ui/partyup_fd_menu.nut",
+			"RunOn": "UI",
+			"UICallback": {
+				"After": "PartyUp_FrontierDefenseMenuInit"
+			}
+		}
+	]
+}

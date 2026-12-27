@@ -5,23 +5,35 @@
 //! friends) run side by side; anything that changes files is a job, one at a time, with progress
 //! and usually a Cancel button. Everything reports back through one channel.
 
+mod add;
+mod check;
+mod fix;
 mod home;
+mod leave;
 mod mods;
 mod more;
+mod pad;
 mod servers;
+mod start;
+mod steer;
 mod versions;
 
 use crate::core::*;
 use crate::deps::*;
 use crate::health::{self, Broken, Health};
-use crate::http::{size_text, CANCELLED};
+use crate::http::{size_text, cancelled};
 use crate::link::{Link, State, Step, Where};
 use crate::modman::{self, Entry, Place, Removed};
 use crate::northstar::*;
+use crate::profiles::{self, Profiles};
+use crate::proton::{self, Ge, Proton};
 use crate::servers::{self as live, Plan, Server};
-use crate::sys;
+use crate::sources::Newest;
+use crate::{steam, sys};
 use crate::theme::{self, *};
 use crate::thunderstore::{self, Catalog, Pick};
+pub use start::finish_watching;
+use start::Target;
 use eframe::egui::{self, pos2, vec2, Align, Align2, Color32, Key, Layout, Margin, Rect, RichText, Sense, Stroke};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -39,20 +51,46 @@ pub enum Tab {
     Network,
     Tools,
     Labs,
+    /// Behind a button on Tools.
+    Leave,
+    /// Behind a button on Home.
+    Check,
+}
+
+/// Where Escape goes from a page that isn't in the list on the left.
+fn behind_page(tab: Tab) -> Option<Tab> {
+    match tab {
+        Tab::Leave => Some(Tab::Tools),
+        Tab::Check => Some(Tab::Home),
+        _ => None,
+    }
 }
 
 /// How long the game can take from being started to showing up as running for good.
 const STARTING: Duration = Duration::from_secs(120);
 
-const TABS: [(Tab, &str, &str); 7] = [
-    (Tab::Home, icon::HOUSE, "Home"),
-    (Tab::Servers, icon::SERVER, "Servers"),
-    (Tab::Mods, icon::PUZZLE, "Mods"),
-    (Tab::Versions, icon::LAYERS, "Versions"),
-    (Tab::Network, icon::ACTIVITY, "Network"),
-    (Tab::Tools, icon::WRENCH, "Tools"),
-    (Tab::Labs, icon::BUG, "Labs & Bug Reports"),
-];
+/// The layer with the short messages at the bottom.
+const TOASTS: &str = "toasts";
+
+const STREAMER: &str = "StreamerMode";
+
+const TABS: [Tab; 7] = [Tab::Home, Tab::Servers, Tab::Mods, Tab::Versions, Tab::Network, Tab::Tools, Tab::Labs];
+
+impl Tab {
+    fn look(self) -> (&'static str, &'static str) {
+        match self {
+            Tab::Home => (icon::HOUSE, t!("app.home")),
+            Tab::Servers => (icon::SERVER, t!("common.servers")),
+            Tab::Mods => (icon::PUZZLE, t!("common.mods")),
+            Tab::Versions => (icon::LAYERS, t!("common.versions")),
+            Tab::Network => (icon::ACTIVITY, t!("common.network")),
+            Tab::Tools => (icon::WRENCH, t!("common.tools")),
+            Tab::Labs => (icon::BUG, t!("common.labs_bug_reports")),
+            Tab::Leave => (icon::TRASH, t!("leave.uninstall")),
+            Tab::Check => (icon::ACTIVITY, t!("check.pc_check")),
+        }
+    }
+}
 
 /// Things that change files in the game folder, or start the game. Titanfall 2 has to be closed.
 #[derive(Clone)]
@@ -60,15 +98,25 @@ pub enum Action {
     InstallRelease(Release),
     /// A PartyUp package zip from disk (offline installs).
     InstallZip(PathBuf),
-    /// Northstar itself, from GitHub.
-    InstallNorthstar(NorthstarRelease),
+    /// Northstar itself, from GitHub. `over`: the newest one, if this is another. It isn't offered then,
+    /// until there's a newer one still.
+    InstallNorthstar { new: NorthstarRelease, over: String },
     /// Home's one button: Northstar, PartyUp, and last the manager itself (which restarts it).
-    InstallEverything { northstar: Option<NorthstarRelease>, partyup: Option<Release>, manager: Option<Release> },
+    InstallEverything(Box<Needs>),
     Restore,
-    Uninstall { remove_settings: bool },
+    /// Takes PartyUp out, or everything. See leave.rs.
+    Leave(crate::leave::How),
     RemoveStrays,
+    /// Home's Fix Problems. See fix.rs.
+    Fix(Box<fix::Fix>),
     /// Thunderstore packages: installs and updates.
-    GetMods { title: String, picks: Vec<Pick> },
+    /// `update`: these are newer versions of mods you have.
+    GetMods { title: String, picks: Vec<Pick>, update: bool },
+    /// A mod from a file or a link, and the packages it needs.
+    AddMod(add::Offer, Vec<Pick>),
+    /// A profile of another mod manager.
+    MoveIn(Place),
+    Profile(add::Change),
     SwitchMod(Entry, bool),
     RemoveMod(Entry),
     UndoRemove(Removed),
@@ -77,24 +125,44 @@ pub enum Action {
     /// The game is running with everything the server needs: PartyUp joins from where you are.
     JoinNow { server: Server, password: String, link: Link, sync: bool },
     Play,
+    /// Titanfall 2 without Northstar.
+    PlayOfficial,
+    /// Puts `-northstar` in Steam's launch options, or takes it out. Restarts Steam.
+    LetSteam(bool),
+    /// The manager in Steam's library and the app menu, or out of them.
+    Library(bool),
+    RestartSteam,
+    /// Steam's settings from before that.
+    SteamBack,
 }
 
 impl Action {
     fn describe(&self) -> String {
         match self {
-            Action::InstallZip(p) => format!("Installing PartyUp from {}", p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
-            Action::InstallRelease(r) => format!("Installing PartyUp {}", r.label),
-            Action::InstallNorthstar(n) => format!("Installing Northstar {}", n.version),
-            Action::InstallEverything { .. } => "Installing everything".into(),
-            Action::Restore => "Restoring the previous version".into(),
-            Action::Uninstall { .. } => "Uninstalling PartyUp".into(),
-            Action::RemoveStrays => "Removing old PartyUp copies".into(),
+            Action::InstallZip(p) => t!("app.installing_partyup_from", file = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()),
+            Action::InstallRelease(r) => t!("app.installing_partyup", r = r.label),
+            Action::InstallNorthstar { new, .. } => t!("app.installing_northstar", version = new.version),
+            Action::InstallEverything(n) if n.only_setup() => t!("app.setting_up_titanfall_2_for").into(),
+            Action::InstallEverything(_) => t!("app.installing_everything").into(),
+            Action::Library(on) => if *on { t!("app.adding_the_manager_to_steams") } else { t!("app.taking_the_manager_out_of") }.into(),
+            Action::RestartSteam => t!("app.restarting_steam").into(),
+            Action::Restore => t!("app.restoring_the_previous_version").into(),
+            Action::Leave(_) => t!("leave.uninstalling").into(),
+            Action::RemoveStrays => t!("app.removing_old_partyup_copies").into(),
+            Action::Fix(_) => t!("fix.looking_for_problems").into(),
             Action::GetMods { title, .. } => title.clone(),
-            Action::SwitchMod(e, on) => format!("Switching {} {}", e.title, if *on { "on" } else { "off" }),
-            Action::RemoveMod(e) => format!("Removing {}", e.title),
-            Action::UndoRemove(r) => format!("Putting {} back", r.title),
-            Action::Join { server, .. } | Action::JoinNow { server, .. } => format!("Joining {}", server.name),
-            Action::Play => "Starting Titanfall 2".into(),
+            Action::AddMod(o, _) => t!("common.installing", title = o.found.title),
+            Action::MoveIn(p) => t!("app.copying", p = p.label()),
+            Action::Profile(_) => t!("app.changing_the_profile").into(),
+            Action::SwitchMod(e, true) => t!("app.switching_on", title = e.title),
+            Action::SwitchMod(e, false) => t!("app.switching_off", title = e.title),
+            Action::RemoveMod(e) => t!("app.removing", title = e.title),
+            Action::UndoRemove(r) => t!("app.putting_back", title = r.title),
+            Action::Join { server, .. } | Action::JoinNow { server, .. } => t!("app.joining", server = server.name),
+            Action::Play => t!("common.starting_titanfall_2").into(),
+            Action::PlayOfficial => t!("app.starting_titanfall_2_without_northstar").into(),
+            Action::LetSteam(_) => t!("app.changing_steams_launch_options").into(),
+            Action::SteamBack => t!("app.putting_steams_settings_back").into(),
         }
     }
 }
@@ -106,6 +174,8 @@ pub struct Outcome {
     text: String,
     /// Remembered as the installed PartyUp version ("" clears it).
     label: Option<String>,
+    /// Steam had a question before it started the game.
+    asked: bool,
     then: Then,
 }
 
@@ -121,6 +191,18 @@ enum Then {
     Asked(String),
     /// A bug report to show in its folder.
     Reveal(PathBuf),
+    /// Goes on with this.
+    Do(Action),
+    /// Everything went in, and the new GE-Proton counts once Steam has restarted.
+    SteamLater,
+    /// Stays on the screen until you close it.
+    Say,
+    /// A mod was looked at and can be installed.
+    Offered(add::Offer),
+    /// Plays with the game's own folder from now on.
+    GameFolder,
+    /// PartyUp is out, and the manager with it if you wanted that.
+    Gone(crate::leave::How),
 }
 
 fn done(title: impl Into<String>, text: impl Into<String>) -> Result<Outcome, String> {
@@ -132,7 +214,9 @@ enum Msg {
     Step(String, Option<f32>),
     Done(Result<Outcome, String>),
     Releases(Result<Vec<Release>, String>),
-    Northstar(Result<NorthstarRelease, String>),
+    Northstar(Result<Vec<NorthstarRelease>, String>),
+    /// The newest releases of mods that came from a link, by the project's page.
+    Sources(Vec<(String, Arc<Newest>)>),
     Servers(Result<Vec<Server>, String>),
     Catalog(Result<Arc<Catalog>, String>, bool),
     Friends(Option<Vec<String>>),
@@ -140,6 +224,8 @@ enum Msg {
     Firewall(bool),
     /// Nothing if the check itself broke.
     Network(Option<NetCheck>),
+    Proton(Result<Ge, String>),
+    Pc(Box<crate::check::Check>),
 }
 
 /// Sends results to the window and wakes it up.
@@ -173,17 +259,20 @@ impl Worker {
     fn cancelled(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)
     }
+    fn say(&self, text: impl Into<String>) {
+        self.bus.send(Msg::Log(text.into()));
+    }
     /// Progress for one download, passed to the http functions.
     fn download(&self, what: &str) -> impl FnMut(u64, Option<u64>) -> bool + '_ {
-        self.step(&format!("Downloading {what}"));
+        self.step(&t!("app.downloading", what));
         let what = what.to_string();
         let mut last = Instant::now() - Duration::from_secs(1);
         move |so_far, total| {
             if last.elapsed() > Duration::from_millis(80) {
                 last = Instant::now();
                 let text = match total {
-                    Some(t) => format!("Downloading {what}: {} of {}", size_text(so_far), size_text(t)),
-                    None => format!("Downloading {what}: {}", size_text(so_far)),
+                    Some(t) => t!("app.downloading_of", what, so_far = size_text(so_far), total = size_text(t)),
+                    None => t!("app.downloading_2", what, so_far = size_text(so_far)),
                 };
                 self.bus.send(Msg::Step(text, total.map(|t| so_far as f32 / t.max(1) as f32)));
             }
@@ -197,12 +286,33 @@ struct Job {
     step: String,
     fraction: Option<f32>,
     cancel: Option<Arc<AtomicBool>>,
+    /// The game starts at the end of it.
+    plays: bool,
 }
 
 enum Modal {
     GameRunning(Action),
-    ConfirmUninstall,
-    Message { title: String, text: String },
+    /// A question with a few answers.
+    Ask { title: String, text: String, answers: Vec<(Kind, String, Answer)> },
+    /// `details`: what a program said about it, behind a button.
+    Message { title: String, text: String, details: String, open: bool },
+    Type(add::Question),
+    /// Profiles of other mod managers, and how many mods they have.
+    MoveIn(Vec<(usize, Place)>),
+}
+
+#[derive(Clone)]
+enum Answer {
+    Do(Action),
+    /// The same, after closing the game.
+    Again(Action),
+    /// Shows Tools.
+    Tools,
+    /// Shows the game.
+    Game,
+    /// Takes Thunderstore's install button.
+    Button,
+    No,
 }
 
 struct Toast {
@@ -220,16 +330,28 @@ enum Picture {
 }
 
 /// What's missing or out of date.
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Needs {
     northstar: Option<NorthstarRelease>,
     partyup: Option<Release>,
     manager: Option<Release>,
+    proton: Option<Ge>,
+    /// Linux, before the first start: what Steam has to be told.
+    steam: Vec<steam::Change>,
 }
 
 impl Needs {
     fn any(&self) -> bool {
-        self.northstar.is_some() || self.partyup.is_some() || self.manager.is_some()
+        self.northstar.is_some() || self.partyup.is_some() || self.manager.is_some() || self.proton.is_some() || !self.steam.is_empty()
+    }
+
+    /// Nothing that touches the game's files.
+    fn beside_the_game(&self) -> bool {
+        self.northstar.is_none() && self.partyup.is_none()
+    }
+
+    fn only_setup(&self) -> bool {
+        !self.steam.is_empty() && self.beside_the_game() && self.manager.is_none()
     }
 }
 
@@ -247,6 +369,7 @@ pub struct App {
     build: Option<String>,
     northstar: Option<String>,
     entries: Vec<Entry>,
+    profiles: Profiles,
     doubled: Vec<String>,
     health: Health,
     /// The mod that kept the game from loading last time.
@@ -264,12 +387,16 @@ pub struct App {
     asked: Option<String>,
     /// When the game was last up or being started.
     last_game: Instant,
+    /// An install that stopped between two versions, because files are in use: what's in the way, and
+    /// when it was tried last.
+    halfway: Option<(String, Instant)>,
     disabled: bool,
     backup: Option<String>,
     strays: usize,
     firewall: Option<bool>,
     steam: (bool, bool),
     ea: (bool, bool),
+    starts: start::Here,
     last_refresh: Instant,
     last_scan: Instant,
     last_look: Instant,
@@ -279,7 +406,9 @@ pub struct App {
     // ---- online
     releases: Option<Result<Vec<Release>, String>>,
     checking_releases: bool,
-    ns_latest: Option<Result<NorthstarRelease, String>>,
+    northstars: Option<Result<Vec<NorthstarRelease>, String>>,
+    /// The newest Northstar at the time you picked another one.
+    passed_over: String,
     checking_northstar: bool,
     servers: Option<Vec<Server>>,
     servers_error: Option<String>,
@@ -288,9 +417,31 @@ pub struct App {
     catalog: Option<Arc<Catalog>>,
     catalog_error: Option<String>,
     checking_catalog: bool,
+    sources: HashMap<String, Arc<Newest>>,
+    /// From Thunderstore's website.
+    wanted: Option<add::Wanted>,
+    pad: pad::Pad,
+    /// The newest GE-Proton there is.
+    ge: Option<Ge>,
+    /// What Steam still has to be told, before the first start.
+    steam_left: Vec<steam::Change>,
+    /// What's left to do in Steam on Linux.
+    proton: Option<Proton>,
+    /// The manager is in Steam's library.
+    in_library: bool,
+    /// Whether the manager has Thunderstore's button, and who gets the links for other games. Looked up
+    /// when Tools is opened.
+    button: Option<(bool, Option<String>)>,
     friends: Option<Vec<String>>,
+    /// Streamer Mode: no names of friends.
+    streamer: bool,
+    /// The settings the game has, too, and when it last looked at them.
+    shared: crate::shared::Shared,
+    last_shared: Option<Instant>,
     checking_friends: bool,
     last_friends: Option<Instant>,
+    /// When everything was last checked for updates.
+    last_check: Instant,
 
     // ---- the window
     tab: Tab,
@@ -298,6 +449,8 @@ pub struct App {
     log: Vec<String>,
     show_log: bool,
     modal: Option<Modal>,
+    /// What had the keyboard before the question that's open. It gets it back.
+    before_modal: Option<Option<egui::Id>>,
     toasts: Vec<Toast>,
     pictures: HashMap<String, Picture>,
     want_picture: Sender<String>,
@@ -306,18 +459,27 @@ pub struct App {
     last_size: egui::Vec2,
 
     // ---- choices
+    target: Target,
     channel: String,
     manager_track: String,
     minimize: bool,
     /// First run: install everything once GitHub answers.
     auto_install: bool,
-    remove_settings: bool,
+    /// Home's step that you went to get something for.
+    went_for: Option<home::Next>,
+    /// The manager itself was taken out. Only this window is left of it.
+    gone: Option<crate::leave::How>,
     net: Option<NetCheck>,
     net_asked: bool,
     checking_net: bool,
     servers_ui: servers::View,
     mods_ui: mods::View,
     versions_ui: versions::View,
+    leave_ui: leave::View,
+    /// What this PC can do. None until it was looked at.
+    pc: Option<Box<crate::check::Check>>,
+    checking_pc: bool,
+    check_ui: check::View,
 }
 
 impl App {
@@ -344,6 +506,7 @@ impl App {
             build: None,
             northstar: None,
             entries: Vec::new(),
+            profiles: Profiles::default(),
             doubled: Vec::new(),
             health: Health::default(),
             broken: None,
@@ -355,19 +518,22 @@ impl App {
             last_state: long_ago,
             asked: None,
             last_game: long_ago,
+            halfway: None,
             disabled: false,
             backup: None,
             strays: 0,
             firewall: None,
             steam: (false, false),
             ea: (false, false),
+            starts: Default::default(),
             last_refresh: long_ago,
             last_scan: long_ago,
             last_look: long_ago,
             seen: Default::default(),
             releases: None,
             checking_releases: false,
-            ns_latest: None,
+            northstars: None,
+            passed_over: String::new(),
             checking_northstar: false,
             servers: None,
             servers_error: None,
@@ -376,41 +542,64 @@ impl App {
             catalog: None,
             catalog_error: None,
             checking_catalog: false,
+            sources: HashMap::new(),
+            wanted: None,
+            pad: pad::Pad::new(&cc.egui_ctx),
+            ge: None,
+            in_library: false,
+            button: None,
+            steam_left: Vec::new(),
+            proton: None,
             friends: None,
+            streamer: sys::setting(STREAMER).as_deref() == Some("on"),
+            shared: Default::default(),
+            last_shared: None,
             checking_friends: false,
             last_friends: None,
+            last_check: Instant::now(),
             tab: Tab::Home,
             job: None,
             log: Vec::new(),
             show_log: false,
             modal: None,
+            before_modal: None,
             toasts: Vec::new(),
             pictures: HashMap::new(),
             dropped: None,
             last_size: egui::Vec2::ZERO,
+            target: Target::saved(),
             channel: default_channel(),
             manager_track: manager_track(),
             minimize: sys::setting("WhenPlaying").as_deref() == Some("minimize"),
             auto_install,
-            remove_settings: false,
+            went_for: None,
+            gone: None,
             net: None,
             net_asked: false,
             checking_net: false,
             servers_ui: Default::default(),
             mods_ui: Default::default(),
             versions_ui: Default::default(),
+            leave_ui: Default::default(),
+            pc: None,
+            checking_pc: false,
+            check_ui: Default::default(),
         };
+        app.read_options();
+        app.game = game.clone();
+        // Before anything looks at what's installed.
+        app.finish_halfway();
         app.set_game(game);
-        app.check_online();
-        app.check_northstar();
+        app.check_updates();
         app.check_servers();
         app.check_catalog(false);
+        app.check_pc();
         let bus = app.bus.clone();
         std::thread::spawn(move || bus.send(Msg::Firewall(firewall_rule_exists())));
         if app.game.is_none() {
-            app.log("Titanfall 2 wasn't found. Install it in Steam, or choose its folder on Home or under Tools > Folders.");
+            app.log(t!("app.titanfall_2_wasnt_found_install"));
         } else if auto_install {
-            let msg = format!("First run: Northstar and the newest PartyUp {} build install once GitHub answers.", app.channel);
+            let msg = t!("app.first_run_northstar_and_the", channel = app.channel);
             app.log(msg);
         }
         app
@@ -423,11 +612,34 @@ impl App {
         self.find_places();
         let saved = sys::setting("PlayWith").map(PathBuf::from);
         self.place = self.places.iter().find(|p| Some(&p.r2) == saved.as_ref()).or(self.places.first()).cloned();
-        if let Some(p) = &self.place {
-            modman::clean_up(&p.r2);
+        // The game's own folder had its turn. For a profile, the next install says what's in the way.
+        if let Some(p) = self.place.as_ref().filter(|p| p.manager.is_some()) {
+            let _ = modman::clean_up(&p.r2);
         }
         self.refresh();
         self.scan();
+    }
+
+    /// Goes on with an install that stopped between two versions.
+    fn finish_halfway(&mut self) {
+        let Some(game) = &self.game else { return };
+        let was = self.halfway.is_some();
+        match finish_installs(game) {
+            Ok(()) => {
+                self.halfway = None;
+                if was {
+                    self.log(t!("app.the_install_that_stopped_halfway"));
+                    self.toast(t!("app.the_install_is_finished"), t!("app.everything_is_in_its_place"), true, None);
+                }
+            }
+            Err(e) => {
+                if !was {
+                    self.log(t!("app.an_install_is_halfway", n = e.replace('\n', " ")));
+                    self.toast(t!("app.an_install_isnt_finished"), t!("app.some_files_are_still_in"), false, None);
+                }
+                self.halfway = Some((e, Instant::now()));
+            }
+        }
     }
 
     fn find_places(&mut self) {
@@ -442,7 +654,7 @@ impl App {
     fn choose_place(&mut self, place: Place) {
         // The game folder is the default, so it isn't written down.
         sys::set_setting("PlayWith", &if place.manager.is_some() { place.r2.display().to_string() } else { String::new() });
-        modman::clean_up(&place.r2);
+        let _ = modman::clean_up(&place.r2);
         self.place = Some(place);
         self.refresh();
         self.scan();
@@ -459,17 +671,21 @@ impl App {
         let was_up = self.game_up();
         self.running = running_game_processes();
         self.northstar = self.game.as_deref().and_then(northstar_version);
-        let root = self.place.as_ref().map(|p| p.root());
-        self.installed = root.as_deref().and_then(installed_version);
-        self.build = root.as_deref().and_then(installed_label);
+        self.passed_over = passed_over();
+        let r2 = self.r2();
+        self.installed = r2.as_deref().and_then(installed_version);
+        self.build = r2.as_deref().and_then(installed_label);
         self.disabled = self.place.as_ref().map(|p| is_disabled(&p.r2)).unwrap_or(false) && self.installed.is_some();
-        self.backup = root.as_deref().and_then(backup_label);
-        self.strays = root.as_deref().map(|r| stray_copies(r).len()).unwrap_or(0);
+        self.backup = r2.as_deref().and_then(backup_label);
+        self.strays = r2.as_deref().map(|r| stray_copies(r).len()).unwrap_or(0);
         self.steam = (steam_installed(), steam_running());
         self.ea = (ea_installed(), ea_running());
+        self.look_at_steam();
         self.game_closed();
         if was_up && !self.game_up() {
             self.look_at_log();
+            // A match in split screen says more than any guess.
+            self.check_pc();
         }
     }
 
@@ -484,7 +700,11 @@ impl App {
         if let Some(l) = &self.link {
             l.forget_state();
         }
-        if self.busy() || self.last_game.elapsed() < STARTING {
+        if self.busy() {
+            return;
+        }
+        self.catch_up();
+        if self.last_game.elapsed() < STARTING {
             return;
         }
         self.asked = None;
@@ -503,14 +723,14 @@ impl App {
         if self.asked.as_ref() == Some(&new.ask) && !matches!(new.step, Step::Joining | Step::Asking) {
             self.asked = None;
             match new.step {
-                Step::Joined => self.log(format!("Joined {}.", new.joining)),
+                Step::Joined => self.log(t!("app.joined", joining = new.joining)),
                 // PartyUp 1.7.0-labs.3 can miss that it got in, when the server has a long name.
-                Step::Failed if new.in_match() && new.server == new.joining => self.log(format!("Joined {}.", new.joining)),
+                Step::Failed if new.in_match() && new.server == new.joining => self.log(t!("app.joined", joining = new.joining)),
                 Step::Failed => {
-                    self.log(format!("Couldn't join {}: {}", new.joining, new.why));
-                    self.toast("Couldn't Join", format!("{}\n{}", new.joining, new.why), false, None);
+                    self.log(t!("app.couldnt_join", joining = new.joining, why = new.why));
+                    self.toast(t!("app.couldnt_join_2"), format!("{}\n{}", new.joining, new.why), false, None);
                 }
-                _ => self.log(format!("Didn't join {}.", new.joining)),
+                _ => self.log(t!("app.didnt_join", joining = new.joining)),
             }
         }
         self.state = Some(new);
@@ -526,6 +746,7 @@ impl App {
             self.entries.iter_mut().filter(|e| e.is_partyup() && e.package.is_some()).for_each(|e| e.version = label.clone());
         }
         self.doubled = modman::doubled(&self.entries);
+        self.profiles = self.r2().filter(|_| self.has_profiles()).map(|r| Profiles::load(&r)).unwrap_or_default();
         self.look_at_log();
         self.link = self.r2().and_then(|r| Link::find(&r, &self.entries));
         self.work_out();
@@ -543,19 +764,19 @@ impl App {
         let what = match (ours, &self.build) {
             (true, Some(build)) => {
                 save_bad_build(build);
-                format!("PartyUp {build}")
+                t!("common.partyup", build)
             }
             _ => broken.name.clone(),
         };
-        let title = if broken.menus { "The Game's Menus Didn't Load" } else { "Your Last Match Didn't Load" };
+        let title = if broken.menus { t!("common.the_games_menus_didnt_load") } else { t!("common.your_last_match_didnt_load") };
         self.log(format!("{title}: {what}."));
         if self.tab != Tab::Home {
-            self.toast(title, format!("It was {what}. See Home for what you can do."), false, None);
+            self.toast(title, t!("app.it_was_see_home_for", what), false, None);
         }
     }
 
     fn game_up(&self) -> bool {
-        self.running.iter().any(|n| n != "the PartyUp helper")
+        self.running.iter().any(|n| n != helper())
     }
 
     /// How the installed PartyUp relates to GitHub's releases and the channel you picked.
@@ -569,15 +790,15 @@ impl App {
     }
 
     fn pick_folder(&mut self) {
-        let Some(picked) = sys::pick_folder("Select your Titanfall 2 folder (the one with Titanfall2.exe)", self.game.as_deref()) else { return };
+        let Some(picked) = sys::pick_folder(t!("app.select_your_titanfall_2_folder"), self.game.as_deref()) else { return };
         let is_r2 = picked.file_name().map(|n| n.eq_ignore_ascii_case("R2Northstar")).unwrap_or(false);
         let game = if is_r2 { picked.parent().map(Path::to_path_buf).unwrap_or(picked) } else { picked };
         if is_titanfall_dir(&game) {
             save_game_dir(&game);
-            self.log(format!("Titanfall 2 folder: {}", game.display()));
+            self.log(t!("app.titanfall_2_folder", game = game.display()));
             self.set_game(Some(game));
         } else {
-            self.error("Titanfall 2 Isn't in That Folder", format!("{}\n\nPick the Titanfall 2 folder: the one that contains Titanfall2.exe.", game.display()));
+            self.error(t!("app.titanfall_2_isnt_in_that"), t!("app.pick_the_titanfall_2_folder", game = game.display()));
         }
     }
 
@@ -585,6 +806,15 @@ impl App {
 
     fn channels(&self) -> Option<Channels> {
         self.releases.as_ref().and_then(|r| r.as_ref().ok()).map(|r| Channels::from(r.as_slice()))
+    }
+
+    /// Everything Home's button can update.
+    fn check_updates(&mut self) {
+        self.last_check = Instant::now();
+        self.check_online();
+        self.check_northstar();
+        self.check_proton();
+        self.check_sources();
     }
 
     fn check_online(&mut self) {
@@ -599,8 +829,23 @@ impl App {
         if !self.checking_northstar {
             self.checking_northstar = true;
             let bus = self.bus.clone();
-            std::thread::spawn(move || bus.send(Msg::Northstar(northstar_latest())));
+            std::thread::spawn(move || bus.send(Msg::Northstar(northstar_releases())));
         }
+    }
+
+    fn check_proton(&mut self) {
+        if sys::PROTON {
+            let bus = self.bus.clone();
+            std::thread::spawn(move || bus.send(Msg::Proton(proton::newest())));
+        }
+    }
+
+    /// Linux: which Proton the game has, and what Steam still needs.
+    fn look_at_proton(&mut self) {
+        self.proton = proton::look();
+        self.in_library = self.steam.0 && !steam::Change::Library(true).needed();
+        let ready = self.proton.as_ref().is_none_or(|p| p.picked() && sys::setting(proton::SET_UP).is_some());
+        self.steam_left = if ready { Vec::new() } else { proton::steam_needs() };
     }
 
     /// Runs next to everything else, so you can still play or install in the meantime.
@@ -665,26 +910,33 @@ impl App {
 
     /// What Home's button works from.
     fn needs(&self) -> Needs {
-        let target = self.channels().and_then(|c| c.newest_on(&self.channel)).filter(|r| self.build.is_none() || !held_back(&r.label, bad_build().as_deref()));
-        let partyup = target.filter(|r| self.build.as_deref().map(|h| version_cmp(&r.label, h).is_gt()).unwrap_or(true));
-        let latest = self.ns_latest.as_ref().and_then(|r| r.as_ref().ok()).cloned();
-        let northstar = latest.filter(|n| self.northstar.as_deref().map(|h| version_cmp(&n.version, h).is_gt()).unwrap_or(true));
+        let partyup = self.channels().and_then(|c| c.update(&self.channel, self.build.as_deref()));
+        let northstar = self.northstars.as_ref().and_then(|r| r.as_ref().ok()).and_then(|l| northstar_update(l, self.northstar.as_deref(), &self.passed_over)).cloned();
         let manager = self.releases.as_ref().and_then(|r| r.as_ref().ok()).and_then(|l| Channels::manager_update(l, &self.manager_track));
-        Needs { northstar, partyup, manager }
+        // The manager only looks after the GE-Proton that it put in itself.
+        let proton = self.ge.clone().filter(|g| self.proton.as_ref().is_some_and(|p| if p.uses_ours() { p.ours.as_deref().is_some_and(|v| g.newer_than(v)) } else { !p.picked() }));
+        Needs { northstar, partyup, manager, proton, steam: self.steam_left.clone() }
     }
 
-    /// Packages with a newer version on Thunderstore. PartyUp updates come from Home, by channel.
+    /// The newest Northstar that isn't a test version.
+    fn newest_northstar(&self) -> Option<&NorthstarRelease> {
+        newest_northstar(self.northstars.as_ref()?.as_ref().ok()?)
+    }
+
+    /// Packages with a newer version. PartyUp updates come from Home, by channel.
     fn find_updates(&self) -> Vec<(Entry, Pick)> {
-        let Some(c) = &self.catalog else { return Vec::new() };
         let mut out: Vec<(Entry, Pick)> = Vec::new();
         for e in self.entries.iter().filter(|e| !e.is_partyup()) {
             let Some(id) = &e.package else { continue };
+            if e.source.is_some() {
+                out.extend(self.newer_source(e).map(|p| (e.clone(), p)));
+                continue;
+            }
+            let Some(c) = &self.catalog else { continue };
             // With several versions installed on purpose (for servers), only the newest counts.
             let newest = !self.entries.iter().filter_map(|o| o.package.as_ref()).any(|o| o.same_package(id) && version_cmp(&o.version, &id.version).is_gt());
             if let (true, Some((p, v))) = (newest, c.update_for(id)) {
-                if let Some(new) = p.id(v) {
-                    out.push((e.clone(), Pick { id: new, url: v.url.clone(), size: v.size, sha256: None, needs_mod: None }));
-                }
+                out.extend(p.id(v).map(|new| (e.clone(), Pick::new(new, v))));
             }
         }
         out
@@ -701,16 +953,17 @@ impl App {
         if self.log.len() > 300 {
             self.log.remove(0);
         }
-        self.log.push(line.into());
+        self.log.push(in_full(&line.into()));
     }
 
     fn error(&mut self, title: impl Into<String>, text: impl Into<String>) {
-        self.modal = Some(Modal::Message { title: title.into(), text: text.into() });
+        let (text, details) = apart(&text.into());
+        self.modal = Some(Modal::Message { title: title.into(), text, details, open: false });
     }
 
     fn toast(&mut self, title: impl Into<String>, text: impl Into<String>, good: bool, undo: Option<Removed>) {
         let secs = if undo.is_some() || !good { 10 } else { 6 };
-        self.toasts.push(Toast { title: title.into(), text: text.into(), good, until: Instant::now() + Duration::from_secs(secs), undo });
+        self.toasts.push(Toast { title: title.into(), text: apart(&text.into()).0, good, until: Instant::now() + Duration::from_secs(secs), undo });
         if self.toasts.len() > 4 {
             self.toasts.remove(0);
         }
@@ -726,10 +979,10 @@ impl App {
         self.log(format!("{name}..."));
         let cancel = Arc::new(AtomicBool::new(false));
         let worker = Worker { bus: self.bus.clone(), cancel: cancel.clone() };
-        self.job = Some(Job { name: name.to_string(), step: String::new(), fraction: None, cancel: can_cancel.then_some(cancel) });
+        self.job = Some(Job { name: name.to_string(), step: String::new(), fraction: None, cancel: can_cancel.then_some(cancel), plays: false });
         std::thread::spawn(move || {
             // A bug in a job must not leave the window waiting forever.
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&worker))).unwrap_or_else(|_| Err("The manager hit a bug while doing that. Please make a bug report.".into()));
+            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| work(&worker))).unwrap_or_else(|_| Err(t!("app.the_manager_hit_a_bug").into()));
             worker.bus.send(Msg::Done(result));
         });
     }
@@ -741,50 +994,72 @@ impl App {
 
     /// `close`: you said yes to closing Titanfall 2 for this.
     fn go(&mut self, action: Action, close: bool) {
+        // This one works without the game, too.
+        if let Action::Leave(how) = action {
+            return self.leave(how, close);
+        }
         let (Some(game), Some(place)) = (self.game.clone(), self.place.clone()) else {
-            self.error("Titanfall 2 Not Found", "Choose your Titanfall 2 folder on the Home tab first.");
+            self.error(t!("app.titanfall_2_not_found"), t!("app.choose_your_titanfall_2_folder"));
             return;
         };
         if self.busy() {
             return;
         }
+        if self.halfway.is_some() && matches!(action, Action::Play | Action::PlayOfficial | Action::Join { .. }) {
+            self.finish_halfway();
+            if let Some((e, _)) = &self.halfway {
+                return self.error(t!("app.an_install_isnt_finished"), e.clone());
+            }
+        }
         // Updating only the manager doesn't touch the game's files, and neither does asking PartyUp.
-        let manager_only = matches!(&action, Action::InstallEverything { northstar: None, partyup: None, .. } | Action::JoinNow { .. });
+        let manager_only = match &action {
+            // Steam restarting would end the game.
+            Action::InstallEverything(n) => n.beside_the_game() && n.steam.is_empty(),
+            Action::JoinNow { .. } | Action::LetSteam(_) | Action::SteamBack | Action::Library(_) | Action::RestartSteam => true,
+            _ => false,
+        };
         self.running = running_game_processes();
         let close = close && self.game_up();
+        if !close && self.open_already(&action) {
+            return;
+        }
         if !manager_only {
             if close {
-                sys::kill(&["titanfall2.exe", "northstarlauncher.exe"]);
+                sys::kill(&GAME_PROGRAMS);
             } else if self.game_up() {
                 self.modal = Some(Modal::GameRunning(action));
                 return;
             }
             // Its files are replaced or it's about to be started again by the game.
-            sys::kill(&["partyupsteam.exe"]);
+            sys::kill(&[HELPER]);
         }
-        if let Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) = &action {
+        if let Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) | Action::Profile(_) = &action {
             if close {
                 if let Err(e) = wait_until_closed() {
-                    return self.error("That Didn't Work", e);
+                    return self.error(t!("common.that_didnt_work"), e);
                 }
             }
             return self.instant(action, &place.r2);
         }
-        if matches!(action, Action::Play | Action::Join { .. }) {
+        if matches!(action, Action::Play | Action::PlayOfficial | Action::Join { .. }) {
             (self.dropped, self.last_game) = (Some(Instant::now()), Instant::now());
         }
         let can_cancel = matches!(
             action,
-            Action::InstallRelease(_) | Action::InstallNorthstar(_) | Action::InstallEverything { .. } | Action::GetMods { .. } | Action::Join { .. } | Action::JoinNow { .. } | Action::Play
+            Action::InstallRelease(_) | Action::InstallNorthstar { .. } | Action::InstallEverything(_) | Action::GetMods { .. } | Action::AddMod(..) | Action::MoveIn(_) | Action::Join { .. } | Action::JoinNow { .. } | Action::Play | Action::PlayOfficial
         );
+        let plays = matches!(action, Action::Play | Action::PlayOfficial | Action::Join { .. } | Action::JoinNow { .. });
         let name = action.describe();
         self.spawn_job(&name, can_cancel, move |w| {
             if close {
-                w.step("Closing Titanfall 2");
+                w.step(t!("app.closing_titanfall_2"));
                 wait_until_closed()?;
             }
             run(w, action, &game, &place)
         });
+        if let Some(j) = &mut self.job {
+            j.plays = plays;
+        }
     }
 
     /// Mod switches and removals: done on the spot.
@@ -796,43 +1071,45 @@ impl App {
                     if entry.is_partyup() && !on {
                         crate::northstar::discord_back_on(r2);
                     }
-                    self.log(format!("{} is {}.", entry.title, if on { "on" } else { "off" }));
+                    self.log(if on { t!("app.is_switched_on", title = entry.title) } else { t!("app.is_switched_off", title = entry.title) });
                 }
-                Err(e) => self.error("Couldn't Switch That Mod", e),
+                Err(e) => self.error(t!("app.couldnt_switch_that_mod"), e),
             },
             Action::RemoveMod(entry) => match modman::remove(r2, &entry) {
                 Ok(removed) => {
                     if entry.is_partyup() {
                         crate::northstar::discord_back_on(r2);
                     }
-                    self.log(format!("Removed {} {}.", entry.title, entry.version));
-                    self.toast(format!("{} Removed", entry.title), "", true, Some(removed));
+                    self.log(t!("app.removed", title = entry.title, version = entry.version));
+                    self.toast(t!("app.removed_2", title = entry.title), "", true, Some(removed));
                 }
-                Err(e) => self.error("Couldn't Remove That Mod", e),
+                Err(e) => self.error(t!("app.couldnt_remove_that_mod"), e),
             },
             Action::UndoRemove(removed) => match modman::undo_remove(&removed) {
                 Ok(()) => {
-                    self.log(format!("{} is back.", removed.title));
-                    self.toast(format!("{} Is Back", removed.title), "", true, None);
+                    self.log(t!("app.is_back", title = removed.title));
+                    self.toast(t!("app.is_back_2", title = removed.title), "", true, None);
                 }
-                Err(e) => self.error("Couldn't Put That Mod Back", e),
+                Err(e) => self.error(t!("app.couldnt_put_that_mod_back"), e),
             },
+            Action::Profile(change) => self.change_profile(r2, change),
             _ => {}
         }
         self.refresh();
         self.scan();
     }
 
+    /// Everything that comes from somewhere else is there: the manager does the rest by itself.
     fn first_run_install(&mut self) {
-        if !self.auto_install || self.releases.is_none() || self.ns_latest.is_none() || self.busy() || self.game.is_none() {
+        if !self.auto_install || self.releases.is_none() || self.northstars.is_none() || self.busy() || self.game.is_none() || self.next_step().is_some() {
             return;
         }
         self.auto_install = false;
         let n = self.needs();
         if n.northstar.is_some() || n.partyup.is_some() {
-            self.start(Action::InstallEverything { northstar: n.northstar, partyup: n.partyup, manager: None });
+            self.start(Action::InstallEverything(Box::new(Needs { northstar: n.northstar, partyup: n.partyup, ..Default::default() })));
         } else if self.installed.is_none() {
-            let msg = format!("No {} build is online right now. Pick another channel on Versions, or use Tools > Install from a Zip File.", self.channel);
+            let msg = t!("app.no_build_is_online_right", channel = self.channel);
             self.log(msg);
         }
     }
@@ -852,26 +1129,30 @@ impl App {
                 Msg::Releases(r) => {
                     self.checking_releases = false;
                     self.log(match &r {
-                        Ok(l) => format!("Checked GitHub: {} PartyUp release{} found.", l.len(), if l.len() == 1 { "" } else { "s" }),
-                        Err(e) => format!("Couldn't check for PartyUp updates: {e}"),
+                        Ok(_) => t!("app.checked_github_partyup_releases_found").into(),
+                        Err(e) => t!("app.couldnt_check_for_partyup_updates", e),
                     });
                     // Keep an older list if this check failed.
                     if r.is_ok() || !matches!(self.releases, Some(Ok(_))) {
-                        self.releases = Some(r);
+                        self.releases = Some(r.map_err(|e| apart(&e).0));
                     }
                     self.first_run_install();
                 }
                 Msg::Northstar(r) => {
                     self.checking_northstar = false;
                     self.log(match &r {
-                        Ok(n) => format!("Checked GitHub: Northstar {} is the newest.", n.version),
-                        Err(e) => format!("Couldn't check for Northstar updates: {e}"),
+                        Ok(l) => t!("app.checked_github_northstar_is_the", version = l.iter().find(|n| !n.test).map(|n| n.version.as_str()).unwrap_or("?")),
+                        Err(e) => t!("app.couldnt_check_for_northstar_updates", e),
                     });
-                    if r.is_ok() || !matches!(self.ns_latest, Some(Ok(_))) {
-                        self.ns_latest = Some(r);
+                    if r.is_ok() || !matches!(self.northstars, Some(Ok(_))) {
+                        self.northstars = Some(r.map_err(|e| apart(&e).0));
                     }
                     self.first_run_install();
                 }
+                Msg::Proton(r) => match r {
+                    Ok(ge) => self.ge = Some(ge),
+                    Err(e) => self.log(t!("app.couldnt_check_for_ge_proton", e)),
+                },
                 Msg::Servers(r) => {
                     self.checking_servers = false;
                     match r {
@@ -881,9 +1162,9 @@ impl App {
                         }
                         Err(e) => {
                             if self.servers_error.is_none() {
-                                self.log(format!("Couldn't load the server list: {e}"));
+                                self.log(t!("app.couldnt_load_the_server_list", e));
                             }
-                            self.servers_error = Some(e);
+                            self.servers_error = Some(apart(&e).0);
                         }
                     }
                 }
@@ -892,19 +1173,24 @@ impl App {
                     match r {
                         Ok(c) => {
                             if !more {
-                                self.log(format!("Thunderstore: {} Northstar mods.", c.packages.len()));
+                                self.log(t!("app.thunderstore_northstar_mods", packages = c.packages.len()));
                             }
                             (self.catalog, self.catalog_error) = (Some(c), None);
                             self.mods_ui.stale();
                             self.work_out();
                         }
                         Err(e) => {
-                            self.log(format!("Couldn't load Thunderstore's mods: {e}"));
-                            self.catalog_error = Some(e);
+                            self.log(t!("app.couldnt_load_thunderstores_mods", e));
+                            self.catalog_error = Some(apart(&e).0);
                         }
                     }
                 }
+                Msg::Sources(found) => {
+                    self.sources.extend(found);
+                    self.work_out();
+                }
                 Msg::Friends(f) => (self.checking_friends, self.friends) = (false, f),
+                Msg::Pc(c) => (self.checking_pc, self.pc) = (false, Some(c)),
                 Msg::Icon(url, image) => {
                     let p = match image {
                         Some(i) => Picture::Ready(ctx.load_texture(&url, i, egui::TextureOptions::LINEAR)),
@@ -917,10 +1203,10 @@ impl App {
                     self.checking_net = false;
                     match n {
                         Some(n) => {
-                            self.log("Network check finished.");
+                            self.log(t!("app.network_check_finished"));
                             self.net = Some(n);
                         }
-                        None => self.toast("The Check Didn't Finish", "Try again. If it keeps happening, make a bug report.", false, None),
+                        None => self.toast(t!("app.the_check_didnt_finish"), t!("app.try_again_if_it_keeps"), false, None),
                     }
                 }
             }
@@ -933,16 +1219,19 @@ impl App {
         self.scan();
         let out = match result {
             Ok(out) => out,
-            Err(e) if e == CANCELLED => {
+            Err(e) if e == cancelled() => {
                 self.dropped = None;
-                self.log(format!("Cancelled: {name}."));
-                self.toast("Cancelled", format!("{name} was stopped."), true, None);
+                self.log(t!("app.cancelled", name));
+                self.toast(t!("app.cancelled_2"), t!("app.was_stopped", name), true, None);
                 return;
             }
             Err(e) => {
                 self.dropped = None;
-                self.log(format!("Failed: {}", e.replace('\n', " ")));
-                self.error("That Didn't Work", e);
+                self.log(t!("app.failed", n = e.replace('\n', " ")));
+                if crate::swap::halfway(&e) {
+                    self.halfway = Some((e.clone(), Instant::now()));
+                }
+                self.error(t!("common.that_didnt_work"), e);
                 return;
             }
         };
@@ -953,9 +1242,32 @@ impl App {
             save_game_dir(g);
         }
         match out.then {
-            Then::Nothing => {
-                self.log(format!("Done: {}.", out.title));
+            Then::Gone(how) if how.manager => self.gone = Some(how),
+            Then::Gone(_) => {
+                self.tab = Tab::Home;
+                self.log(t!("app.done", title = out.title));
                 self.toast(out.title, out.text, true, None);
+            }
+            Then::Nothing => {
+                self.log(t!("app.done", title = out.title));
+                self.toast(out.title, out.text, true, None);
+            }
+            Then::Say => {
+                self.log(format!("{}: {}", out.title, out.text.replace('\n', " ")));
+                self.error(out.title, out.text);
+            }
+            Then::Do(action) => self.start(action),
+            Then::Offered(offer) => self.offered(offer),
+            Then::GameFolder => {
+                if let Some(g) = &self.game {
+                    self.choose_place(Place::game(g));
+                }
+                self.log(t!("app.done", title = out.title));
+                self.toast(out.title, out.text, true, None);
+            }
+            Then::SteamLater => {
+                self.log(t!("app.done", title = out.title));
+                self.ask_restart(Action::RestartSteam, t!("app.steam_only_sees_the_new"));
             }
             Then::Asked(ask) => {
                 self.asked = Some(ask);
@@ -963,28 +1275,32 @@ impl App {
             }
             Then::Launched(ask) => {
                 (self.asked, self.last_game) = (ask, Instant::now());
+                self.on_its_way(out.asked);
                 self.log(out.title.clone());
                 self.toast(out.title, out.text, true, None);
-                if self.minimize {
+                if sys::gaming_mode() {
+                    // There, the window in front is the one that's seen.
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                } else if self.minimize {
                     ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
                 }
             }
             Then::Reveal(path) => {
-                self.log(format!("Saved {}", path.display()));
+                self.log(t!("app.saved", path = path.display()));
                 sys::reveal_file(&path);
                 self.toast(out.title, out.text, true, None);
             }
             Then::Restart(exe) => {
-                self.log("The new PartyUp Manager is in place. Restarting...");
+                self.log(t!("app.the_new_partyup_manager_is"));
                 // The new manager deletes this one once it has closed.
                 let mut cmd = std::process::Command::new(&exe);
                 cmd.arg("/manager");
-                if let Ok(me) = std::env::current_exe() {
+                if let Ok(me) = sys::own_file() {
                     cmd.arg("/replace").arg(me);
                 }
-                match cmd.spawn() {
+                match sys::hidden(&mut cmd).spawn() {
                     Ok(_) => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-                    Err(e) => self.error("Couldn't Start the New Manager", format!("It's saved here, so you can start it yourself:\n{}\n\n{e}", exe.display())),
+                    Err(e) => self.error(t!("app.couldnt_start_the_new_manager"), t!("app.its_saved_here_so_you", exe = exe.display(), e)),
                 }
             }
         }
@@ -1002,6 +1318,15 @@ impl App {
             }
             if !quiet && self.last_look.elapsed() > Duration::from_secs(5) {
                 self.last_look = Instant::now();
+                if self.game.is_none() {
+                    if let Some(found) = find_titanfall().filter(|g| is_titanfall_dir(g)) {
+                        self.set_game(Some(found));
+                    }
+                }
+                self.first_run_install();
+                if sys::PROTON {
+                    self.look_at_proton();
+                }
                 self.find_places();
                 let now = (self.r2(), self.r2().map(|r| modman::fingerprint(&r)).unwrap_or_default());
                 if now != self.seen || self.last_scan.elapsed() > Duration::from_secs(60) {
@@ -1011,6 +1336,21 @@ impl App {
                 }
             }
         }
+        if !self.game_up() && !self.busy() && self.halfway.as_ref().is_some_and(|(_, t)| t.elapsed() > Duration::from_secs(5)) {
+            self.finish_halfway();
+            self.refresh();
+            self.scan();
+        }
+        // The window can stay open for days. Never during a game, and sooner after there was no internet.
+        let none = matches!(self.releases, Some(Err(_))) || matches!(self.northstars, Some(Err(_)));
+        if !self.game_up() && !self.busy() && self.last_check.elapsed() > sys::hours(if none { 0.25 } else { 3.0 }) {
+            self.check_updates();
+        }
+        if self.last_shared.is_none_or(|t| t.elapsed() > Duration::from_secs(if quiet { 5 } else { 2 })) {
+            self.follow_game(ctx);
+        }
+        self.collect_link();
+        self.answer_link();
         // The list matters most while it's on screen.
         let watching = matches!(self.tab, Tab::Home | Tab::Servers) && focused;
         let every = Duration::from_secs(if watching { 30 } else { 180 });
@@ -1032,12 +1372,30 @@ impl App {
         ctx.request_repaint_after(Duration::from_millis(if quiet { 5000 } else { 1000 }));
     }
 
+    /// The settings PartyUp has in the game, too: what's changed on one side is on the other as well.
+    fn follow_game(&mut self, ctx: &egui::Context) {
+        self.last_shared = Some(Instant::now());
+        let game = self.game.clone();
+        if let Some(large) = self.shared.settle(game.as_deref(), pad::LARGE, &["auto", "on", "off"], self.pad.large.name()) {
+            self.set_large(ctx, pad::Large::named(&large));
+        }
+        if let Some(on) = self.shared.settle(game.as_deref(), STREAMER, &["off", "on"], if self.streamer { "on" } else { "off" }) {
+            self.set_streamer(on == "on");
+        }
+    }
+
+    fn set_streamer(&mut self, on: bool) {
+        self.streamer = on;
+        self.last_shared = None;
+        sys::set_setting(STREAMER, if on { "on" } else { "" });
+    }
+
     fn keys(&mut self, ctx: &egui::Context) {
         if self.modal.is_some() {
             return;
         }
         let numbers = [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7];
-        for (k, (tab, _, _)) in numbers.into_iter().zip(TABS) {
+        for (k, tab) in numbers.into_iter().zip(TABS) {
             if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, k)) {
                 self.tab = tab;
             }
@@ -1045,9 +1403,13 @@ impl App {
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::F5)) {
             self.check_everything();
         }
-        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
+        // An open menu takes it first.
+        if !egui::Popup::is_any_open(ctx) && ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)) {
             self.servers_ui.close();
             self.mods_ui.close();
+            if let Some(before) = behind_page(self.tab).filter(|_| !self.busy()) {
+                self.tab = before;
+            }
         }
     }
 
@@ -1055,15 +1417,15 @@ impl App {
     fn check_everything(&mut self) {
         // A game that was moved, or installed since. Not during a job, which is working in there.
         if !self.busy() && !self.game.as_deref().map(is_titanfall_dir).unwrap_or(false) {
-            let found = saved_game_dir().filter(|g| is_titanfall_dir(g)).or_else(|| find_titanfall().filter(|g| is_titanfall_dir(g)));
+            let found = game_dir();
             if found != self.game {
                 self.set_game(found);
             }
         }
-        self.check_online();
-        self.check_northstar();
+        self.check_updates();
         self.check_servers();
         self.check_catalog(true);
+        self.check_pc();
         if self.steam.1 {
             self.check_friends();
         }
@@ -1084,7 +1446,7 @@ impl App {
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.label(RichText::new("PartyUp").font(display(20.0)));
-                ui.label(small("Manager"));
+                ui.label(small(t!("common.manager")));
             });
         });
         ui.add_space(20.0);
@@ -1092,10 +1454,14 @@ impl App {
         let populated = self.servers.as_ref().map(|s| s.iter().filter(|s| s.players > 0).count()).unwrap_or(0);
         let updates = self.updates.len();
         let needs = self.needs().any();
-        for (tab, glyph, name) in TABS {
-            let on = self.tab == tab;
-            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 40.0), Sense::click());
+        for tab in TABS {
+            let (glyph, name) = tab.look();
+            let on = self.tab == tab || behind_page(self.tab) == Some(tab);
+            let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), theme::tap(40.0)), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, on, name));
+            if on {
+                self.pad.here = Some(resp.id);
+            }
             let hot = ui.ctx().animate_bool(resp.id, resp.hovered() || resp.has_focus());
             let p = ui.painter();
             p.rect_filled(rect, 0.0, if on { PANEL } else { mix(RAIL, PANEL, hot * 0.6) });
@@ -1132,37 +1498,14 @@ impl App {
             egui::Frame::new().inner_margin(Margin::symmetric(14, 0)).show(ui, |ui| {
                 ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
                     self.play_button(ui);
+                    self.profile_picker(ui);
                     if self.places.len() > 1 {
-                        self.place_picker(ui, "rail_place", ui.available_width());
-                        ui.label(small("Playing With"));
+                        self.place_picker(ui, t!("app.playing_with"), ui.available_width());
+                        ui.label(small(t!("app.playing_with")));
                     }
                 });
             });
         });
-    }
-
-    fn ready(&self) -> bool {
-        self.game.is_some() && self.northstar.is_some() && self.steam.0 && self.ea.0
-    }
-
-    fn play_button(&mut self, ui: &mut egui::Ui) {
-        let up = self.game_up();
-        let starting = matches!(&self.job, Some(j) if j.name == Action::Play.describe() || j.name.starts_with("Joining"));
-        if up {
-            if btn(Kind::Primary, "Back to Game").icon(icon::GAMEPAD).size(54.0, 18.0).width(ui.available_width()).tip("Brings Titanfall 2 to the front.").clicked(ui) {
-                sys::show_game();
-            }
-            return;
-        }
-        let tip = if !self.ready() {
-            "Install what's missing on Home first."
-        } else {
-            "Starts Steam and the EA app if they're closed, then Titanfall 2 with Northstar."
-        };
-        let b = btn(Kind::Primary, if starting { "Starting" } else { "Play" }).icon(icon::PLAY).size(54.0, 21.0).width(ui.available_width()).enabled(self.ready() && !self.busy()).tip(tip);
-        if b.clicked(ui) {
-            self.start(Action::Play);
-        }
     }
 
     fn place_picker(&mut self, ui: &mut egui::Ui, id: &str, width: f32) {
@@ -1180,24 +1523,24 @@ impl App {
             progress(ui, top, j.fraction, AMBER);
         }
         ui.horizontal(|ui| {
-            ui.set_height(38.0);
+            ui.set_height(theme::tap(38.0));
             ui.add_space(18.0);
             let mut stop = false;
             match &self.job {
                 Some(j) => {
                     ui.add(egui::Spinner::new().size(15.0).color(AMBER));
-                    line(ui, ui.available_width() - 260.0, if j.step.is_empty() { &j.name } else { &j.step }, semibold(14.0), TEXT);
+                    line(ui, ui.available_width() - 260.0 - self.pad.hints_width(), if j.step.is_empty() { &j.name } else { &j.step }, semibold(14.0), TEXT);
                     if let Some(c) = &j.cancel {
                         if c.load(Ordering::Relaxed) {
-                            ui.label(weak("Stopping..."));
+                            ui.label(weak(t!("app.stopping")));
                         } else {
-                            stop = btn(Kind::Quiet, "Cancel").size(28.0, 13.5).clicked(ui);
+                            stop = btn(Kind::Quiet, t!("common.cancel")).size(28.0, 13.5).clicked(ui);
                         }
                     }
                 }
                 None => {
-                    let last = self.log.last().cloned().unwrap_or_else(|| "Ready".into());
-                    line(ui, ui.available_width() - 150.0, &last, body(13.0), MIST);
+                    let last = self.log.last().cloned().unwrap_or_else(|| t!("app.ready").into());
+                    line(ui, ui.available_width() - 150.0 - self.pad.hints_width(), &last, body(13.0), MIST);
                 }
             }
             if stop {
@@ -1207,9 +1550,10 @@ impl App {
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(12.0);
-                if btn(Kind::Quiet, if self.show_log { "Hide Activity" } else { "Activity" }).icon(icon::HISTORY).size(28.0, 13.5).clicked(ui) {
+                if btn(Kind::Quiet, if self.show_log { t!("app.hide_activity") } else { t!("app.activity") }).icon(icon::HISTORY).size(28.0, 13.5).clicked(ui) {
                     self.show_log = !self.show_log;
                 }
+                self.pad_hints(ui);
             });
         });
         if self.show_log {
@@ -1233,23 +1577,23 @@ impl App {
         ctx.request_repaint_after(Duration::from_millis(250));
         let (mut close, mut undo) = (None, None);
         let lift = if self.show_log { -220.0 } else { -56.0 };
-        egui::Area::new(egui::Id::unique("toasts")).order(egui::Order::Foreground).anchor(Align2::LEFT_BOTTOM, vec2(232.0, lift)).show(ctx, |ui| {
+        egui::Area::new(egui::Id::unique(TOASTS)).order(egui::Order::Foreground).anchor(Align2::LEFT_BOTTOM, vec2(232.0, lift)).show(ctx, |ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             for (i, t) in self.toasts.iter().enumerate() {
                 let color = if t.good { GOOD } else { BAD };
                 let r = egui::Frame::new().fill(PLATE).stroke(Stroke::new(1.0, LINE)).shadow(egui::Shadow { offset: [0, 6], blur: 18, spread: 0, color: Color32::from_black_alpha(110) }).inner_margin(Margin { left: 18, right: 8, top: 10, bottom: 12 }).show(ui, |ui| {
                     ui.set_width(330.0);
                     ui.horizontal(|ui| {
-                        ui.label(glyph(if t.good { icon::OK } else { icon::FAIL }, 17.0, color));
+                        glyph(ui, if t.good { icon::OK } else { icon::FAIL }, 17.0, color);
                         line(ui, ui.available_width() - 40.0, &t.title, semibold(14.5), TEXT);
-                        if icon_btn(icon::X, "Close").size(26.0, 11.0).width(26.0).clicked(ui) {
+                        if icon_btn(icon::X, t!("common.close")).size(26.0, 11.0).width(26.0).clicked(ui) {
                             close = Some(i);
                         }
                     });
                     if !t.text.is_empty() {
                         ui.label(weak(&t.text));
                     }
-                    if t.undo.is_some() && btn(Kind::Action, "Undo").icon(icon::UNDO).size(30.0, 13.5).clicked(ui) {
+                    if t.undo.is_some() && btn(Kind::Action, t!("app.undo")).icon(icon::UNDO).size(30.0, 13.5).enabled(self.job.is_none()).clicked(ui) {
                         undo = Some(i);
                     }
                 });
@@ -1266,10 +1610,20 @@ impl App {
         }
     }
 
+    /// A question takes the keyboard, and gives it back to whatever had it.
+    fn keyboard(&mut self, ctx: &egui::Context) {
+        if self.modal.is_some() {
+            self.before_modal.get_or_insert_with(|| ctx.memory(|m| m.focused()));
+        } else if let Some(Some(id)) = self.before_modal.take() {
+            ctx.memory_mut(|m| m.request_focus(id));
+        }
+    }
+
     fn dialogs(&mut self, ctx: &egui::Context) {
-        let Some(modal) = self.modal.take() else { return };
+        let Some(mut modal) = self.modal.take() else { return };
         let mut keep = true;
         let (mut next, mut close) = (None, false);
+        let (mut answer, mut typed) = (None, false);
         let frame = egui::Frame::new().fill(PANEL).stroke(Stroke::new(1.0, LINE)).inner_margin(Margin::same(24)).shadow(egui::Shadow { offset: [0, 12], blur: 40, spread: 0, color: Color32::from_black_alpha(140) });
         let shown = egui::Modal::new(egui::Id::unique("dialog")).frame(frame).backdrop_color(Color32::from_black_alpha(150)).show(ctx, |ui| {
             ui.set_width(460.0);
@@ -1277,56 +1631,82 @@ impl App {
             let title = |ui: &mut egui::Ui, t: &str| {
                 ui.label(RichText::new(t).font(display(20.0)));
             };
-            match &modal {
+            match &mut modal {
+                Modal::Type(q) => {
+                    if let Some(go) = self.question(ui, q) {
+                        (typed, keep) = (go, false);
+                    }
+                }
+                Modal::MoveIn(list) => {
+                    if let Some(picked) = self.move_in_dialog(ui, list) {
+                        (next, keep) = (picked.map(Action::MoveIn), false);
+                    }
+                }
                 Modal::GameRunning(action) => {
-                    title(ui, "Titanfall 2 Is Running");
+                    title(ui, t!("app.titanfall_2_is_running"));
                     ui.label(match action {
-                        Action::Join { server, .. } if self.plans.get(&server.id).is_some_and(|p| p.changes()) => format!("{} needs other mods than the ones that are on now, and those only load when the game starts. It opens again and joins by itself.", server.name),
-                        Action::Join { .. } => "Only PartyUp 1.7 and newer can join from here while the game is open. Titanfall 2 opens again and joins by itself.".into(),
-                        _ => "Northstar keeps its mods and settings in use while the game is open, so it has to be closed for this.".to_string(),
+                        Action::Join { server, .. } if self.plans.get(&server.id).is_some_and(|p| p.changes()) => t!("app.needs_other_mods_than_the", server = server.name),
+                        Action::Join { .. } => t!("app.only_partyup_1_7_and").into(),
+                        _ => t!("app.northstar_keeps_its_mods_and").to_string(),
                     });
                     let party = self.state.as_ref().is_some_and(|s| s.party > 1);
-                    ui.label(if party { "Anything unsaved in a match is lost, and you leave your party." } else { "Anything unsaved in a match is lost." });
+                    ui.label(if party { t!("app.anything_unsaved_in_a_match") } else { t!("app.anything_unsaved_in_a_match_is_lost") });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        if btn(Kind::Primary, "Close Titanfall 2 and Continue").clicked(ui) {
+                        if btn(Kind::Primary, t!("app.close_titanfall_2_and_continue")).clicked(ui) {
                             (next, close) = (Some(action.clone()), true);
                             keep = false;
                         }
-                        if btn(Kind::Plain, "Cancel").clicked(ui) {
+                        if btn(Kind::Plain, t!("common.cancel")).clicked(ui) {
                             keep = false;
                         }
                     });
                 }
-                Modal::ConfirmUninstall => {
-                    title(ui, "Uninstall PartyUp?");
-                    ui.label(format!("This removes PartyUp from:\n{}", self.place.as_ref().map(|p| p.root().display().to_string()).unwrap_or_default()));
-                    if self.remove_settings {
-                        ui.label(RichText::new("Your settings, favorites and recent players are removed too.").color(STAR));
-                    }
+                Modal::Ask { title: t, text, answers } => {
+                    title(ui, t);
+                    ui.add(egui::Label::new(&*text).wrap());
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        if btn(Kind::Danger, "Uninstall PartyUp").clicked(ui) {
-                            next = Some(Action::Uninstall { remove_settings: self.remove_settings });
-                            keep = false;
-                        }
-                        if btn(Kind::Plain, "Cancel").clicked(ui) {
-                            keep = false;
+                        for (kind, name, what) in answers.iter() {
+                            if btn(*kind, name).clicked(ui) {
+                                (answer, keep) = (Some(what.clone()), false);
+                            }
                         }
                     });
                 }
-                Modal::Message { title: t, text } => {
+                Modal::Message { title: t, text, details, open } => {
                     title(ui, t);
-                    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| ui.add(egui::Label::new(text).selectable(true).wrap()));
+                    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                        ui.add(egui::Label::new(&*text).selectable(true).wrap());
+                        if *open {
+                            ui.add_space(4.0);
+                            ui.add(egui::Label::new(small(&*details)).selectable(true).wrap());
+                        }
+                    });
                     ui.add_space(4.0);
-                    if btn(Kind::Plain, "OK").width(90.0).clicked(ui) {
-                        keep = false;
-                    }
+                    ui.horizontal(|ui| {
+                        if btn(Kind::Plain, t!("app.ok")).width(90.0).clicked(ui) {
+                            keep = false;
+                        }
+                        if !details.is_empty() && !*open && btn(Kind::Quiet, t!("check.details")).clicked(ui) {
+                            *open = true;
+                        }
+                    });
                 }
             }
         });
         if keep && !shown.should_close() {
             self.modal = Some(modal);
+        } else if let (true, Modal::Type(q)) = (typed, modal) {
+            self.answered(q);
+        }
+        match answer {
+            Some(Answer::Do(a)) => next = Some(a),
+            Some(Answer::Again(a)) => (next, close) = (Some(a), true),
+            Some(Answer::Tools) => self.tab = Tab::Tools,
+            Some(Answer::Game) => sys::show_game(),
+            Some(Answer::Button) => self.take_button(),
+            Some(Answer::No) | None => {}
         }
         if let Some(a) = next {
             self.go(a, close);
@@ -1344,22 +1724,41 @@ fn wait_until_closed() -> Result<(), String> {
             return Ok(());
         }
     }
-    Err("Titanfall 2 didn't close. Close it yourself, then try again. If you started it as administrator, start the manager the same way.".into())
+    Err(if sys::PROTON { t!("app.titanfall_2_didnt_close_close") } else { t!("app.titanfall_2_didnt_close_close_it_yourself_then_try") }.into())
 }
 
 impl eframe::App for App {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
+        self.hands(ctx, raw);
+    }
+
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         self.receive(ctx);
+        if self.gone.is_some() {
+            return;
+        }
         self.keep_fresh(ctx);
         self.keys(ctx);
+        if let Some(text) = sys::not_here() {
+            self.error(t!("app.not_in_game_mode"), text);
+        }
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        self.keyboard(&ctx);
+        behind(ui, self.modal.is_some());
+        if self.gone.is_some() {
+            return self.goodbye(ui);
+        }
         egui::Panel::left("sidebar").exact_size(214.0).resizable(false).show_separator_line(false).frame(egui::Frame::new().fill(RAIL)).show(ui, |ui| self.sidebar(ui));
         egui::Panel::bottom("strip").resizable(false).show_separator_line(false).frame(egui::Frame::new().fill(RAIL)).show(ui, |ui| self.strip(ui));
         egui::CentralPanel::no_frame().frame(egui::Frame::new().fill(HULL)).show(ui, |ui| {
+            self.pad.page = ui.max_rect();
             let page = egui::Frame::new().inner_margin(Margin { left: 26, right: 26, top: 16, bottom: 0 });
+            if self.tab != Tab::Tools {
+                self.button = None;
+            }
             match self.tab {
                 // Home draws its picture edge to edge.
                 Tab::Home => self.home(ui),
@@ -1369,13 +1768,18 @@ impl eframe::App for App {
                 Tab::Network => page.show(ui, |ui| self.network_page(ui)).inner,
                 Tab::Tools => page.show(ui, |ui| self.tools_page(ui)).inner,
                 Tab::Labs => page.show(ui, |ui| self.labs_page(ui)).inner,
+                Tab::Leave => page.show(ui, |ui| self.leave_page(ui)).inner,
+                Tab::Check => page.show(ui, |ui| self.check_page(ui)).inner,
             }
         });
         self.show_toasts(&ctx);
+        self.keyboard(&ctx);
         self.dialogs(&ctx);
+        self.drops(&ctx);
 
         // Remember the window's size for next time.
-        let (size, maximized) = ctx.input(|i| (i.content_rect().size(), i.viewport().maximized.unwrap_or(false)));
+        let zoom = ctx.zoom_factor();
+        let (size, maximized) = ctx.input(|i| (i.content_rect().size() * zoom, i.viewport().maximized.unwrap_or(false) || i.viewport().fullscreen.unwrap_or(false)));
         if !maximized && (size - self.last_size).length() > 1.0 {
             if self.last_size != egui::Vec2::ZERO {
                 sys::set_setting("WindowSize", &format!("{:.0}x{:.0}", size.x, size.y));
@@ -1389,97 +1793,123 @@ impl eframe::App for App {
     }
 }
 
+pub use pad::SMALLEST;
+
 /// The window size from last time, if it still makes sense.
 pub fn saved_size() -> Option<[f32; 2]> {
     let s = sys::setting("WindowSize")?;
     let (w, h) = s.split_once('x')?;
     let (w, h): (f32, f32) = (w.parse().ok()?, h.parse().ok()?);
-    ((960.0..=4000.0).contains(&w) && (620.0..=2400.0).contains(&h)).then_some([w, h])
+    ((pad::SMALLEST[0]..=4000.0).contains(&w) && (pad::SMALLEST[1]..=2400.0).contains(&h)).then_some([w, h])
 }
 
 // ---------------------------------------------------------------- the work itself
 
 /// Runs an action on a job's thread. `place` is where PartyUp and the mods live.
 fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome, String> {
-    let root = place.root();
-    let labelled = |title: String, label: &str| Ok(Outcome { title, text: "Press Play. Your party is under Party in the lobby.".into(), label: Some(label.to_string()), ..Default::default() });
+    let r2 = &place.r2;
+    let labelled = |title: String, label: &str| Ok(Outcome { title, text: t!("app.press_play_your_party_is").into(), label: Some(label.to_string()), ..Default::default() });
     match action {
         Action::InstallZip(path) => {
             let (data, label) = read_package_zip(&path)?;
-            install_zip(&root, &data)?;
-            labelled(format!("PartyUp {label} Installed"), &label)
+            install_zip(r2, &data)?;
+            labelled(t!("app.partyup_installed", label), &label)
         }
         Action::InstallRelease(rel) => {
-            let data = download(&rel.zip_url, &mut w.download(&format!("PartyUp {}", rel.label)))?;
-            w.step("Installing PartyUp");
-            install_zip(&root, &data)?;
-            labelled(format!("PartyUp {} Installed", rel.label), &rel.label)
+            let data = download(&rel, &mut w.download(&t!("common.partyup_2", rel = rel.label)))?;
+            w.step(t!("app.installing_partyup_2"));
+            install_zip(r2, &data)?;
+            labelled(t!("app.partyup_installed_2", rel = rel.label), &rel.label)
         }
-        Action::InstallNorthstar(n) => {
-            let data = download_northstar(&n.zip_url, &mut w.download(&format!("Northstar {}", n.version)))?;
-            w.step("Installing Northstar");
+        Action::InstallNorthstar { new, over } => {
+            let data = download_northstar(&new, &mut w.download(&t!("common.northstar", version = new.version)))?;
+            w.step(t!("app.installing_northstar_2"));
             install_northstar(game, &data)?;
-            done(format!("Northstar {} Installed", n.version), "Your other mods, PartyUp and launch options were kept.")
+            pass_over(&over);
+            done(t!("app.northstar_installed", version = new.version), t!("app.your_other_mods_partyup_and"))
         }
-        Action::InstallEverything { northstar, partyup, manager } => {
+        Action::InstallEverything(needs) => {
+            let Needs { northstar, partyup, manager, proton: ge, steam: left } = *needs;
             let mut finished: Vec<String> = Vec::new();
-            let with_done = |e: String, finished: &[String]| if finished.is_empty() || e == CANCELLED { e } else { format!("{e}\n\nInstalled before that: {}.", finished.join(", ")) };
+            let with_done = |e: String, finished: &[String]| if finished.is_empty() || e == cancelled() { e } else { t!("app.installed_before_that", e, finished = finished.join(", ")) };
             if let Some(n) = northstar {
-                let data = download_northstar(&n.zip_url, &mut w.download(&format!("Northstar {}", n.version)))?;
-                w.step("Installing Northstar");
+                let data = download_northstar(&n, &mut w.download(&t!("common.northstar", version = n.version)))?;
+                w.step(t!("app.installing_northstar_2"));
                 install_northstar(game, &data)?;
-                finished.push(format!("Northstar {}", n.version));
+                pass_over("");
+                finished.push(t!("common.northstar", version = n.version));
             }
             let mut label = None;
+            let mut later = false;
             if let Some(r) = partyup {
-                let data = download(&r.zip_url, &mut w.download(&format!("PartyUp {}", r.label))).map_err(|e| with_done(e, &finished))?;
-                w.step("Installing PartyUp");
-                install_zip(&root, &data).map_err(|e| with_done(e, &finished))?;
+                let data = download(&r, &mut w.download(&t!("common.partyup_3", r = r.label))).map_err(|e| with_done(e, &finished))?;
+                w.step(t!("app.installing_partyup_2"));
+                install_zip(r2, &data).map_err(|e| with_done(e, &finished))?;
                 save_label(&r.label);
-                finished.push(format!("PartyUp {}", r.label));
+                finished.push(t!("common.partyup_3", r = r.label));
                 label = Some(r.label);
             }
+            // Picking it for the game without having it would leave the game with nothing.
+            let ge = match ge {
+                None if left.contains(&steam::Change::Proton(true)) => Some(proton::newest().map_err(|e| with_done(e, &finished))?),
+                ge => ge,
+            };
+            if let Some(ge) = ge {
+                let restart = w.launch(|p| proton::get(&ge, p, &mut w.download(&ge.version))).map_err(|e| with_done(e, &finished))?;
+                later = restart && left.is_empty() && steam_running();
+                finished.push(ge.version);
+            }
+            let mut updated = None;
             if let Some(m) = manager {
                 // The manager goes last: it restarts into the new version.
                 save_game_dir(game);
-                let exe = self_update(&m.manager_url, &m.manager_version, &mut w.download(&format!("PartyUp Manager {}", m.manager_version))).map_err(|e| with_done(e, &finished))?;
+                updated = Some(self_update(&m, &mut w.download(&t!("common.partyup_manager", version = m.version))).map_err(|e| with_done(e, &finished))?);
+            }
+            let set_up = !left.is_empty();
+            if set_up {
+                start::set_up(w, &left).map_err(|e| with_done(e, &finished))?;
+            }
+            if let Some(exe) = updated {
                 return Ok(Outcome { label, then: Then::Restart(exe), ..Default::default() });
             }
-            Ok(Outcome { title: "Everything Is Installed".into(), text: if finished.is_empty() { "It was all up to date already.".into() } else { format!("{}. Press Play when you're ready.", finished.join(" and ")) }, label, then: Then::Nothing })
+            if later {
+                return Ok(Outcome { title: t!("app.everything_is_installed").into(), label, then: Then::SteamLater, ..Default::default() });
+            }
+            if set_up {
+                let text = t!("app.steams_own_play_button_starts");
+                return Ok(Outcome { title: t!("app.titanfall_2_is_set_up").into(), text: text.into(), label, ..Default::default() });
+            }
+            Ok(Outcome { title: t!("app.everything_is_installed").into(), text: if finished.is_empty() { t!("app.it_was_all_up_to").into() } else { t!("app.press_play_when_youre_ready", finished = list(&finished)) }, label, then: Then::Nothing, ..Default::default() })
         }
         Action::Restore => {
-            let v = restore_backup(&root)?;
-            labelled(format!("PartyUp {v} Is Back"), &v)
-        }
-        Action::Uninstall { remove_settings } => {
-            uninstall(&root)?;
-            if remove_settings {
-                if let Some(dir) = sys::roaming_data() {
-                    let _ = std::fs::remove_dir_all(dir.join("PartyUp"));
-                }
-            }
-            Ok(Outcome { title: "PartyUp Uninstalled".into(), label: Some(String::new()), ..Default::default() })
+            let v = restore_backup(r2)?;
+            labelled(t!("app.partyup_is_back", v), &v)
         }
         Action::RemoveStrays => {
-            let strays = stray_copies(&root);
+            let strays = stray_copies(r2);
             let removed = strays.iter().filter(|p| std::fs::remove_dir_all(p).is_ok()).count();
-            done("Old Copies Removed", format!("{removed} of {}.", strays.len()))
+            done(t!("app.old_copies_removed"), t!("app.of", removed, strays = strays.len()))
         }
-        Action::GetMods { title, picks } => {
+        Action::Fix(f) => fix::run(w, *f, game, place),
+        Action::GetMods { picks, update, .. } => {
             let names = get_mods(w, &place.r2, &picks, true)?;
-            let verb = if title.starts_with("Updating") { "Updated" } else { "Installed" };
-            match names.as_slice() {
-                [one] => done(format!("{one} {verb}"), ""),
-                all => done(format!("{} Mods {verb}", all.len()), format!("{}.", all.join(", "))),
+            match (names.as_slice(), update) {
+                ([one], true) => done(t!("app.updated", one), ""),
+                ([one], false) => done(t!("app.installed", one), ""),
+                (all, true) => done(t!("app.mods_updated", all = all.len()), format!("{}.", all.join(", "))),
+                (all, false) => done(t!("app.mods_installed", all = all.len()), format!("{}.", all.join(", "))),
             }
         }
+        Action::AddMod(offer, also) => add::install(w, r2, &offer, &also),
+        Action::MoveIn(from) => add::move_in(w, &from, game),
         Action::Join { server, password, catalog } => {
             let r2 = &place.r2;
+            next_profile(w, place)?;
             // Start from your own choices, not from what the last server needed.
             live::restore_after_join(r2, &modman::installed(r2))?;
             let before = live::states_of(&modman::installed(r2));
-            let ask = match join(w, &server, &password, catalog.as_deref(), &before, game, place) {
-                Ok(ask) => ask,
+            let (ask, asked) = match join(w, &server, &password, catalog.as_deref(), &before, game, place) {
+                Ok(done) => done,
                 Err(e) => {
                     live::clear_join(r2);
                     live::put_back(r2, &modman::installed(r2), &before)?;
@@ -1496,10 +1926,10 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
                     _ => live::expire_join(&r2),
                 }
             });
-            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: format!("It joins {} by itself once Northstar has signed in.", server.name), then: Then::Launched(ask), ..Default::default() })
+            Ok(Outcome { title: t!("common.titanfall_2_is_starting").into(), text: t!("app.it_joins_by_itself_once", server = server.name), asked, then: Then::Launched(ask), ..Default::default() })
         }
         Action::JoinNow { server, password, link, sync } => {
-            w.step("Asking Titanfall 2 to join");
+            w.step(t!("app.asking_titanfall_2_to_join"));
             let ask = link.ask(&server, &password, sync)?;
             sys::show_game();
             let since = Instant::now();
@@ -1509,7 +1939,7 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
                 }
                 let late = since.elapsed() > Duration::from_secs(15);
                 if (late || w.cancelled()) && link.take_back() {
-                    return Err(if late { "Titanfall 2 didn't answer. It may still be loading, so try again in a moment. If it was started without Northstar or PartyUp, close it first.".into() } else { CANCELLED.into() });
+                    return Err(if late { t!("app.titanfall_2_didnt_answer_it").into() } else { cancelled().into() });
                 }
                 // Taken, but nothing heard since.
                 if since.elapsed() > Duration::from_secs(20) {
@@ -1521,25 +1951,53 @@ fn run(w: &Worker, action: Action, game: &Path, place: &Place) -> Result<Outcome
         Action::Play => {
             live::clear_join(&place.r2);
             if live::restore_after_join(&place.r2, &modman::installed(&place.r2))? {
-                w.step("Putting your mods back the way they were before the last server");
+                w.step(t!("app.putting_your_mods_back_the"));
             }
-            w.launch(|on| play(game, place.profile(), on))?;
-            Ok(Outcome { title: "Titanfall 2 Is Starting".into(), text: if installed_version(&root).is_some() { "Your party is under Party in the lobby.".into() } else { String::new() }, then: Then::Launched(None), ..Default::default() })
+            next_profile(w, place)?;
+            let asked = start::northstar(w, game, place)?;
+            Ok(Outcome { asked, title: t!("common.titanfall_2_is_starting").into(), text: if installed_version(r2).is_some() { t!("app.your_party_is_under_party").into() } else { String::new() }, then: Then::Launched(None), ..Default::default() })
         }
-        Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) => Err("That isn't a background job.".into()),
+        Action::PlayOfficial => start::official(w, game),
+        Action::Library(on) => start::library(w, on),
+        Action::RestartSteam => {
+            w.launch(|p| steam::change(&[steam::Change::Restart], p))?;
+            done(t!("app.steam_is_back"), t!("app.the_new_ge_proton_is"))
+        }
+        Action::LetSteam(on) => start::let_steam(w, on),
+        Action::SteamBack => start::steam_back(w),
+        Action::Leave(_) | Action::SwitchMod(..) | Action::RemoveMod(_) | Action::UndoRemove(_) | Action::Profile(_) => Err(t!("app.that_isnt_a_background_job").into()),
     }
+}
+
+/// "A", "A and B", "A, B and C".
+pub fn list(parts: &[String]) -> String {
+    match parts {
+        [] => String::new(),
+        [one] => one.clone(),
+        [all @ .., last] => t!("common.and", all = all.join(", "), last),
+    }
+}
+
+/// The profile that was picked while the game was open.
+fn next_profile(w: &Worker, place: &Place) -> Result<(), String> {
+    if place.manager.is_none() {
+        if let Some(name) = profiles::catch_up(&place.r2)? {
+            w.say(t!("common.profile", name));
+        }
+    }
+    Ok(())
 }
 
 /// Everything up to the game starting. If any of it fails, the caller puts the mods back. Returns
 /// the request's number when PartyUp does the joining.
-fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, before: &live::States, game: &Path, place: &Place) -> Result<Option<String>, String> {
+fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, before: &live::States, game: &Path, place: &Place) -> Result<(Option<String>, bool), String> {
     let r2 = &place.r2;
     let picks = Plan::new(server, &modman::installed(r2), catalog).picks();
     get_mods(w, r2, &picks, false)?;
     let now = modman::installed(r2);
     let plan = Plan::new(server, &now, catalog);
     if let Some((name, version, _)) = plan.mods.iter().find(|(_, _, h)| !matches!(h, Some(live::Have::Ready | live::Have::SwitchOn))) {
-        return Err(format!("{} needs {name} {version}, which isn't on Thunderstore. Ask the server's owner where to get it.", server.name));
+        return Err(t!("app.needs_which_isnt_on_thunderstore", server = server.name, name, version));
     }
     live::match_server(r2, server, &now, before)?;
     live::clear_join(r2);
@@ -1553,8 +2011,8 @@ fn join(w: &Worker, server: &Server, password: &str, catalog: Option<&Catalog>, 
             None
         }
     };
-    w.launch(|on| play(game, place.profile(), on))?;
-    Ok(ask)
+    let asked = start::northstar(w, game, place)?;
+    Ok((ask, asked))
 }
 
 /// Downloads and installs packages, in order. Returns their names.
@@ -1562,15 +2020,18 @@ fn get_mods(w: &Worker, r2: &Path, picks: &[Pick], replace: bool) -> Result<Vec<
     let mut names = Vec::new();
     for (i, pick) in picks.iter().enumerate() {
         let name = pick.id.name.replace('_', " ");
-        let what = if picks.len() > 1 { format!("{name} ({} of {})", i + 1, picks.len()) } else { name.clone() };
-        let step = thunderstore::fetch(pick, &mut w.download(&what)).and_then(|data| {
-            w.step(&format!("Installing {name}"));
-            modman::install_package(r2, &pick.id, &data, replace)
-        });
+        let what = if picks.len() > 1 { t!("app.of_2", name, i = i + 1, picks = picks.len()) } else { name.clone() };
+        let step = match &pick.from {
+            Some(new) => add::update(w, r2, pick, new, &what),
+            None => thunderstore::fetch(pick, &mut w.download(&what)).and_then(|data| {
+                w.step(&t!("app.installing", name));
+                modman::install_package(r2, &pick.id, &data, replace, None).map(|_| ())
+            }),
+        };
         match step {
             Ok(_) => names.push(name),
-            Err(e) if e == CANCELLED || names.is_empty() => return Err(e),
-            Err(e) => return Err(format!("{e}\n\nInstalled before that: {}.", names.join(", "))),
+            Err(e) if e == cancelled() || names.is_empty() => return Err(e),
+            Err(e) => return Err(t!("app.installed_before_that_2", e, names = names.join(", "))),
         }
     }
     Ok(names)
@@ -1598,17 +2059,31 @@ fn load_picture(url: &str) -> Option<egui::ColorImage> {
     let file = dir.join(name);
     let data = std::fs::read(&file).ok().or_else(|| {
         let d = crate::http::http_get_timeout(url, "image/*", 15).ok()?;
-        let _ = std::fs::create_dir_all(&dir);
-        let _ = std::fs::write(&file, &d);
+        if !sys::left() {
+            let _ = std::fs::create_dir_all(&dir);
+            let _ = std::fs::write(&file, &d);
+        }
         Some(d)
     })?;
-    let img = image::load_from_memory(&data).ok()?.thumbnail_exact(112, 112).to_rgba8();
+    // Half a file from a manager that was closed would stay broken forever.
+    let img = image::load_from_memory(&data).inspect_err(|_| {
+        let _ = std::fs::remove_file(&file);
+    });
+    let img = img.ok()?.thumbnail_exact(112, 112).to_rgba8();
     Some(egui::ColorImage::from_rgba_unmultiplied([112, 112], img.as_raw()))
 }
 
-/// "3 mods", "1 mod".
-fn count(n: usize, what: &str) -> String {
-    format!("{n} {what}{}", if n == 1 { "" } else { "s" })
+// How many, on its own or in the middle of a sentence.
+fn mods(n: usize) -> String {
+    if n == 1 { t!("app.1_mod").into() } else { t!("app.mods", n) }
+}
+
+fn servers(n: usize) -> String {
+    if n == 1 { t!("app.1_server").into() } else { t!("app.servers", n) }
+}
+
+fn pilots(n: usize) -> String {
+    if n == 1 { t!("app.1_pilot").into() } else { t!("app.pilots", n) }
 }
 
 fn channel_title(c: &str) -> String {

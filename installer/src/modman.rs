@@ -3,7 +3,8 @@
 //! undo). Works on any R2Northstar folder: the game's, or an r2modman / Thunderstore Mod Manager
 //! profile's. No UI here.
 
-use crate::core::{denied, extract};
+use crate::core::{denied, extract_as, STAGING};
+use crate::swap::{self, Swap};
 use crate::sys;
 use std::fs;
 use std::io::{Cursor, Read};
@@ -154,7 +155,7 @@ impl EnabledMods {
         let text = match fs::read(&path) {
             Ok(b) => String::from_utf8_lossy(&b).into_owned(),
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
-            Err(e) => return Err(format!("Can't read {}: {e}", path.display())),
+            Err(e) => return Err(t!("common.cant_read", path = path.display(), e)),
         };
         let map = match relaxed_json(&text) {
             Some(serde_json::Value::Object(m)) => m,
@@ -214,6 +215,15 @@ impl EnabledMods {
         }
     }
 
+    /// Saves the list as part of a swap in the R2Northstar folder.
+    pub fn save_in(&self, swap: &mut Swap) -> Result<(), String> {
+        let text = serde_json::to_string_pretty(&self.map).map_err(|e| e.to_string())?;
+        let fresh = swap.fresh("enabledmods.json");
+        fs::write(&fresh, text).map_err(|e| denied(&fresh, e))?;
+        swap.put("enabledmods.json", "enabledmods.json");
+        Ok(())
+    }
+
     pub fn save(&self) -> Result<(), String> {
         let text = serde_json::to_string_pretty(&self.map).map_err(|e| e.to_string())?;
         // Written next to it first, so a crash or full disk can't leave half a list.
@@ -244,6 +254,7 @@ pub struct Entry {
     pub mods: Vec<ModFolder>,
     /// Holds a plugin (.dll), which runs as its own program code and can't be switched off here.
     pub plugin: bool,
+    pub source: Option<Source>,
 }
 
 impl Entry {
@@ -256,8 +267,12 @@ impl Entry {
     pub fn is_join_helper(&self) -> bool {
         self.dir.file_name().map(|n| n == crate::servers::JOIN_MOD_DIR).unwrap_or(false)
     }
+    /// PartyUp is on when PartyUp itself is, whatever Frontier Defense next to it does.
     pub fn on(&self) -> bool {
-        self.mods.iter().any(|m| m.enabled)
+        match self.mods.iter().find(|m| m.info.name == crate::core::MOD_NAME) {
+            Some(partyup) => partyup.enabled,
+            None => self.mods.iter().any(|m| m.enabled),
+        }
     }
 }
 
@@ -278,7 +293,7 @@ fn has_plugin(package_dir: &Path) -> bool {
 /// Changes whenever a mod is added, removed or switched, so the folder only has to be read again
 /// then. A mod.json edited by hand doesn't show.
 pub fn fingerprint(r2: &Path) -> Vec<Option<std::time::SystemTime>> {
-    ["mods", "packages", "enabledmods.json"].iter().map(|n| fs::metadata(r2.join(n)).and_then(|m| m.modified()).ok()).collect()
+    ["mods", "packages", "enabledmods.json", "partyup-profiles.json"].iter().map(|n| fs::metadata(r2.join(n)).and_then(|m| m.modified()).ok()).collect()
 }
 
 /// Every mod Northstar would load from this R2Northstar folder, by name.
@@ -295,7 +310,7 @@ pub fn installed(r2: &Path) -> Vec<Entry> {
     let mut out = Vec::new();
     for dir in subdirs(&r2.join("mods")) {
         if let Some(m) = read(&dir) {
-            out.push(Entry { package: None, title: m.info.name.clone(), version: m.info.version.clone(), description: m.info.description.clone(), dir, mods: vec![m], plugin: false });
+            out.push(Entry { package: None, title: m.info.name.clone(), version: m.info.version.clone(), description: m.info.description.clone(), dir, mods: vec![m], plugin: false, source: None });
         }
     }
     for dir in subdirs(&r2.join("packages")) {
@@ -307,7 +322,7 @@ pub fn installed(r2: &Path) -> Vec<Entry> {
         }
         let about = fs::read(dir.join("manifest.json")).ok().and_then(|b| relaxed_json(&String::from_utf8_lossy(&b))).and_then(|v| v["description"].as_str().map(str::to_string));
         let description = about.or_else(|| mods.first().map(|m| m.info.description.clone())).unwrap_or_default();
-        out.push(Entry { title: id.name.replace('_', " "), version: id.version.clone(), package: Some(id), description, dir, mods, plugin });
+        out.push(Entry { title: id.name.replace('_', " "), version: id.version.clone(), package: Some(id), description, source: Source::read(&dir), dir, mods, plugin });
     }
     out.sort_by(|a, b| b.is_core().cmp(&a.is_core()).then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase())).then_with(|| crate::core::version_cmp(&b.version, &a.version)));
     out
@@ -333,31 +348,208 @@ pub fn switch(r2: &Path, entry: &Entry, on: bool) -> Result<(), String> {
 
 // ---------------------------------------------------------------- installing
 
-/// The mods inside a package zip, from its mods/<folder>/mod.json files, and whether it has a plugin.
-pub fn package_contents(zip_bytes: &[u8]) -> Result<(Vec<ModInfo>, bool), String> {
-    let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| format!("The download isn't a zip file ({e})."))?;
-    let mut plugin = false;
-    let mut wanted = Vec::new();
-    for name in zip.file_names() {
-        let path = name.replace('\\', "/");
-        let parts: Vec<&str> = path.split('/').collect();
-        match parts.as_slice() {
-            [mods, _, file] if mods.eq_ignore_ascii_case("mods") && file.eq_ignore_ascii_case("mod.json") => wanted.push(name.to_string()),
-            [plugins, file] if plugins.eq_ignore_ascii_case("plugins") && file.to_ascii_lowercase().ends_with(".dll") => plugin = true,
-            _ => {}
-        }
+/// Where the files in a zip go in a package's folder: what a path starts with, and what that becomes.
+/// The first one that fits counts. A file that fits none stays out.
+struct Layout(Vec<(String, String)>);
+
+impl Layout {
+    fn place(&self, path: &str) -> Option<String> {
+        self.0.iter().find_map(|(from, to)| {
+            let start = path.get(..from.len()).filter(|s| s.eq_ignore_ascii_case(from))?;
+            Some(format!("{to}{}", &path[start.len()..]))
+        })
     }
-    let mut mods = Vec::new();
-    for name in wanted {
-        let mut data = Vec::new();
-        zip.by_name(&name).map_err(|e| e.to_string())?.take(4 << 20).read_to_end(&mut data).map_err(|e| e.to_string())?;
-        let mut info = parse_mod_json(&data);
+}
+
+/// What a zip holds.
+struct Inside {
+    names: Vec<String>,
+    mods: Vec<ModInfo>,
+    plugin: bool,
+    layout: Layout,
+}
+
+/// Thunderstore's packages have their mods in "mods". Zips from elsewhere can have all of it in one
+/// more folder, or just the folder of a mod.
+fn inside(zip: &mut Zip) -> Result<Inside, String> {
+    let names: Vec<String> = zip.file_names().map(|n| n.replace('\\', "/")).collect();
+    let mut mods = mod_files(zip, &names)?;
+    // What's in front of "mods/<folder>/".
+    let root = |dir: &str| -> Option<String> {
+        let up = dir.trim_end_matches('/').rsplit_once('/')?.0;
+        let (before, last) = up.rsplit_once('/').map(|(b, l)| (format!("{b}/"), l)).unwrap_or((String::new(), up));
+        last.eq_ignore_ascii_case("mods").then_some(before)
+    };
+    let package = mods.iter().filter_map(|(dir, _)| root(dir)).min_by_key(|r| r.len());
+    let package = if mods.is_empty() { Some(names.iter().find_map(|n| plugin_root(n)).unwrap_or_default().to_string()) } else { package };
+    let layout = if let Some(package) = package {
+        mods.retain(|(dir, _)| root(dir).as_ref() == Some(&package));
+        // Northstar only looks in folders with exactly these names.
+        let fix = |name: &str| (format!("{package}{name}/"), format!("{name}/"));
+        Layout(vec![fix("mods"), fix("plugins"), (package.clone(), String::new())])
+    } else {
+        let mut seen: Vec<String> = Vec::new();
+        mods.retain(|(_, m)| !seen.contains(&m.name.to_lowercase()) && { seen.push(m.name.to_lowercase()); true });
+        Layout(mods.iter().map(|(dir, m)| (dir.clone(), format!("mods/{}/", folder_name(&m.name)))).collect())
+    };
+    let plugin = names.iter().filter_map(|n| layout.place(n)).any(|n| plugin_root(&n) == Some(""));
+    Ok(Inside { names, mods: mods.into_iter().map(|m| m.1).collect(), plugin, layout })
+}
+
+/// What's in front of "plugins/<name>.dll".
+fn plugin_root(path: &str) -> Option<&str> {
+    let (dir, file) = path.rsplit_once('/')?;
+    let lower = dir.to_ascii_lowercase();
+    (file.to_ascii_lowercase().ends_with(".dll") && (lower == "plugins" || lower.ends_with("/plugins"))).then(|| &path[..dir.len() - "plugins".len()])
+}
+
+/// A mod's name as a folder.
+fn folder_name(name: &str) -> String {
+    let s: String = name.chars().map(|c| if c.is_alphanumeric() || " ._-".contains(c) { c } else { '_' }).collect();
+    let s = s.trim().trim_end_matches('.').to_string();
+    if s.is_empty() { "Mod".into() } else { s }
+}
+
+type Zip<'a> = zip::ZipArchive<Cursor<&'a [u8]>>;
+
+fn open_zip(bytes: &[u8]) -> Result<Zip<'_>, String> {
+    zip::ZipArchive::new(Cursor::new(bytes)).map_err(|e| t!("modman.that_isnt_a_zip_file", e))
+}
+
+/// A small text file from a zip.
+fn read_in(zip: &mut Zip, name: &str) -> Result<Vec<u8>, String> {
+    let real = zip.file_names().find(|n| n.replace('\\', "/") == name).unwrap_or(name).to_string();
+    let mut data = Vec::new();
+    zip.by_name(&real).map_err(|e| e.to_string())?.take(4 << 20).read_to_end(&mut data).map_err(|e| e.to_string())?;
+    Ok(data)
+}
+
+/// Every mod in a zip: its folder, and what its mod.json says. Not a mod.json inside another mod.
+fn mod_files(zip: &mut Zip, names: &[String]) -> Result<Vec<(String, ModInfo)>, String> {
+    let mut dirs: Vec<&str> = names.iter().filter(|n| n.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case("mod.json")) && !n.starts_with("__MACOSX/")).map(|n| &n[..n.len() - "mod.json".len()]).collect();
+    dirs.sort_by_key(|d| d.len());
+    let mut out: Vec<(String, ModInfo)> = Vec::new();
+    for dir in dirs {
+        if out.iter().any(|(d, _)| dir.starts_with(d.as_str())) {
+            continue;
+        }
+        let file = names.iter().find(|n| n.len() == dir.len() + "mod.json".len() && n.starts_with(dir) && n.to_ascii_lowercase().ends_with("mod.json")).cloned().unwrap_or_default();
+        let mut info = parse_mod_json(&read_in(zip, &file)?);
         if info.name.is_empty() {
-            info.name = name.replace('\\', "/").split('/').nth(1).unwrap_or_default().to_string();
+            info.name = dir.trim_end_matches('/').rsplit('/').next().unwrap_or_default().to_string();
         }
-        mods.push(info);
+        if !info.name.is_empty() {
+            out.push((dir.to_string(), info));
+        }
     }
-    Ok((mods, plugin))
+    out.sort_by(|a, b| a.0.cmp(&b.0));
+    Ok(out)
+}
+
+/// The mods in a package zip, and whether it has a plugin.
+pub fn package_contents(zip_bytes: &[u8]) -> Result<(Vec<ModInfo>, bool), String> {
+    let found = inside(&mut open_zip(zip_bytes)?)?;
+    Ok((found.mods, found.plugin))
+}
+
+/// A mod from somewhere other than Thunderstore's list.
+#[derive(Clone, Debug)]
+pub struct Found {
+    pub id: PackageId,
+    pub title: String,
+    pub plugin: bool,
+    /// Packages it says it needs, as "Owner-Name-1.2.3".
+    pub needs: Vec<String>,
+}
+
+pub enum InZip {
+    Mod(Found),
+    /// A PartyUp package, which has its own way of installing.
+    PartyUp,
+}
+
+/// What kind of zip this is, and what to call the mod in it. `file` is the name it was saved under,
+/// and `from` who made it, what it's called and which release it is, if that's known.
+pub fn look_in(zip_bytes: &[u8], file: &str, from: Option<(&str, &str, &str)>) -> Result<InZip, String> {
+    let mut zip = open_zip(zip_bytes)?;
+    let Inside { names, mods, plugin, layout } = inside(&mut zip)?;
+    let has = |name: &str| names.iter().any(|n| n.rsplit('/').next().is_some_and(|f| f.eq_ignore_ascii_case(name)));
+    // It has folders that look like Northstar's, and an installer of its own.
+    if has(crate::core::ANOTHER_LAUNCHER) {
+        return Err(t!("modman.theres_no_northstar_mod_in").into());
+    }
+    if has("NorthstarLauncher.exe") {
+        return Err(t!("modman.thats_northstar_itself_versions_has").into());
+    }
+    if crate::core::zip_version(zip_bytes).is_ok() {
+        return Ok(InZip::PartyUp);
+    }
+    if mods.is_empty() && !plugin {
+        return Err(t!("modman.theres_no_northstar_mod_in").into());
+    }
+    if mods.iter().any(|m| m.name == crate::core::MOD_NAME) {
+        return Err(t!("modman.thats_partyup_but_not_a").into());
+    }
+    let manifest = names.iter().find(|n| layout.place(n).as_deref() == Some("manifest.json")).cloned();
+    let manifest = manifest.and_then(|n| read_in(&mut zip, &n).ok()).and_then(|b| relaxed_json(&String::from_utf8_lossy(&b))).unwrap_or_default();
+    let first = mods.first().cloned().unwrap_or_default();
+    let stem = file.rsplit(['/', '\\']).next().unwrap_or(file);
+    let stem = stem.rsplit_once('.').map(|(s, _)| s).unwrap_or(stem);
+    // A browser's "(1)" for the second download.
+    let stem = stem.rsplit_once(" (").filter(|(_, n)| n.trim_end_matches(')').chars().all(|c| c.is_ascii_digit())).map(|(s, _)| s).unwrap_or(stem);
+    let version = manifest["version_number"].as_str().unwrap_or(&first.version);
+    let version = if version.is_empty() { from.map_or("", |f| f.2) } else { version };
+    // Mods are often called "Author.Name".
+    let (author, short) = first.name.split_once('.').filter(|(a, n)| !a.trim().is_empty() && !n.trim().is_empty()).unwrap_or(("", &first.name));
+    let name = manifest["name"].as_str().filter(|n| !n.is_empty()).unwrap_or(if short.is_empty() { stem } else { short });
+    let id = match from {
+        Some((owner, name, _)) => PackageId { owner: word(owner, "Unknown"), name: word(name, "Mod"), version: number(version) },
+        None => PackageId::parse(stem).unwrap_or_else(|| PackageId { owner: word(author, "Local"), name: word(name, "Mod"), version: number(version) }),
+    };
+    let needs = manifest["dependencies"].as_array().map(|d| d.iter().filter_map(|d| d.as_str().map(str::to_string)).collect()).unwrap_or_default();
+    let title = if mods.len() == 1 && from.is_some() { first.name.clone() } else { id.name.replace('_', " ") };
+    Ok(InZip::Mod(Found { id, title, plugin, needs }))
+}
+
+/// Fit for a package's name: letters, digits and underscores.
+fn word(s: &str, otherwise: &str) -> String {
+    let parts: Vec<&str> = s.split(|c: char| !c.is_ascii_alphanumeric()).filter(|p| !p.is_empty()).collect();
+    if parts.is_empty() { otherwise.into() } else { parts.join("_") }
+}
+
+/// Fit for a package's version: three numbers. "v1.2-beta" becomes 1.2.0.
+pub fn number(s: &str) -> String {
+    let start = s.find(|c: char| c.is_ascii_digit()).unwrap_or(s.len());
+    let mut n: Vec<String> = s[start..].split(|c: char| c == '-' || c == '+' || c == ' ').next().unwrap_or("").split('.').map_while(|p| {
+        let digits: String = p.chars().take_while(|c| c.is_ascii_digit()).take(9).collect();
+        (!digits.is_empty()).then_some(digits)
+    }).take(3).collect();
+    if n.is_empty() {
+        n.push("1".into());
+    }
+    n.resize(3, "0".into());
+    n.join(".")
+}
+
+// ---------------------------------------------------------------- where a mod came from
+
+/// Where a mod that isn't from Thunderstore came from, so its updates come from there too. It's in
+/// the package's folder.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Source {
+    /// The project's page, like "https://github.com/owner/name".
+    pub page: String,
+    /// The release that's installed.
+    pub tag: String,
+}
+
+const SOURCE: &str = "partyup-source.json";
+
+impl Source {
+    fn read(package: &Path) -> Option<Source> {
+        let v: serde_json::Value = serde_json::from_slice(&fs::read(package.join(SOURCE)).ok()?).ok()?;
+        Some(Source { page: v["page"].as_str()?.into(), tag: v["tag"].as_str()?.into() })
+    }
 }
 
 /// Other versions of the package already in `packages`.
@@ -368,24 +560,18 @@ pub fn other_versions(r2: &Path, id: &PackageId) -> Vec<PathBuf> {
 /// Installs a package zip into packages/Owner-Name-Version. With `replace`, older copies of the
 /// package go away and the new one keeps their on/off choice; without it they stay (servers can
 /// need an exact older version next to the one you use). Nothing changes if any step fails.
-pub fn install_package(r2: &Path, id: &PackageId, zip_bytes: &[u8], replace: bool) -> Result<Vec<ModInfo>, String> {
-    let (mods, plugin) = package_contents(zip_bytes)?;
+pub fn install_package(r2: &Path, id: &PackageId, zip_bytes: &[u8], replace: bool, source: Option<&Source>) -> Result<Vec<ModInfo>, String> {
+    let Inside { mods, plugin, layout, .. } = inside(&mut open_zip(zip_bytes)?)?;
     if mods.is_empty() && !plugin {
-        return Err(format!("{} isn't a Northstar mod package (it has no mods folder). Skins for other tools and modpacks can't be installed here.", id.name.replace('_', " ")));
+        return Err(t!("modman.isnt_a_northstar_mod_package", what = id.name.replace('_', " ")));
     }
-    let packages = r2.join("packages");
-    let staging = r2.join("partyup-staging");
-    let _ = fs::remove_dir_all(&staging);
-    let (fresh, aside) = (staging.join("new"), staging.join("old"));
-    for d in [&packages, &fresh, &aside] {
-        fs::create_dir_all(d).map_err(|e| denied(d, e))?;
+    let mut swap = Swap::new(r2, STAGING)?;
+    let package = swap.fresh("package");
+    extract_as(zip_bytes, &package, &|name| layout.place(name))?;
+    if let Some(s) = source {
+        let text = serde_json::json!({ "page": s.page, "tag": s.tag }).to_string();
+        fs::write(package.join(SOURCE), text).map_err(|e| denied(&package, e))?;
     }
-    if let Err(e) = extract(zip_bytes, &fresh) {
-        let _ = fs::remove_dir_all(&staging);
-        return Err(e);
-    }
-
-    let target = packages.join(id.full());
     let old: Vec<PathBuf> = other_versions(r2, id).into_iter().filter(|d| replace || dir_name(d).eq_ignore_ascii_case(&id.full())).collect();
     let mut states = EnabledMods::load(r2)?;
     // What was switched off before stays off.
@@ -403,31 +589,23 @@ pub fn install_package(r2: &Path, id: &PackageId, zip_bytes: &[u8], replace: boo
         }
     }
 
-    let mut moved: Vec<(PathBuf, PathBuf)> = Vec::new();
-    let result = (|| {
-        for dir in &old {
-            let to = aside.join(dir_name(dir));
-            fs::rename(dir, &to).map_err(|e| denied(dir, e))?;
-            moved.push((dir.clone(), to));
-        }
-        fs::rename(&fresh, &target).map_err(|e| denied(&target, e))?;
-        for m in &old_mods {
-            states.forget_version(&m.name, &m.version);
-        }
-        for m in &mods {
-            states.set(&m.name, &m.version, !was_off.contains(&m.name));
-        }
-        states.save()
-    })();
-    if let Err(e) = result {
-        let _ = fs::remove_dir_all(&target);
-        for (from, to) in moved {
-            let _ = fs::rename(to, from);
-        }
-        let _ = fs::remove_dir_all(&staging);
-        return Err(format!("{e}\n\nNothing was changed."));
+    for dir in &old {
+        swap.remove(&format!("packages/{}", dir_name(dir)));
     }
-    let _ = fs::remove_dir_all(&staging);
+    swap.rename(&format!("{STAGING}/new/package"), &format!("packages/{}", id.full()));
+    for m in &old_mods {
+        states.forget_version(&m.name, &m.version);
+    }
+    let kept: Vec<ModFolder> = if replace { installed(r2).into_iter().filter(|e| !old.contains(&e.dir)).flat_map(|e| e.mods).collect() } else { Vec::new() };
+    for m in &mods {
+        let on = !was_off.contains(&m.name);
+        // With two versions of a mod on, Northstar turns both off. The one you just got is the one you want.
+        for o in kept.iter().filter(|o| on && o.enabled && o.info.name == m.name && o.info.version != m.version) {
+            states.set(&o.info.name, &o.info.version, false);
+        }
+        states.set(&m.name, &m.version, on);
+    }
+    states.save_in(&mut swap).and_then(|_| swap.commit()).map_err(swap::explain)?;
     Ok(mods)
 }
 
@@ -449,8 +627,9 @@ pub fn remove(r2: &Path, entry: &Entry) -> Result<Removed, String> {
     // Only ever a folder directly inside mods or packages.
     let parent = entry.dir.parent();
     if parent != Some(r2.join("mods").as_path()) && parent != Some(r2.join("packages").as_path()) {
-        return Err(format!("{} isn't in this mods folder.", entry.title));
+        return Err(t!("modman.isnt_in_this_mods_folder", title = entry.title));
     }
+    let mut list = EnabledMods::load(r2)?;
     let bin = r2.join(REMOVED_DIR);
     fs::create_dir_all(&bin).map_err(|e| denied(&bin, e))?;
     let mut kept = bin.join(format!("{}-{}", sys::unix_time(), dir_name(&entry.dir)));
@@ -459,22 +638,24 @@ pub fn remove(r2: &Path, entry: &Entry) -> Result<Removed, String> {
     }
     fs::rename(&entry.dir, &kept).map_err(|e| denied(&entry.dir, e))?;
     let states: Vec<(String, String, bool)> = entry.mods.iter().map(|m| (m.info.name.clone(), m.info.version.clone(), m.enabled)).collect();
-    let mut list = EnabledMods::load(r2)?;
     for (name, version, _) in &states {
         list.forget_version(name, version);
     }
     if r2.join("enabledmods.json").is_file() {
-        list.save()?;
+        // Without the list, the mod goes back as well.
+        list.save().inspect_err(|_| {
+            let _ = fs::rename(&kept, &entry.dir);
+        })?;
     }
     Ok(Removed { title: entry.title.clone(), r2: r2.to_path_buf(), from: entry.dir.clone(), kept, states })
 }
 
 pub fn undo_remove(r: &Removed) -> Result<(), String> {
     if r.from.exists() {
-        return Err(format!("{} is installed again already.", r.title));
+        return Err(t!("modman.is_installed_again_already", title = r.title));
     }
-    fs::rename(&r.kept, &r.from).map_err(|e| denied(&r.from, e))?;
     let mut list = EnabledMods::load(&r.r2)?;
+    fs::rename(&r.kept, &r.from).map_err(|e| denied(&r.from, e))?;
     for (name, version, on) in &r.states {
         list.set(name, version, *on);
     }
@@ -482,7 +663,7 @@ pub fn undo_remove(r: &Removed) -> Result<(), String> {
 }
 
 /// Deletes removed mods older than a day, and anything a crashed install left behind.
-pub fn clean_up(r2: &Path) {
+pub fn clean_up(r2: &Path) -> Result<(), String> {
     let now = sys::unix_time();
     for dir in subdirs(&r2.join(REMOVED_DIR)) {
         let when: u64 = dir_name(&dir).split('-').next().and_then(|t| t.parse().ok()).unwrap_or(0);
@@ -491,15 +672,14 @@ pub fn clean_up(r2: &Path) {
         }
     }
     let _ = fs::remove_dir(r2.join(REMOVED_DIR)); // only if empty
-    // An install that was cut off after moving the old version aside: put it back.
-    let staging = r2.join("partyup-staging");
-    for dir in subdirs(&staging.join("old")) {
+    // An install that Manager 0.3.0 or older didn't finish, after moving the old version aside: put it back.
+    for dir in subdirs(&r2.join(STAGING).join("old")) {
         let home = r2.join("packages").join(dir_name(&dir));
         if !home.exists() {
             let _ = fs::rename(&dir, home);
         }
     }
-    let _ = fs::remove_dir_all(&staging);
+    swap::repair(r2, STAGING)
 }
 
 // ---------------------------------------------------------------- where mods live
@@ -515,17 +695,13 @@ pub struct Place {
 
 impl Place {
     pub fn game(game: &Path) -> Place {
-        Place { manager: None, name: "Titanfall 2 Folder".into(), r2: game.join("R2Northstar") }
+        Place { manager: None, name: t!("modman.titanfall_2_folder").into(), r2: game.join("R2Northstar") }
     }
     pub fn label(&self) -> String {
         match &self.manager {
             None => self.name.clone(),
             Some(m) => format!("{} ({m})", self.name),
         }
-    }
-    /// The folder that holds R2Northstar, used like a game folder for PartyUp installs.
-    pub fn root(&self) -> PathBuf {
-        self.r2.parent().map(Path::to_path_buf).unwrap_or_else(|| self.r2.clone())
     }
     /// What Northstar's -profile needs; None for the game folder.
     pub fn profile(&self) -> Option<&Path> {

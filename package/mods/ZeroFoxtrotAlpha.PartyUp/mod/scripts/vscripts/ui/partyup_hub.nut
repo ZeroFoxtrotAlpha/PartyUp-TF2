@@ -4,12 +4,14 @@ untyped
 
 global function PartyUp_AddHubMenu
 global function PartyUp_HubNotice
+global function PartyUp_HubOpened
+global function PartyUp_HubRender
 
-const int HUB_ACTIONS = 13
 const int HUB_SLOTS = 8
-const int HUB_INFO = 6
-const int PEOPLE_PER_PAGE = 9
 const float HUB_REFRESH = 0.5
+const int INFO_LARGE = 4 // things to say at once in the Large Layout
+const int INFO_WIDTH = 86 // letters that fit in one line of the normal one
+const int INFO_CLOSER = 17 // how much closer the second half of a long one is, of the 49 between two of them
 const float ROWS_MOVED = 0.6   // clicks on a row that wasn't there a moment ago don't count
 const float PAGE_CHANGED = 0.2 // a double click counts once
 
@@ -41,14 +43,15 @@ struct
 	array<HubSlot> slots
 
 	array<HubAction> actions
+	int actionPage = 0 // when there are more than fit
 	// The rows as they were before the last change, and how long clicks still count for those.
 	array<string> before
 	float movedUntil = 0.0
 	string drawnMode = ""
-	// "main", or a list you got to from there: "member", "people", "person" or "tools".
+	// "main", or a list you got to from there: "member", "guest", "people", "person" or "tools".
 	string mode = "main"
-	string modeId = ""   // person: their Steam ID
-	string modeName = "" // member and person
+	string modeId = ""   // person and member: their Steam ID. guest: "<Steam ID>/<player>" of whose couch it is
+	string modeName = "" // member, guest and person
 	int peoplePage = 0
 	bool open = false // still true while another page is on top of this one
 	string lastNotice = ""
@@ -62,7 +65,7 @@ struct
 
 void function PartyUp_AddHubMenu()
 {
-	AddMenu( "PartyUpHubMenu", $"resource/ui/menus/partyup_hub.menu", PartyUp_InitHubMenu )
+	PartyUp_AddMenu( "PartyUpHubMenu", $"resource/ui/menus/partyup_hub.menu", $"resource/ui/menus/partyup_hub_large.menu", PartyUp_InitHubMenu )
 }
 
 void function PartyUp_InitHubMenu()
@@ -72,16 +75,20 @@ void function PartyUp_InitHubMenu()
 	file.title = Hud_GetChild( file.menu, "Title" )
 	file.description = Hud_GetChild( file.menu, "Description" )
 	file.partyLabel = Hud_GetChild( file.menu, "LblParty" )
+	file.shownHelp = "\x01"
 
-	for ( int i = 0; i < HUB_ACTIONS; i++ )
+	file.actionButtons = []
+	for ( int i = 0; i < PartyUp_CountRows( file.menu, "BtnAction" ); i++ )
 	{
 		var button = Hud_GetChild( file.menu, "BtnAction" + i )
 		file.actionButtons.append( button )
-		AddButtonEventHandler( button, UIE_CLICK, PartyUp_HubActionClicked )
-		AddButtonEventHandler( button, UIE_GET_FOCUS, PartyUp_HubActionFocused )
+		PartyUp_OnButton( button, UIE_CLICK, PartyUp_HubActionClicked )
+		PartyUp_OnButton( button, UIE_GET_FOCUS, PartyUp_HubActionFocused )
 	}
-	for ( int i = 0; i < HUB_INFO; i++ )
+	file.infoLines = []
+	for ( int i = 0; i < PartyUp_CountRows( file.menu, "LblInfo" ); i++ )
 		file.infoLines.append( Hud_GetChild( file.menu, "LblInfo" + i ) )
+	file.slots = []
 	for ( int i = 0; i < HUB_SLOTS; i++ )
 	{
 		HubSlot slot
@@ -91,17 +98,18 @@ void function PartyUp_InitHubMenu()
 		slot.focus = Hud_GetChild( file.menu, "SlotFocus" + i )
 		file.slots.append( slot )
 		var button = Hud_GetChild( file.menu, "BtnSlot" + i )
-		AddButtonEventHandler( button, UIE_CLICK, PartyUp_HubSlotClicked )
-		AddButtonEventHandler( button, UIE_GET_FOCUS, PartyUp_HubSlotFocused )
-		AddButtonEventHandler( button, UIE_LOSE_FOCUS, PartyUp_HubSlotUnfocused )
+		PartyUp_OnButton( button, UIE_CLICK, PartyUp_HubSlotClicked )
+		PartyUp_OnButton( button, UIE_GET_FOCUS, PartyUp_HubSlotFocused )
+		PartyUp_OnButton( button, UIE_LOSE_FOCUS, PartyUp_HubSlotUnfocused )
+		Hud_SetEnabled( button, PU_Complete() )
 	}
 
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, PartyUp_HubOpened )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, PartyUp_HubClosed )
-	AddMenuEventHandler( file.menu, eUIEvent.MENU_NAVIGATE_BACK, PartyUp_HubBack )
-	AddMenuFooterOption( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
-	AddMenuFooterOption( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
-	AddMenuFooterOption( file.menu, BUTTON_Y, "%[Y_BUTTON|]% Invite Friends", "Invite Friends", PartyUp_OpenInvitePage )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_OPEN, PartyUp_HubOpened )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_CLOSE, PartyUp_HubClosed )
+	PartyUp_OnMenu( file.menu, eUIEvent.MENU_NAVIGATE_BACK, PartyUp_HubBack )
+	PartyUp_Footer( file.menu, BUTTON_A, "#A_BUTTON_SELECT" )
+	PartyUp_Footer( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+	PartyUp_Footer( file.menu, BUTTON_Y, Localize( "#PU_HUB_Y_BUTTON_INVITE_FRIENDS" ), Localize( "#PU_INVITE_FRIENDS" ), PartyUp_OpenInvitePage, PU_Complete )
 }
 
 void function PartyUp_HubOpened()
@@ -147,6 +155,7 @@ void function PartyUp_HubRefresh()
 void function PartyUp_HubSetMode( string mode )
 {
 	file.mode = mode
+	file.actionPage = 0
 	PartyUp_HubRender()
 	Hud_SetFocused( file.actionButtons[ 0 ] )
 	PartyUp_HubActionFocused( file.actionButtons[ 0 ] )
@@ -170,10 +179,10 @@ void function PartyUp_HubRender()
 		array<string> lines
 		foreach ( line in expect array( st.netLines ) )
 			lines.append( expect string( line ) )
-		PartyUp_HubDialog( "NETWORK CHECK", lines )
+		PartyUp_HubDialog( Localize( "#PU_HUB_NETWORK_CHECK" ), lines )
 	}
 
-	if ( file.jamPending && PartyUp_ListText( st, "jams", PartyUp_HubMyIndex( st ) ) != "" )
+	if ( file.jamPending && PartyUp_ListText( st, "jams", PartyUp_MyIndex( st ) ) != "" )
 		file.jamPending = false
 	else if ( file.jamPending && st.jamMisses != file.jamMissesBefore )
 	{
@@ -182,7 +191,9 @@ void function PartyUp_HubRender()
 	}
 
 	// Lists that went away: the member left, or Steam did.
-	if ( file.mode == "member" && PartyUp_HubMemberIndex( st, file.modeName ) == -1 )
+	if ( file.mode == "member" && PartyUp_HubPicked( st ) == -1 )
+		file.mode = "main"
+	if ( file.mode == "guest" && PartyUp_HubGuest( st ) == null )
 		file.mode = "main"
 	if ( file.mode == "person" && PartyUp_HubPerson( st, file.modeId ) == null )
 		file.mode = "people"
@@ -192,21 +203,61 @@ void function PartyUp_HubRender()
 	PartyUp_HubDrawActions( st )
 	PartyUp_HubDrawParty( st )
 
-	array<string> info = PartyUp_HubInfo( st )
-	foreach ( i, line in file.infoLines )
-		Hud_SetText( line, i < info.len() ? info[ i ] : "" )
+	PartyUp_HubDrawInfo( PartyUp_HubInfo( st ) )
+}
+
+// What's too long for one line goes on in the next.
+void function PartyUp_HubDrawInfo( array<string> info )
+{
+	if ( file.infoLines.len() > 1 )
+	{
+		// One line each here, so a long one goes on in the next, as long as there's room.
+		int spare = file.infoLines.len() - info.len()
+		array<string> rows
+		array<int> second // the rows that go on with the one above
+		foreach ( text in info )
+		{
+			while ( spare > 0 && text.len() > INFO_WIDTH )
+			{
+				int cut = INFO_WIDTH
+				while ( cut > INFO_WIDTH / 2 && text.slice( cut, cut + 1 ) != " " )
+					cut--
+				if ( text.slice( cut, cut + 1 ) != " " )
+					break
+				rows.append( text.slice( 0, cut ) )
+				second.append( rows.len() )
+				text = text.slice( cut + 1 )
+				spare--
+			}
+			rows.append( text )
+		}
+		int up = 0
+		foreach ( i, line in file.infoLines )
+		{
+			if ( second.contains( i ) )
+				up += INFO_CLOSER
+			Hud_SetText( line, i < rows.len() ? rows[ i ] : "" )
+			Hud_SetY( line, Hud_GetBaseY( line ) - int( ContentScaledY( up ) ) )
+		}
+		return
+	}
+	// The Large Layout has one text for all of it, that breaks long lines.
+	string all = ""
+	foreach ( line in info )
+		all += ( all == "" ? "" : "\n" ) + line
+	Hud_SetText( file.infoLines[ 0 ], all )
 }
 
 void function PartyUp_HubDrawActions( table st )
 {
 	bool streamer = GetConVarBool( "party_streamer" )
-	string title = "Party"
+	string title = Localize( "#PU_PARTY" )
 	if ( file.mode == "people" )
-		title = "Recent Players"
+		title = Localize( "#PU_HUB_RECENT_PLAYERS" )
 	else if ( file.mode == "tools" )
-		title = "Help and Tools"
+		title = Localize( "#PU_HUB_HELP_AND_TOOLS" )
 	else if ( file.mode != "main" )
-		title = streamer ? "Pilot" : file.modeName
+		title = streamer ? Localize( "#PU_PILOT" ) : file.modeName
 	Hud_SetText( file.title, title )
 
 	var focused = GetFocus()
@@ -227,6 +278,10 @@ void function PartyUp_HubDrawActions( table st )
 		case "member":
 			PartyUp_HubMemberActions( st )
 			break
+		case "guest":
+			PartyUp_HubAdd( "goback", Localize( "#PU_HUB_BACK" ), Localize( "#PU_HUB_BACK_TO_THE_PARTY" ) )
+			PartyUp_HubAdd( "kickguest", Localize( "#PU_HUB_REMOVE_FROM_PARTY" ), Localize( "#PU_HUB_THEY_CAN_SIT_DOWN_AGAIN" ) )
+			break
 		case "people":
 			PartyUp_HubPeopleActions( st, streamer )
 			break
@@ -237,19 +292,27 @@ void function PartyUp_HubDrawActions( table st )
 			PartyUp_HubToolActions( st )
 			break
 	}
+	if ( file.actions.len() > file.actionButtons.len() )
+		PartyUp_HubOnePage()
 
 	foreach ( i, button in file.actionButtons )
 	{
 		bool used = i < file.actions.len()
-		Hud_SetVisible( button, used )
-		Hud_SetEnabled( button, used )
-		if ( used )
-		{
-			Hud_SetText( button, file.actions[ i ].label )
-			Hud_SetLocked( button, file.actions[ i ].locked )
-		}
+		PartyUp_ShowButton( button, used, used ? file.actions[ i ].label : "" )
+		Hud_SetVisible( Hud_GetChild( file.menu, "DimAction" + i ), used && file.actions[ i ].locked )
 	}
 	PartyUp_HubKeepPlace( before, focused, focusedId )
+}
+
+// More than fit: the last row shows the rest.
+void function PartyUp_HubOnePage()
+{
+	int rows = file.actionButtons.len() - 1
+	int pages = ( file.actions.len() + rows - 1 ) / rows
+	file.actionPage = file.actionPage % pages
+	int first = file.actionPage * rows
+	file.actions = file.actions.slice( first, minint( first + rows, file.actions.len() ) )
+	PartyUp_HubAdd( "more", Localize( "#PU_HUB_MORE", ( file.actionPage + 1 ), pages ), Localize( "#PU_HUB_SHOWS_THE_REST_OF_THE" ) )
 }
 
 // Rows come and go while the page is open (someone asks to join, a match to go back to). The
@@ -295,111 +358,111 @@ void function PartyUp_HubAdd( string id, string label, string help, bool locked 
 
 void function PartyUp_HubMainActions( table st )
 {
+	if ( !PU_Complete() ) // nothing here would do anything
+		return
 	bool inMatch = IsConnected() && !IsLobby()
 	bool streamer = GetConVarBool( "party_streamer" )
 	if ( !st.steam )
 	{
-		PartyUp_HubAdd( "none", "Connecting to Steam...", "Parties run over Steam. Start Titanfall 2 from Steam with Steam open, and this page comes alive.", true )
+		PartyUp_HubAdd( "none", Localize( "#PU_HUB_CONNECTING_TO_STEAM" ), Localize( "#PU_HUB_PARTIES_RUN_OVER_STEAM_START" ), true )
 	}
 	else if ( !st.inParty )
 	{
 		if ( st.invite != "" )
-			PartyUp_HubAdd( "accept", streamer ? "Join Your Friend's Party" : "Join " + st.invite + "'s Party", "Accept the invite and join them." )
-		PartyUp_HubAdd( "invite", "Invite Friends", "Pick from your Steam friends. A party starts with the first invite." )
-		PartyUp_HubAdd( "create", "Create Party", "Start a party of your own. Friends can join you from Steam." )
-		PartyUp_HubAdd( "rejoin", "Rejoin Last Party", "Go back to the party you were in last, if it's still going." )
-		PartyUp_HubAdd( "find", "Find a Server", "Joins the busiest server with an open slot and no password." )
+			PartyUp_HubAdd( "accept", streamer ? Localize( "#PU_HUB_JOIN_YOUR_FRIENDS_PARTY" ) : Localize( "#PU_HUB_JOIN_S_PARTY", st.invite ), Localize( "#PU_HUB_ACCEPT_THE_INVITE_AND_JOIN" ) )
+		PartyUp_HubAdd( "invite", Localize( "#PU_INVITE_FRIENDS" ), Localize( "#PU_HUB_PICK_FROM_YOUR_STEAM_FRIENDS" ) )
+		PartyUp_HubAdd( "create", Localize( "#PU_HUB_CREATE_PARTY" ), Localize( "#PU_HUB_START_A_PARTY_OF_YOUR" ) )
+		PartyUp_HubAdd( "rejoin", Localize( "#PU_HUB_REJOIN_LAST_PARTY" ), Localize( "#PU_HUB_GO_BACK_TO_THE_PARTY" ) )
+		PartyUp_HubAdd( "find", Localize( "#PU_HUB_FIND_A_SERVER" ), Localize( "#PU_HUB_JOINS_THE_BUSIEST_SERVER_WITH" ) )
 	}
 	else
 	{
 		if ( st.discordAsk != "" )
-			PartyUp_HubAdd( "letin", streamer ? "Let Someone In" : "Let " + st.discordAsk + " In", "They asked to join from Discord. This lets them." )
+			PartyUp_HubAdd( "letin", streamer ? Localize( "#PU_HUB_LET_SOMEONE_IN" ) : Localize( "#PU_HUB_LET_IN", st.discordAsk ), Localize( "#PU_HUB_THEY_ASKED_TO_JOIN_FROM" ) )
 		bool waiting = PartyUp_WaitingForReady()
-		string notReady = waiting ? "\n\nYou can start once everyone in the party is ready." : ""
+		string notReady = waiting ? "\n\n" + Localize( "#PU_HUB_YOU_CAN_START_ONCE_EVERYONE" ) : ""
 		if ( st.leader )
 		{
 			string again = PartyUp_LeaderRejoinLabel( st )
 			bool newcomers = again != "" && PartyUp_RejoinNotReady().len() > 0
 			if ( again != "" )
-				PartyUp_HubAdd( "back", again, "Back to the match you just left. Your party comes with you."
-					+ ( newcomers ? "\n\nWhoever joined the party since then has to ready up first." : "" ), newcomers )
+				PartyUp_HubAdd( "back", again, newcomers ? Localize( "#PU_HUB_BACK_TO_THE_MATCH_YOU" )
+					: Localize( "#PU_HUB_BACK_TO_THE_MATCH_YOU_JUST_LEFT_YOUR_PAR" ), newcomers )
 			bool own = PartyUp_InOwnMatch() && !IsSingleplayer()
 			if ( st.hostMode == "" && ( !inMatch || own ) )
 			{
 				bool hostWaiting = PartyUp_HostNotReady().len() > 0
-				PartyUp_HubAdd( "host", "Host Private Match", ( own ? "Opens the private match you're in to your party. Everyone joins by themselves with their own loadouts."
-					: "A private match for your party, on your own PC. Everyone joins by themselves with their own loadouts. No port forwarding needed." )
-					+ ( hostWaiting ? "\n\nYou can start once everyone in the party is ready." : "" ), hostWaiting )
+				PartyUp_HubAdd( "host", Localize( "#PU_HUB_HOST_PRIVATE_MATCH" ), ( own ? Localize( "#PU_HUB_OPENS_THE_PRIVATE_MATCH_YOURE" )
+					: Localize( "#PU_HUB_A_PRIVATE_MATCH_FOR_YOUR" ) )
+					+ ( hostWaiting ? "\n\n" + Localize( "#PU_HUB_YOU_CAN_START_ONCE_EVERYONE" ) : "" ), hostWaiting )
 			}
 			if ( !inMatch )
 			{
-				PartyUp_HubAdd( "find", "Find a Server", "Joins the busiest server with room for the whole party." + notReady, waiting )
-				PartyUp_HubAdd( "servers", "Browse Servers", "Every server with room for the whole party. Pick one and the party follows you in." + notReady, waiting )
+				PartyUp_HubAdd( "find", Localize( "#PU_HUB_FIND_A_SERVER" ), Localize( "#PU_HUB_JOINS_THE_BUSIEST_SERVER_WITH_ROOM_FOR_T", notReady ), waiting )
+				PartyUp_HubAdd( "servers", Localize( "#PU_HUB_BROWSE_SERVERS" ), Localize( "#PU_HUB_EVERY_SERVER_WITH_ROOM_FOR", notReady ), waiting )
 			}
 		}
 		else
 		{
+			if ( inMatch && PartyUp_IsJoining() )
+				PartyUp_HubAdd( "stay", Localize( "#PU_STAY_HERE" ), Localize( "#PU_HUB_THE_PARTY_GOES_ON_WITHOUT" ) )
 			if ( PartyUp_SyncOffered() != "" && PartyUp_CanRejoinLeader( st ) )
-				PartyUp_HubAdd( "sync", "Sync and Join", "Gets the mods the leader's match uses, turns them on and takes you there. You stay in the party.\n\n" + PartyUp_SyncOffered() )
+				PartyUp_HubAdd( "sync", Localize( "#PU_SYNC_AND_JOIN" ), Localize( "#PU_HUB_GETS_THE_MODS_THE_LEADERS", PartyUp_SyncOffered() ) )
 			else if ( PartyUp_CanRejoinLeader( st ) )
-				PartyUp_HubAdd( "back", "Rejoin the Leader's Match", "Go to the match your party leader is in." )
+				PartyUp_HubAdd( "back", Localize( "#PU_HUB_REJOIN_THE_LEADERS_MATCH" ), Localize( "#PU_HUB_GO_TO_THE_MATCH_YOUR" ) )
 			// In the leader's private lobby there's nothing left to be ready for.
-			bool there = !inMatch && PartyUp_LeaderHosts( st ) && PartyUp_InRemoteGame()
+			bool there = !inMatch && PartyUp_LeaderHosts( st ) && PartyUp_InTheirMatch()
 			if ( st.meReady && !there )
-				PartyUp_HubAdd( "unready", "Not Ready", "Take back your ready. The leader has to wait until you're ready again." )
+				PartyUp_HubAdd( "unready", Localize( "#PU_HUB_NOT_READY" ), Localize( "#PU_HUB_TAKE_BACK_YOUR_READY_THE" ) )
 			else if ( inMatch )
-				PartyUp_HubAdd( "ready", "Ready Up for the Next Match", "The leader can take the party on once everyone is ready, and you follow automatically." )
+				PartyUp_HubAdd( "ready", Localize( "#PU_HUB_READY_UP_FOR_THE_NEXT" ), Localize( "#PU_HUB_THE_LEADER_CAN_TAKE_THE" ) )
 			else if ( !there )
-				PartyUp_HubAdd( "ready", "Ready Up", "Tell the leader you're good to go. They can start once everyone is ready, and you follow them in automatically." )
+				PartyUp_HubAdd( "ready", Localize( "#PU_READY_UP" ), Localize( "#PU_HUB_TELL_THE_LEADER_YOURE_GOOD" ) )
 		}
 		if ( inMatch )
-			PartyUp_HubAdd( "wheel", "Quick Chat", "Send the party a quick line, or type your own. You can put this on a key in Key Bindings." )
-		else if ( IsLobby() && GetMenuVarBool( "isPrivateMatch" ) )
-			PartyUp_HubAdd( "switch", "Switch Teams", "Move to the other team in this private match." )
-		PartyUp_HubAdd( "invite", "Invite Friends", "Pick from your Steam friends." )
+			PartyUp_HubAdd( "wheel", Localize( "#PU_HUB_QUICK_CHAT" ), PartyUp_Hint( Localize( "#PU_HUB_SEND_THE_PARTY_A_QUICK" ),
+				GetConVarBool( "party_dpad" ) ? Localize( "#PU_HUB_SEND_THE_PARTY_A_QUICK_LINE_OR_TYPE_YOUR" ) : Localize( "#PU_HUB_SEND_THE_PARTY_A_QUICK_LINE_OR_TYPE_YOUR_2" ) ) )
+		else if ( PartyUp_InPrivateLobby() )
+			PartyUp_HubAdd( "switch", Localize( "#PU_HUB_SWITCH_TEAMS" ), Localize( "#PU_HUB_MOVE_TO_THE_OTHER_TEAM" ) )
+		PartyUp_HubAdd( "invite", Localize( "#PU_INVITE_FRIENDS" ), Localize( "#PU_HUB_PICK_FROM_YOUR_STEAM_FRIENDS_2" ) )
 		PartyUp_HubJamAction( st )
 	}
 	if ( st.steam )
-		PartyUp_HubAdd( "people", "Recent Players", "People you've partied with. Invite them again, or favorite, mute and block." )
-	PartyUp_HubAdd( "voice", "Voice Chat: " + PartyUp_VoiceMode(), "Your microphone and output, how loud everyone is, and when the party hears you." )
-	PartyUp_HubAdd( "settings", "Party Settings", "Following, the in-match party display, privacy and more." )
-	PartyUp_HubAdd( "tools", "Help and Tools", "Key bindings, chat commands, and what to check when something isn't working." )
+		PartyUp_HubAdd( "people", Localize( "#PU_HUB_RECENT_PLAYERS" ), Localize( "#PU_HUB_PEOPLE_YOUVE_PARTIED_WITH_INVITE" ) )
+	PartyUp_HubAdd( "voice", Localize( "#PU_VOICE_CHAT_2", PartyUp_VoiceMode() ), Localize( "#PU_HUB_YOUR_MICROPHONE_AND_OUTPUT_HOW" ) )
+	PartyUp_HubAdd( "settings", Localize( "#PU_HUB_PARTY_SETTINGS" ), Localize( "#PU_HUB_FOLLOWING_THE_IN_MATCH_PARTY" ) )
+	PartyUp_HubAdd( "tools", Localize( "#PU_HUB_HELP_AND_TOOLS" ), Localize( "#PU_HUB_KEY_BINDINGS_CHAT_COMMANDS_AND" ) )
 	if ( st.inParty == true && st.leader == true && st.hostMode != "" )
-		PartyUp_HubAdd( "hoststop", "Stop Hosting", "Ends your private match for the party. You stay in it." )
+		PartyUp_HubAdd( "hoststop", Localize( "#PU_HUB_STOP_HOSTING" ), Localize( "#PU_HUB_ENDS_YOUR_PRIVATE_MATCH_FOR" ) )
 	if ( st.inParty )
-		PartyUp_HubAdd( "leave", "Leave Party", st.leader ? "Leave the party. Someone else becomes the leader." : "Leave the party. You stay where you are." )
+		PartyUp_HubAdd( "leave", Localize( "#PU_HUB_LEAVE_PARTY" ), st.leader ? Localize( "#PU_HUB_LEAVE_THE_PARTY_SOMEONE_ELSE" ) : Localize( "#PU_HUB_LEAVE_THE_PARTY_YOU_STAY" ) )
 }
 
 // Share your own Jam, stop sharing it, or join the one somebody else is sharing.
 void function PartyUp_HubJamAction( table st )
 {
-	int me = PartyUp_HubMyIndex( st )
+	int me = PartyUp_MyIndex( st )
 	if ( PartyUp_ListText( st, "jams", me ) != "" )
 	{
-		PartyUp_HubAdd( "stopjam", "Stop Sharing Jam", "Takes the Join button away from the party. Your Jam keeps going in Spotify." )
+		PartyUp_HubAdd( "stopjam", Localize( "#PU_HUB_STOP_SHARING_JAM" ), Localize( "#PU_HUB_TAKES_THE_JOIN_BUTTON_AWAY" ) )
 		return
 	}
 	int sharer = PartyUp_HubJamSharer( st )
 	if ( sharer == -1 )
-		PartyUp_HubAdd( "sharejam", "Share Spotify Jam", "Listen to music together. Copy your Jam's invite link in Spotify, then click this, and the party gets a Join button." )
+		PartyUp_HubAdd( "sharejam", Localize( "#PU_HUB_SHARE_SPOTIFY_JAM" ), Localize( "#PU_HUB_LISTEN_TO_MUSIC_TOGETHER_COPY" ) )
 	else
-		PartyUp_HubAdd( "joinjam", "Join " + PartyUp_ShownMember( st, sharer ) + "'s Jam", "Opens their Spotify Jam, so you hear the same music." )
+		PartyUp_HubAdd( "joinjam", Localize( "#PU_HUB_JOIN_S_JAM", PartyUp_ShownMember( st, sharer ) ), Localize( "#PU_HUB_OPENS_THEIR_SPOTIFY_JAM_SO" ) )
 }
 
 string function PartyUp_HubJamInfo( table st )
 {
-	if ( PartyUp_ListText( st, "jams", PartyUp_HubMyIndex( st ) ) != "" )
+	if ( PartyUp_ListText( st, "jams", PartyUp_MyIndex( st ) ) != "" )
 	{
-		return expect array( st.members ).len() == 1 ? "You're sharing your Spotify Jam. Whoever joins the party gets a Join button."
-			: "You're sharing your Spotify Jam. The others have a Join button on this page."
+		return expect array( st.members ).len() == 1 ? Localize( "#PU_HUB_YOURE_SHARING_YOUR_SPOTIFY_JAM" )
+			: Localize( "#PU_HUB_YOURE_SHARING_YOUR_SPOTIFY_JAM_THE_OTHER" )
 	}
 	int sharer = PartyUp_HubJamSharer( st )
-	return sharer == -1 ? "" : PartyUp_ShownMember( st, sharer ) + " is sharing a Spotify Jam. Join it from the list on the left."
-}
-
-int function PartyUp_HubMyIndex( table st )
-{
-	return PartyUp_HubMemberIndex( st, expect string( st.me ) )
+	return sharer == -1 ? "" : Localize( "#PU_HUB_IS_SHARING_A_SPOTIFY_JAM", PartyUp_ShownMember( st, sharer ) )
 }
 
 int function PartyUp_HubJamSharer( table st )
@@ -423,9 +486,9 @@ void function PartyUp_HubShareJam()
 void function PartyUp_HubJamHelp()
 {
 	DialogData dialogData
-	dialogData.header = "COPY YOUR JAM LINK FIRST"
-	dialogData.message = "1. In Spotify, start a Jam.\n2. Open its invite options and copy the link.\n3. Come back here and choose Try Again."
-	AddDialogButton( dialogData, "Try Again", PartyUp_HubShareJam )
+	dialogData.header = Localize( "#PU_HUB_COPY_YOUR_JAM_LINK_FIRST" )
+	dialogData.message = Localize( "#PU_HUB_1_IN_SPOTIFY_START_A" )
+	AddDialogButton( dialogData, Localize( "#PU_HUB_TRY_AGAIN" ), PartyUp_HubShareJam )
 	AddDialogButton( dialogData, "#CANCEL" )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
@@ -440,81 +503,118 @@ void function PartyUp_HubOpenJam( string link )
 
 void function PartyUp_HubMemberActions( table st )
 {
-	int index = PartyUp_HubMemberIndex( st, file.modeName )
-	PartyUp_HubAdd( "goback", "Back", "Back to the party." )
+	int index = PartyUp_HubPicked( st )
+	PartyUp_HubAdd( "goback", Localize( "#PU_HUB_BACK" ), Localize( "#PU_HUB_BACK_TO_THE_PARTY" ) )
 	if ( st.leader )
 	{
-		PartyUp_HubAdd( "lead", "Make Party Leader", "They pick the matches from now on, and you follow." )
-		PartyUp_HubAdd( "kick", "Remove from Party", "They can be invited again." )
+		PartyUp_HubAdd( "lead", Localize( "#PU_HUB_MAKE_PARTY_LEADER" ), Localize( "#PU_HUB_THEY_PICK_THE_MATCHES_FROM" ) )
+		PartyUp_HubAdd( "kick", Localize( "#PU_HUB_REMOVE_FROM_PARTY" ), Localize( "#PU_HUB_THEY_CAN_BE_INVITED_AGAIN" ) )
 	}
 	if ( PartyUp_ListText( st, "jams", index ) != "" )
-		PartyUp_HubAdd( "jam", "Join Spotify Jam", "Opens their Spotify Jam link in your browser." )
+		PartyUp_HubAdd( "jam", Localize( "#PU_HUB_JOIN_SPOTIFY_JAM" ), Localize( "#PU_HUB_OPENS_THEIR_SPOTIFY_JAM_LINK" ) )
 	PartyUp_HubListActions( PartyUp_HubListHas( st, "favoriteNames", file.modeName ), PartyUp_HubListHas( st, "mutedNames", file.modeName ), false )
 }
 
 void function PartyUp_HubPeopleActions( table st, bool streamer )
 {
 	array people = expect array( st.people )
-	int pages = maxint( ( people.len() + PEOPLE_PER_PAGE - 1 ) / PEOPLE_PER_PAGE, 1 )
+	int each = file.actionButtons.len() - 4
+	int pages = maxint( ( people.len() + each - 1 ) / each, 1 )
 	file.peoplePage = file.peoplePage % pages
-	PartyUp_HubAdd( "goback", "Back", "Back to the Party page." )
-	PartyUp_HubAdd( "inviterecent", "Invite Your Last Party", "Invites everyone from the last party you were in.", people.len() == 0 )
-	int first = file.peoplePage * PEOPLE_PER_PAGE
-	for ( int i = first; i < people.len() && i < first + PEOPLE_PER_PAGE; i++ )
+	PartyUp_HubAdd( "goback", Localize( "#PU_HUB_BACK" ), Localize( "#PU_HUB_BACK_TO_THE_PARTY_PAGE" ) )
+	PartyUp_HubAdd( "inviterecent", Localize( "#PU_INVITE_YOUR_LAST_PARTY" ), Localize( "#PU_HUB_INVITES_EVERYONE_FROM_THE_LAST" ), people.len() == 0 )
+	int first = file.peoplePage * each
+	for ( int i = first; i < people.len() && i < first + each; i++ )
 	{
 		table who = expect table( people[ i ] )
-		string name = streamer ? "Pilot " + ( i + 1 ) : expect string( who.name )
-		string tag = who.blocked ? "  [Blocked]" : ( who.muted ? "  [Muted]" : ( who.fav ? "  [Favorite]" : "" ) )
-		PartyUp_HubAdd( "person " + i, name + tag, "Invite " + ( streamer ? "them" : name ) + ", or favorite, mute or block." )
+		string name = streamer ? Localize( "#PU_PILOT_2", ( i + 1 ) ) : expect string( who.name )
+		string tag = who.blocked ? "  " + Localize( "#PU_HUB_BLOCKED" ) : ( who.muted ? "  " + Localize( "#PU_HUB_MUTED" ) : ( who.fav ? "  " + Localize( "#PU_HUB_FAVORITE" ) : "" ) )
+		PartyUp_HubAdd( "person " + i, name + tag, streamer ? Localize( "#PU_HUB_INVITE_THEM_OR_FAVORITE_MUTE" ) : Localize( "#PU_HUB_INVITE_OR_FAVORITE_MUTE_OR", name ) )
 	}
 	if ( pages > 1 )
-		PartyUp_HubAdd( "page", "More Players  (" + ( file.peoplePage + 1 ) + "/" + pages + ")", "Shows the next players." )
+		PartyUp_HubAdd( "page", Localize( "#PU_HUB_MORE_PLAYERS", ( file.peoplePage + 1 ), pages ), Localize( "#PU_HUB_SHOWS_THE_NEXT_PLAYERS" ) )
 }
 
 void function PartyUp_HubPersonActions( table st )
 {
 	table who = expect table( PartyUp_HubPerson( st, file.modeId ) )
-	PartyUp_HubAdd( "goback", "Back", "Back to Recent Players." )
+	PartyUp_HubAdd( "goback", Localize( "#PU_HUB_BACK" ), Localize( "#PU_HUB_BACK_TO_RECENT_PLAYERS" ) )
 	if ( who.member )
-		PartyUp_HubAdd( "none", "In Your Party", "They're already here.", true )
+		PartyUp_HubAdd( "none", Localize( "#PU_IN_YOUR_PARTY" ), Localize( "#PU_HUB_THEYRE_ALREADY_HERE" ), true )
 	else if ( !who.blocked )
-		PartyUp_HubAdd( "inviteone", "Invite to Party", "They get the invite in Steam, and in the game if they're in the lobby." )
+		PartyUp_HubAdd( "inviteone", Localize( "#PU_HUB_INVITE_TO_PARTY" ), Localize( "#PU_HUB_THEY_GET_THE_INVITE_IN" ) )
 	PartyUp_HubListActions( expect bool( who.fav ), expect bool( who.muted ), expect bool( who.blocked ) )
 }
 
 void function PartyUp_HubListActions( bool fav, bool muted, bool blocked )
 {
-	PartyUp_HubAdd( fav ? "unfav" : "fav", fav ? "Remove from Favorites" : "Add to Favorites", "Favorites can invite you while Do Not Disturb is set to Favorites Only." )
-	PartyUp_HubAdd( muted ? "unmute" : "mute", muted ? "Unmute" : "Mute", "You won't see their party chat, hear them, or see their pings." )
-	PartyUp_HubAdd( blocked ? "unblock" : "block", blocked ? "Unblock" : "Block", "No invites, party chat or voice from them." )
+	PartyUp_HubAdd( fav ? "unfav" : "fav", fav ? Localize( "#PU_HUB_REMOVE_FROM_FAVORITES" ) : Localize( "#PU_HUB_ADD_TO_FAVORITES" ), Localize( "#PU_HUB_FAVORITES_CAN_INVITE_YOU_WHILE" ) )
+	PartyUp_HubAdd( muted ? "unmute" : "mute", muted ? Localize( "#PU_HUB_UNMUTE" ) : Localize( "#PU_MUTE" ), Localize( "#PU_HUB_YOU_WONT_SEE_THEIR_PARTY" ) )
+	PartyUp_HubAdd( blocked ? "unblock" : "block", blocked ? Localize( "#PU_HUB_UNBLOCK" ) : Localize( "#PU_HUB_BLOCK" ), Localize( "#PU_HUB_NO_INVITES_PARTY_CHAT_OR" ) )
 }
 
 void function PartyUp_HubToolActions( table st )
 {
-	PartyUp_HubAdd( "goback", "Back", "Back to the Party page." )
-	PartyUp_HubAdd( "keys", "Key Bindings", "Push to talk, quick chat, ping, ready up and this page can each have a key. They're under PartyUp at the bottom of the list." )
-	PartyUp_HubAdd( "help", "Chat Commands", "Everything here also works from chat, with /p." )
-	PartyUp_HubAdd( "netcheck", file.netPending ? "Checking..." : "Network Check", "Checks that your PC can host a private match for the party. It's the same check as Network in the PartyUp Manager.", file.netPending || !st.steam )
-	PartyUp_HubAdd( "update", "Check for Updates", "Looks for a newer PartyUp." )
-	PartyUp_HubAdd( "manager", PartyUp_UpdateNotice() == "" ? "PartyUp Manager" : "Update in PartyUp Manager", "Opens the PartyUp Manager on your desktop: updates, mods, servers and your setup. The game keeps running." )
-	PartyUp_HubAdd( "diag", "Diagnostics", "What PartyUp sees right now, for bug reports. It's also written to your Northstar log." )
+	PartyUp_HubAdd( "goback", Localize( "#PU_HUB_BACK" ), Localize( "#PU_HUB_BACK_TO_THE_PARTY_PAGE" ) )
+	PartyUp_HubAdd( "keys", Localize( "#PU_KEY_BINDINGS" ), Localize( "#PU_HUB_PUSH_TO_TALK_QUICK_CHAT" ) )
+	PartyUp_HubAdd( "help", Localize( "#PU_HUB_CHAT_COMMANDS" ), Localize( "#PU_HUB_EVERYTHING_HERE_ALSO_WORKS_FROM" ) )
+	PartyUp_HubAdd( "netcheck", file.netPending ? Localize( "#PU_HUB_CHECKING" ) : Localize( "#PU_HUB_NETWORK_CHECK_2" ), Localize( "#PU_HUB_CHECKS_THAT_YOUR_PC_CAN" ), file.netPending || !st.steam )
+	PartyUp_HubAdd( "update", Localize( "#PU_HUB_CHECK_FOR_UPDATES" ), Localize( "#PU_HUB_LOOKS_FOR_A_NEWER_PARTYUP" ) )
+	if ( PartyUp_HasManager() )
+		PartyUp_HubAdd( "manager", PartyUp_UpdateNotice() == "" || !PU_Command( "MANAGERUPDATES" ) ? Localize( "#PU_HUB_PARTYUP_MANAGER" ) : Localize( "#PU_HUB_UPDATE_IN_PARTYUP_MANAGER" ), Localize( "#PU_HUB_OPENS_THE_PARTYUP_MANAGER_ON" ) )
+	PartyUp_HubAdd( "diag", Localize( "#PU_HUB_DIAGNOSTICS" ), Localize( "#PU_HUB_WHAT_PARTYUP_SEES_RIGHT_NOW" ) )
 }
 
 // ---------------------------------------------------------------- the cards
+
+// Whoever sits next to a member (split screen) has a card after everybody's. Which one that is, or null.
+table ornull function PartyUp_HubGuestAt( table st, int index )
+{
+	array couches = expect array( st.couchList )
+	int at = index - expect array( st.members ).len()
+	if ( at < 0 || at >= couches.len() )
+		return null
+	return expect table( couches[ at ] )
+}
+
+string function PartyUp_HubGuestId( table st, table guest )
+{
+	return PartyUp_ListText( st, "ids", expect int( guest.member ) ) + "/" + guest.player
+}
+
+table ornull function PartyUp_HubGuest( table st )
+{
+	foreach ( entry in expect array( st.couchList ) )
+	{
+		table guest = expect table( entry )
+		if ( PartyUp_HubGuestId( st, guest ) == file.modeId )
+			return guest
+	}
+	return null
+}
 
 void function PartyUp_HubDrawParty( table st )
 {
 	array members = expect array( st.members )
 	string name = expect string( st.partyName )
-	Hud_SetText( file.partyLabel, st.inParty ? ( name != "" ? name : "Your Party" ) + "   " + members.len() + "/8" : "Your Party" )
+	Hud_SetText( file.partyLabel, st.inParty ? ( name != "" ? name : Localize( "#PU_HUB_YOUR_PARTY" ) ) + "   " + st.peopleCount + "/8" : Localize( "#PU_HUB_YOUR_PARTY" ) )
 
 	foreach ( i, slot in file.slots )
 	{
 		bool here = st.inParty == true && i < members.len()
-		PartyUp_HubDrawCard( slot, st, i, here )
+		table ornull guest = PartyUp_HubGuestAt( st, i )
+		if ( guest != null )
+		{
+			expect table( guest )
+			PartyUp_HubDrawCard( slot, PartyUp_ShownGuest( st, guest ), "" )
+			Hud_SetText( slot.state, Localize( "#PU_HUB_NEXT_TO", PartyUp_ShownMember( st, expect int( guest.member ) ) ) )
+			Hud_SetColor( slot.state, 192, 192, 192, 255 )
+			continue
+		}
+		PartyUp_HubDrawCard( slot, here ? PartyUp_ShownMember( st, i ) : "", here ? PartyUp_ListText( st, "cards", i ) : "" )
 		if ( !here )
 		{
-			Hud_SetText( slot.state, st.steam ? "+ Invite" : "" )
+			Hud_SetText( slot.state, st.steam ? Localize( "#PU_HUB_INVITE" ) : "" )
 			Hud_SetColor( slot.state, 216, 216, 216, 255 )
 			continue
 		}
@@ -527,10 +627,10 @@ void function PartyUp_HubDrawParty( table st )
 
 // The member's own callsign card. Until we know it (an older PartyUp, or the main menu, where the
 // game hasn't loaded its cards yet), just their name.
-void function PartyUp_HubDrawCard( HubSlot slot, table st, int index, bool here )
+void function PartyUp_HubDrawCard( HubSlot slot, string name, string card )
 {
-	string name = here ? PartyUp_ShownMember( st, index ) : ""
-	string card = here && CallingCards_GetCount() > 0 && IsFullyConnected() ? PartyUp_ListText( st, "cards", index ) : ""
+	if ( CallingCards_GetCount() == 0 || !IsFullyConnected() )
+		card = ""
 	string key = name + "\n" + card
 	if ( key == slot.shownCard )
 		return
@@ -559,40 +659,46 @@ void function PartyUp_HubDrawCard( HubSlot slot, table st, int index, bool here 
 // The line under a card, and its color: green and red only while the party gets ready.
 string function PartyUp_HubState( table st, int index, array<int> color )
 {
-	array members = expect array( st.members )
-	bool leads = members[ index ] == st.leaderName
+	bool leads = index == PartyUp_LeaderIndex( st )
 	if ( PartyUp_ListFlag( st, "talking", index ) )
 	{
 		color[ 0 ] = 255; color[ 1 ] = 255; color[ 2 ] = 255
-		return "Talking"
+		return Localize( "#PU_TALKING" )
 	}
 	string needs = PartyUp_ListText( st, "needsList", index )
 	if ( needs != "" )
 	{
 		color[ 0 ] = 254; color[ 1 ] = 184; color[ 2 ] = 0
-		return needs == "+" ? "Getting Mods" : "Missing Mods"
+		return needs == "+" ? Localize( "#PU_HUB_GETTING_MODS" ) : Localize( "#PU_HUB_MISSING_MODS" )
 	}
 	if ( PartyUp_ListFlag( st, "waitList", index ) )
-		return "Waiting for a Slot"
+		return Localize( "#PU_HUB_WAITING_FOR_A_SLOT" )
 	if ( PartyUp_ListFlag( st, "afkList", index ) )
-		return "AFK"
+		return Localize( "#PU_HUB_AFK" )
 	array pings = expect array( st.pings )
 	if ( index < pings.len() && pings[ index ] >= 0 )
-		return ( leads ? "Party Leader  " : "" ) + pings[ index ] + " ms"
+		return leads ? Localize( "#PU_HUB_PARTY_LEADER_MS", pings[ index ] ) : Localize( "#PU_HUB_MS", pings[ index ] )
 	if ( leads )
 	{
 		color[ 0 ] = 254; color[ 1 ] = 184; color[ 2 ] = 0
-		return "Party Leader"
+		return Localize( "#PU_HUB_PARTY_LEADER" )
 	}
 	if ( st.server != "" )
-		return "In the Party"
+		return Localize( "#PU_HUB_IN_THE_PARTY" )
 	if ( PartyUp_ListFlag( st, "readyList", index ) )
 	{
 		color[ 0 ] = 90; color[ 1 ] = 220; color[ 2 ] = 110
-		return "Ready"
+		return Localize( "#PU_HUB_READY" )
 	}
 	color[ 0 ] = 255; color[ 1 ] = 112; color[ 2 ] = 104
-	return "Not Ready"
+	return Localize( "#PU_HUB_NOT_READY" )
+}
+
+string function PartyUp_InviteText( table st )
+{
+	if ( GetConVarBool( "party_streamer" ) )
+		return Localize( "#PU_HUB_A_FRIEND_INVITED_YOU_TO" )
+	return Localize( "#PU_HUB_INVITED_YOU_TO_THEIR_PARTY", expect string( st.invite ) )
 }
 
 // ---------------------------------------------------------------- what's going on
@@ -602,55 +708,59 @@ array<string> function PartyUp_HubInfo( table st )
 	array<string> info
 	if ( !st.steam )
 	{
-		info.append( st.error == "" ? "Steam isn't connected yet." : expect string( st.error ) )
+		info.append( st.error == "" ? Localize( "#PU_STEAM_ISNT_CONNECTED_YET" ) : Localize( expect string( st.error ) ) )
 	}
 	else if ( file.mode == "member" )
 	{
-		int index = PartyUp_HubMemberIndex( st, file.modeName )
+		int index = PartyUp_HubPicked( st )
 		info.append( PartyUp_ShownMember( st, index ) )
 		string song = PartyUp_ListText( st, "songs", index )
 		if ( song != "" )
-			info.append( "Listening to " + song )
+			info.append( Localize( "#PU_HUB_LISTENING_TO", song ) )
 	}
 	else if ( !st.inParty )
 	{
-		info.append( st.invite != "" ? ( GetConVarBool( "party_streamer" ) ? "A friend" : expect string( st.invite ) ) + " invited you to their party." : "Play together: invite friends and stay together from match to match." )
-		info.append( "The party leader picks the match, and everyone follows automatically." )
+		info.append( st.invite != "" ? PartyUp_InviteText( st ) : Localize( "#PU_HUB_PLAY_TOGETHER_INVITE_FRIENDS_AND" ) )
+		info.append( Localize( "#PU_HUB_THE_PARTY_LEADER_PICKS_THE" ) )
 	}
 	else
 	{
 		string server = PartyUp_ShownServer( expect string( st.server ) )
 		int[2] ready = PartyUp_ReadyCount( st )
-		string who = st.leader ? "You're" : ( GetConVarBool( "party_streamer" ) ? "The leader is" : st.leaderName + " is" )
+		string who = GetConVarBool( "party_streamer" ) ? Localize( "#PU_HUB_THE_LEADER" ) : expect string( st.leaderName )
 		if ( st.hostMode != "" || st.hostKind != "" )
-			info.append( st.leader ? "You're hosting a private match for the party." : who + " hosting a private match for the party." )
+			info.append( st.leader ? Localize( "#PU_HUB_YOURE_HOSTING_A_PRIVATE_MATCH" ) : Localize( "#PU_HUB_IS_HOSTING_A_PRIVATE_MATCH", who ) )
 		else if ( st.leader == true && PartyUp_InOwnMatch() )
-			info.append( IsSingleplayer() ? "You're in the campaign." : "You're in a private match of your own. Host Private Match opens it to your party." )
+			info.append( IsSingleplayer() ? Localize( "#PU_HUB_YOURE_IN_THE_CAMPAIGN" ) : Localize( "#PU_HUB_YOURE_IN_A_PRIVATE_MATCH" ) )
+		else if ( st.leader )
+			info.append( server == "" ? Localize( "#PU_HUB_YOURE_IN_THE_LOBBY" ) : Localize( "#PU_HUB_YOURE_ON", server ) )
 		else
-			info.append( server == "" ? who + " in the lobby." : who + " on " + server + "." )
+			info.append( server == "" ? Localize( "#PU_HUB_IS_IN_THE_LOBBY", who ) : Localize( "#PU_HUB_IS_ON", who, server ) )
 
 		if ( server == "" && ready[ 1 ] > 0 )
 		{
 			if ( ready[ 0 ] == ready[ 1 ] )
-				info.append( st.leader ? "Everyone is ready. You can start." : "Everyone is ready. Waiting for the leader to start." )
+				info.append( st.leader ? Localize( "#PU_HUB_EVERYONE_IS_READY_YOU_CAN" ) : Localize( "#PU_HUB_EVERYONE_IS_READY_WAITING_FOR" ) )
+			else if ( st.leader )
+				info.append( Localize( "#PU_HUB_OF_READY_YOU_CAN_START", ready[ 0 ], ready[ 1 ] ) )
 			else
-				info.append( ready[ 0 ] + " of " + ready[ 1 ] + " ready." + ( st.leader ? " You can start once everyone is." : ( st.meReady ? "" : " Ready up so the leader can start." ) ) )
+				info.append( st.meReady ? Localize( "#PU_HUB_OF_READY", ready[ 0 ], ready[ 1 ] ) : Localize( "#PU_HUB_OF_READY_READY_UP_SO", ready[ 0 ], ready[ 1 ] ) )
 		}
 		string status = PartyUp_JoinStatus()
 		if ( status != "" )
 			info.append( status )
 		if ( !st.leader && !GetConVarBool( "party_follow" ) )
-			info.append( "Follow Leader is off, so you'll stay where you are." )
+			info.append( Localize( "#PU_HUB_FOLLOW_LEADER_IS_OFF_SO" ) )
 		string jam = PartyUp_HubJamInfo( st )
 		if ( jam != "" )
 			info.append( jam )
 		if ( st.voiceError != "" && GetConVarInt( "party_voice" ) != 0 )
-			info.append( "Voice chat: " + st.voiceError + "." )
+			info.append( Localize( "#PU_VOICE_CHAT", st.voiceError ) )
 	}
 	string update = PartyUp_UpdateNotice()
 	if ( update != "" )
 		info.append( update )
-	if ( file.lastNotice != "" && info.len() < HUB_INFO && !info.contains( file.lastNotice ) )
+	if ( file.lastNotice != "" && info.len() < maxint( file.infoLines.len(), INFO_LARGE ) && !info.contains( file.lastNotice ) )
 		info.append( file.lastNotice )
 	return info
 }
@@ -677,16 +787,29 @@ void function PartyUp_HubSlotFocused( var button )
 	Hud_Show( file.slots[ index ].focus )
 	table st = PartyUp_GetStatus()
 	array members = expect array( st.members )
-	if ( index >= members.len() )
-		PartyUp_HubHelp( "Invite a friend to this place." )
+	table ornull guest = PartyUp_HubGuestAt( st, index )
+	if ( guest != null )
+	{
+		expect table( guest )
+		string text = Localize( "#PU_HUB_PLAYS_ON_THE_SAME_SCREEN", PartyUp_ShownGuest( st, guest ), PartyUp_ShownMember( st, expect int( guest.member ) ) )
+		PartyUp_HubHelp( text + ( PartyUp_HubMayRemove( st, guest ) ? "\n\n" + Localize( "#PU_HUB_PICK_TO_REMOVE" ) : "" ) )
+	}
+	else if ( index >= members.len() )
+		PartyUp_HubHelp( Localize( "#PU_HUB_INVITE_A_FRIEND_TO_THIS" ) )
 	else
 	{
 		string song = PartyUp_ListText( st, "songs", index )
 		string needs = PartyUp_ListText( st, "needsList", index )
-		PartyUp_HubHelp( ( members[ index ] == st.me ? "That's you." : "Click " + PartyUp_ShownMember( st, index ) + " for more." )
-			+ ( needs == "" ? "" : ( needs == "+" ? "\n\nGetting mods for the leader's match, then joining." : "\n\nCan't join the leader's match yet. Missing: " + needs ) )
-			+ ( song != "" ? "\n\nListening to " + song : "" ) )
+		PartyUp_HubHelp( ( index == PartyUp_MyIndex( st ) ? Localize( "#PU_HUB_THATS_YOU" ) : Localize( "#PU_HUB_PICK_FOR_MORE", PartyUp_ShownMember( st, index ) ) )
+			+ ( needs == "" ? "" : ( needs == "+" ? "\n\n" + Localize( "#PU_HUB_GETTING_MODS_FOR_THE_LEADERS" ) : "\n\n" + Localize( "#PU_HUB_CANT_JOIN_THE_LEADERS_MATCH", needs ) ) )
+			+ ( song != "" ? "\n\n" + Localize( "#PU_HUB_LISTENING_TO", song ) : "" ) )
 	}
+}
+
+// The leader can, and so can whoever's couch it is.
+bool function PartyUp_HubMayRemove( table st, table guest )
+{
+	return st.leader == true || guest.member == PartyUp_MyIndex( st )
 }
 
 void function PartyUp_HubSlotUnfocused( var button )
@@ -701,14 +824,26 @@ void function PartyUp_HubSlotClicked( var button )
 	int index = int( Hud_GetScriptID( button ) )
 	if ( !st.steam )
 		return
+	table ornull guest = PartyUp_HubGuestAt( st, index )
+	if ( guest != null )
+	{
+		expect table( guest )
+		if ( !PartyUp_HubMayRemove( st, guest ) )
+			return
+		file.modeName = PartyUp_ShownGuest( st, guest )
+		file.modeId = PartyUp_HubGuestId( st, guest )
+		PartyUp_HubSetMode( "guest" )
+		return
+	}
 	if ( index >= members.len() )
 	{
 		PartyUp_OpenInvitePage( null )
 		return
 	}
-	if ( members[ index ] == st.me )
+	if ( index == PartyUp_MyIndex( st ) )
 		return
 	file.modeName = expect string( members[ index ] )
+	file.modeId = PartyUp_ListText( st, "ids", index )
 	PartyUp_HubSetMode( "member" )
 }
 
@@ -770,6 +905,10 @@ void function PartyUp_HubActionClicked( var button )
 			file.peoplePage++
 			break
 
+		case "more":
+			file.actionPage++
+			break
+
 		case "hoststop":
 			PartyUp_HubAskStop( st )
 			return
@@ -784,7 +923,7 @@ void function PartyUp_HubActionClicked( var button )
 			return
 
 		case "jam":
-			PartyUp_HubOpenJam( PartyUp_ListText( st, "jams", PartyUp_HubMemberIndex( st, file.modeName ) ) )
+			PartyUp_HubOpenJam( PartyUp_ListText( st, "jams", PartyUp_HubPicked( st ) ) )
 			break
 
 		case "joinjam":
@@ -804,13 +943,13 @@ void function PartyUp_HubActionClicked( var button )
 			break
 
 		case "help":
-			PartyUp_HubDialog( "CHAT COMMANDS", PartyUp_HelpLines() )
+			PartyUp_HubDialog( Localize( "#PU_HUB_CHAT_COMMANDS_2" ), PartyUp_HelpLines() )
 			return
 
 		case "diag":
 			foreach ( line in PartyUp_DiagLines() )
 				printt( "[Party] " + line )
-			PartyUp_HubDialog( "DIAGNOSTICS", PartyUp_DiagLines() )
+			PartyUp_HubDialog( Localize( "#PU_HUB_DIAGNOSTICS_2" ), PartyUp_DiagLines() )
 			return
 
 		case "manager":
@@ -823,6 +962,19 @@ void function PartyUp_HubActionClicked( var button )
 			PU_Command( "NETCHECK" )
 			break
 
+		case "kickguest":
+			table ornull guest = PartyUp_HubGuest( st )
+			if ( guest != null )
+			{
+				expect table( guest )
+				if ( guest.member == PartyUp_MyIndex( st ) )
+					PU_Split( "remove " + guest.player )
+				else
+					PU_Command( "KICK", "#" + file.modeId )
+			}
+			PartyUp_HubSetMode( "main" )
+			return
+
 		case "lead":
 		case "kick":
 		case "mute":
@@ -831,12 +983,12 @@ void function PartyUp_HubActionClicked( var button )
 		case "unblock":
 		case "fav":
 		case "unfav":
-			// Someone from Recent Players goes by Steam ID, so it works for anyone, friend or not.
-			PU_Command( id.toupper(), file.mode == "person" ? "#" + file.modeId : file.modeName )
+			// By Steam ID: it works for anyone, friend or not, and two people can have the same name.
+			PU_Command( id.toupper(), file.modeId != "" ? "#" + file.modeId : file.modeName )
 			break
 
 		default:
-			PartyUp_ChatCommand( id )
+			PartyUp_ButtonCommand( id )
 	}
 	PartyUp_HubRender()
 }
@@ -849,9 +1001,9 @@ void function PartyUp_HubAskStop( table st )
 		return
 	}
 	DialogData dialogData
-	dialogData.header = "STOP HOSTING?"
-	dialogData.message = "Your party drops out of the private match. You stay in it."
-	AddDialogButton( dialogData, "Stop Hosting", PartyUp_HubStopHosting )
+	dialogData.header = Localize( "#PU_HUB_STOP_HOSTING_2" )
+	dialogData.message = Localize( "#PU_HUB_YOUR_PARTY_DROPS_OUT_OF" )
+	AddDialogButton( dialogData, Localize( "#PU_HUB_STOP_HOSTING" ), PartyUp_HubStopHosting )
 	AddDialogButton( dialogData, "#CANCEL" )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
@@ -860,7 +1012,7 @@ void function PartyUp_HubAskStop( table st )
 
 void function PartyUp_HubStopHosting()
 {
-	PartyUp_ChatCommand( "host stop" )
+	PartyUp_ButtonCommand( "host stop" )
 }
 
 void function PartyUp_HubAskLeave( table st )
@@ -871,9 +1023,9 @@ void function PartyUp_HubAskLeave( table st )
 		return
 	}
 	DialogData dialogData
-	dialogData.header = "LEAVE THE PARTY?"
-	dialogData.message = st.leader ? "Someone else becomes the party leader." : "You stay where you are, and stop following the leader."
-	AddDialogButton( dialogData, "Leave Party", PU_Leave )
+	dialogData.header = Localize( "#PU_HUB_LEAVE_THE_PARTY" )
+	dialogData.message = st.leader ? Localize( "#PU_HUB_SOMEONE_ELSE_BECOMES_THE_PARTY" ) : Localize( "#PU_HUB_YOU_STAY_WHERE_YOU_ARE" )
+	AddDialogButton( dialogData, Localize( "#PU_HUB_LEAVE_PARTY" ), PU_Leave )
 	AddDialogButton( dialogData, "#CANCEL" )
 	AddDialogFooter( dialogData, "#A_BUTTON_SELECT" )
 	AddDialogFooter( dialogData, "#B_BUTTON_BACK" )
@@ -891,14 +1043,10 @@ void function PartyUp_HubDialog( string header, array<string> lines )
 
 // ---------------------------------------------------------------- lookups
 
-int function PartyUp_HubMemberIndex( table st, string name )
+// The member whose card was clicked, or -1 once they've left.
+int function PartyUp_HubPicked( table st )
 {
-	foreach ( i, m in expect array( st.members ) )
-	{
-		if ( m == name )
-			return i
-	}
-	return -1
+	return PartyUp_MemberIndex( st, file.modeId, file.modeName )
 }
 
 bool function PartyUp_HubListHas( table st, string key, string name )

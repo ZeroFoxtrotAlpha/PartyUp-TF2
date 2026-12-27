@@ -1,0 +1,1445 @@
+resource/ui/menus/partyup_hub_large.menu
+{
+	// PartyUp: the Party page in the Large Layout. The last action shows the rest when there are more than fit.
+	menu
+	{
+		ControlName				Frame
+		xpos					0
+		ypos					0
+		zpos					3
+		wide					f0
+		tall					f0
+		autoResize				0
+		visible					1
+		enabled					1
+		pinCorner				0
+		PaintBackgroundType		0
+		infocus_bgcolor_override	"0 0 0 0"
+		outoffocus_bgcolor_override	"0 0 0 0"
+
+		// Dark enough to read on any lobby, snow included.
+		Shade
+		{
+			ControlName				ImagePanel
+			wide					%100
+			tall					%100
+			visible					1
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 234"
+		}
+
+		Vignette
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuVignette
+		}
+
+		Title
+		{
+			ControlName				Label
+			InheritProperties		MenuTitle
+			labelText				"#PU_PARTY"
+		}
+
+		ImgTopBar
+		{
+			ControlName				ImagePanel
+			InheritProperties		MenuTopBar
+		}
+
+		MatchmakingStatus
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					0
+			wide					f0
+			tall					f0
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/matchmaking_status.res"
+		}
+
+		BtnAction0
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				0
+			navUp					BtnAction8
+			navDown					BtnAction1
+			navRight				BtnSlot0
+			tabPosition				1
+			xpos					96
+			ypos					160
+		}
+
+		RowAction0
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction0
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction1
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				1
+			navUp					BtnAction0
+			navDown					BtnAction2
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction1
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction1
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction2
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				2
+			navUp					BtnAction1
+			navDown					BtnAction3
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction2
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction2
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction3
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				3
+			navUp					BtnAction2
+			navDown					BtnAction4
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction3
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction3
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction4
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				4
+			navUp					BtnAction3
+			navDown					BtnAction5
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction4
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction4
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction5
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				5
+			navUp					BtnAction4
+			navDown					BtnAction6
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction5
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction5
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction6
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				6
+			navUp					BtnAction5
+			navDown					BtnAction7
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction6
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction6
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction7
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				7
+			navUp					BtnAction6
+			navDown					BtnAction8
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction7
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction7
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnAction8
+		{
+			ControlName				BaseModHybridButton
+			style					RuiSmallButton
+			wide					552
+			tall					84
+			zpos					4
+			labelText				""
+			scriptID				8
+			navUp					BtnAction7
+			navDown					BtnAction0
+			navRight				BtnSlot0
+			pin_to_sibling			BtnAction7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	BOTTOM_LEFT
+		}
+
+		RowAction8
+		{
+			ControlName				RuiPanel
+			wide					552
+			tall					84
+			zpos					1
+			visible					1
+			rui						"ui/test_button.rpak"
+			pin_to_sibling			BtnAction8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		TextAction8
+		{
+			ControlName				Label
+			xpos					-16
+			wide					520
+			tall					84
+			zpos					2
+			visible					1
+			font					Default_31
+			labelText				""
+			textAlignment			"west"
+			fgcolor_override		"220 220 220 255"
+			pin_to_sibling			BtnAction8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction0
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction1
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction2
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction3
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction4
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction5
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction6
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction7
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		DimAction8
+		{
+			ControlName				ImagePanel
+			wide					552
+			tall					84
+			zpos					3
+			visible					0
+			scaleImage				1
+			image					"vgui/HUD/white"
+			drawColor				"0 0 0 120"
+			pin_to_sibling			BtnAction8
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		LblParty
+		{
+			ControlName				Label
+			xpos					680
+			ypos					156
+			wide					1000
+			tall					44
+			visible					1
+			font					DefaultBold_33
+			allcaps					1
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+		}
+
+		SlotBack0
+		{
+			ControlName				RuiPanel
+			xpos					680
+			ypos					204
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard0
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName0
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState0
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus0
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot0
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				0
+			navLeft					BtnAction0
+			navRight				BtnSlot1
+			navUp					BtnSlot0
+			navDown					BtnSlot4
+			pin_to_sibling			SlotBack0
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack1
+		{
+			ControlName				RuiPanel
+			xpos					934
+			ypos					204
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard1
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName1
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState1
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus1
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot1
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				1
+			navLeft					BtnSlot0
+			navRight				BtnSlot2
+			navUp					BtnSlot1
+			navDown					BtnSlot5
+			pin_to_sibling			SlotBack1
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack2
+		{
+			ControlName				RuiPanel
+			xpos					1188
+			ypos					204
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard2
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName2
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState2
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus2
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot2
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				2
+			navLeft					BtnSlot1
+			navRight				BtnSlot3
+			navUp					BtnSlot2
+			navDown					BtnSlot6
+			pin_to_sibling			SlotBack2
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack3
+		{
+			ControlName				RuiPanel
+			xpos					1442
+			ypos					204
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard3
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName3
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState3
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus3
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot3
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				3
+			navLeft					BtnSlot2
+			navRight				BtnSlot4
+			navUp					BtnSlot3
+			navDown					BtnSlot7
+			pin_to_sibling			SlotBack3
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack4
+		{
+			ControlName				RuiPanel
+			xpos					680
+			ypos					388
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard4
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName4
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState4
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus4
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot4
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				4
+			navLeft					BtnAction0
+			navRight				BtnSlot5
+			navUp					BtnSlot0
+			navDown					BtnSlot4
+			pin_to_sibling			SlotBack4
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack5
+		{
+			ControlName				RuiPanel
+			xpos					934
+			ypos					388
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard5
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName5
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState5
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus5
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot5
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				5
+			navLeft					BtnSlot4
+			navRight				BtnSlot6
+			navUp					BtnSlot1
+			navDown					BtnSlot5
+			pin_to_sibling			SlotBack5
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack6
+		{
+			ControlName				RuiPanel
+			xpos					1188
+			ypos					388
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard6
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName6
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState6
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus6
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot6
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				6
+			navLeft					BtnSlot5
+			navRight				BtnSlot7
+			navUp					BtnSlot2
+			navDown					BtnSlot6
+			pin_to_sibling			SlotBack6
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotBack7
+		{
+			ControlName				RuiPanel
+			xpos					1442
+			ypos					388
+			wide					238
+			tall					168
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		SlotCard7
+		{
+			ControlName				RuiPanel
+			wide					238
+			tall					128
+			visible					0
+			zpos					1
+			scaleImage				1
+			rui						"ui/callsign_basic.rpak"
+			pin_to_sibling			SlotBack7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotName7
+		{
+			ControlName				Label
+			ypos					-50
+			wide					238
+			tall					40
+			visible					0
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			fgcolor_override		"245 245 245 255"
+			pin_to_sibling			SlotBack7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotState7
+		{
+			ControlName				Label
+			ypos					-128
+			wide					238
+			tall					40
+			visible					1
+			zpos					2
+			font					Default_27
+			textAlignment			"center"
+			labelText				""
+			pin_to_sibling			SlotBack7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		SlotFocus7
+		{
+			ControlName				ImagePanel
+			wide					238
+			tall					168
+			visible					0
+			zpos					3
+			scaleImage				1
+			image					"vgui/white"
+			drawColor				"255 255 255 56"
+			pin_to_sibling			SlotBack7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		BtnSlot7
+		{
+			ControlName				BaseModHybridButton
+			wide					238
+			tall					168
+			visible					1
+			enabled					1
+			zpos					4
+			labelText				""
+			scriptID				7
+			navLeft					BtnSlot6
+			navRight				BtnSlot7
+			navUp					BtnSlot3
+			navDown					BtnSlot7
+			pin_to_sibling			SlotBack7
+			pin_corner_to_sibling	TOP_LEFT
+			pin_to_sibling_corner	TOP_LEFT
+		}
+
+		InfoBack
+		{
+			ControlName				RuiPanel
+			xpos					680
+			ypos					572
+			wide					1000
+			tall					184
+			zpos					0
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		LblInfo0
+		{
+			ControlName				Label
+			xpos					704
+			ypos					586
+			wide					952
+			tall					160
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"235 235 235 255"
+		}
+
+		DescriptionBack
+		{
+			ControlName				RuiPanel
+			xpos					680
+			ypos					772
+			wide					1000
+			tall					144
+			visible					1
+			rui						"ui/basic_border_box.rpak"
+		}
+
+		Description
+		{
+			ControlName				Label
+			xpos					704
+			ypos					788
+			wide					952
+			tall					112
+			visible					1
+			zpos					1
+			wrap					1
+			font					Default_27
+			labelText				""
+			textAlignment			"north-west"
+			fgcolor_override		"245 245 245 255"
+		}
+
+		FooterButtons
+		{
+			ControlName				CNestedPanel
+			xpos					0
+			ypos					962
+			wide					%100
+			tall					84
+			zpos					5
+			visible					1
+			controlSettingsFile		"resource/ui/menus/panels/partyup_footer_large.res"
+		}
+	}
+}

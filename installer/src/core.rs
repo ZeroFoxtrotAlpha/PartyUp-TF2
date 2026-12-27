@@ -2,10 +2,11 @@
 //! bug reports. The window lives in app.rs; this file has no UI.
 
 use crate::http::*;
-use crate::modman::EnabledMods;
-use crate::sys::{self, hidden, setting, set_setting};
+use crate::modman::{parse_mod_json, EnabledMods};
+use crate::swap::{explain, Swap};
+use crate::sys::{self, setting, set_setting};
 use std::fs;
-use std::io::{Cursor, Read};
+use std::io::{Cursor, Read, Write};
 use std::path::{Path, PathBuf};
 
 /// The manager's own version. It isn't tied to a PartyUp version: it installs whatever
@@ -13,19 +14,27 @@ use std::path::{Path, PathBuf};
 pub const MANAGER_VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const AUTHOR: &str = "zerofoxtrotalpha";
 pub const MOD_NAME: &str = "PartyUp";
+/// The other mod in PartyUp's package, which can be switched off by itself.
+pub const FRONTIER: &str = "PartyUp Frontier Defense";
+
+/// One of the mods in PartyUp's own package.
+pub fn is_ours(name: &str) -> bool {
+    name == MOD_NAME || name == FRONTIER
+}
 pub const TITANFALL_APPID: &str = "1237970";
 pub const RELEASES_API: &str = "https://api.github.com/repos/ZeroFoxtrotAlpha/PartyUp-TF2/releases?per_page=100";
 pub const RELEASES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases";
 pub const ISSUES_PAGE: &str = "https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues";
-#[cfg(windows)]
-pub const SETTINGS_KEY: &str = "Software\\ZeroFoxtrotAlpha\\PartyUp";
 
 // ---------------------------------------------------------------- network check
 
 pub const FIREWALL_RULE: &str = "PartyUp Northstar hosting (UDP 37015)";
 
 pub fn firewall_rule_exists() -> bool {
-    let out = hidden(&mut std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={FIREWALL_RULE}")])).output();
+    if sys::PROTON {
+        return false;
+    }
+    let out = sys::hidden(&mut std::process::Command::new("netsh").args(["advfirewall", "firewall", "show", "rule", &format!("name={FIREWALL_RULE}")])).output();
     match out {
         Ok(o) => o.status.success() && String::from_utf8_lossy(&o.stdout).contains("37015"),
         Err(_) => false,
@@ -35,15 +44,6 @@ pub fn firewall_rule_exists() -> bool {
 /// Removes the old hosting rule (PartyUp 1.5 labs builds before the Steam relay) through an admin prompt.
 pub fn remove_firewall_rule() {
     sys::run_as_admin("netsh.exe", &format!("advfirewall firewall delete rule name=\"{FIREWALL_RULE}\""));
-}
-
-pub fn local_ipv4() -> Option<std::net::Ipv4Addr> {
-    let s = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
-    s.connect("8.8.8.8:80").ok()?;
-    match s.local_addr().ok()?.ip() {
-        std::net::IpAddr::V4(ip) => Some(ip),
-        _ => None,
-    }
 }
 
 /// Titanfall 2's Steam app id (the Steam relay config is per game).
@@ -84,57 +84,54 @@ pub fn network_check() -> NetCheck {
     });
     let mut items = Vec::new();
     let mut add = |what: &str, how: String, fine: bool| items.push((what.to_string(), how, fine));
-    let ip = local_ipv4();
-    add("This PC", if ip.is_some() { "online".into() } else { "no network found (are you online?)".into() }, ip.is_some());
-    add("Steam", if steam_running { "running".into() } else { "not running (start Steam and sign in)".into() }, steam_running);
+    let online = sys::online();
+    add(t!("core.this_pc"), if online { t!("core.online").into() } else { t!("core.no_network_found_are_you").into() }, online);
+    add("Steam", if steam_running { t!("core.running").into() } else { t!("core.not_running_start_steam_and").into() }, steam_running);
     let api = steam_api.join().ok().flatten();
-    add("Steam Servers", api.map(|d| format!("reachable ({} ms)", d.as_millis().max(1))).unwrap_or_else(|| "couldn't reach them".into()), api.is_some());
+    add(t!("core.steam_servers"), api.map(|d| t!("core.reachable_ms", max = d.as_millis().max(1))).unwrap_or_else(|| t!("core.couldnt_reach_them").into()), api.is_some());
     let pops = relay_cfg.join().ok().flatten().unwrap_or(0);
-    add("Steam Relay Network", if pops > 0 { format!("reachable ({pops} relay locations for Titanfall 2)") } else { "couldn't load the relay list".into() }, pops > 0);
+    add(t!("core.steam_relay_network"), if pops > 0 { t!("core.reachable_relay_locations_for_titanfall", pops) } else { t!("core.couldnt_load_the_relay_list").into() }, pops > 0);
     let good = steam_running && pops > 0;
     let verdict = if api.is_none() && pops == 0 {
-        "Couldn't reach Steam. Check that you're online and nothing (VPN, firewall, filter) blocks Steam."
+        t!("core.couldnt_reach_steam_check_that")
     } else if !steam_running {
-        "Start Steam and sign in. Hosting and joining go through Steam."
+        t!("core.start_steam_and_sign_in")
     } else if pops == 0 {
-        "Steam is up, but the relay list didn't load. Try again; if it keeps failing, something is blocking Steam's relay network."
+        t!("core.steam_is_up_but_the")
     } else {
-        "You can host and join private matches through the Steam relay. There's no port forwarding to set up, and loadouts come with you."
+        t!("core.you_can_host_and_join")
     };
     NetCheck { items, good, verdict: verdict.into() }
 }
 
 // ---------------------------------------------------------------- Labs bug report
 
-pub fn desktop_dir() -> PathBuf {
-    let home = PathBuf::from(std::env::var_os("USERPROFILE").unwrap_or_default());
-    for d in [home.join("Desktop"), home.join("OneDrive").join("Desktop")] {
-        if d.is_dir() {
-            return d;
-        }
-    }
-    home
+pub fn make_bug_report(northstar: &Path, installed: Option<&str>) -> Result<PathBuf, String> {
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let path = sys::desktop().join(format!("PartyUp-bug-report-{stamp}.zip"));
+    let file = fs::File::create(&path).map_err(|e| t!("core.cant_create", path = path.display(), e))?;
+    // Half a report is no use to anyone.
+    write_bug_report(file, northstar, installed).inspect_err(|_| {
+        let _ = fs::remove_file(&path);
+    })?;
+    Ok(path)
 }
 
-pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, String> {
-    use std::io::Write;
+fn write_bug_report(file: fs::File, northstar: &Path, installed: Option<&str>) -> Result<(), String> {
     use zip::write::SimpleFileOptions;
-    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
-    let path = desktop_dir().join(format!("PartyUp-bug-report-{stamp}.zip"));
-    let file = fs::File::create(&path).map_err(|e| format!("Can't create {}: {e}", path.display()))?;
     let mut zip = zip::ZipWriter::new(file);
     let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
 
-    let northstar = game.join("R2Northstar");
     let mut report = String::new();
     report.push_str(&format!("PartyUp Manager {MANAGER_VERSION}\n"));
     report.push_str(&format!("Installed: {} (last installed by the manager: {})\n", installed.unwrap_or("none"), saved_label().unwrap_or_default()));
-    report.push_str(&format!("Game folder: {}\n", game.display()));
+    report.push_str(&format!("Northstar folder: {}\n", northstar.display()));
     report.push_str(&format!("Running: {}\n", running_game_processes().join(", ")));
-    report.push_str(&format!("PartyUp disabled in Northstar: {}\n", is_disabled(&northstar)));
-    report.push_str(&format!("Old copies in mods: {}\n", stray_copies(game).len()));
-    if let Ok(o) = hidden(&mut std::process::Command::new("cmd").args(["/c", "ver"])).output() {
-        report.push_str(&format!("Windows: {}\n", String::from_utf8_lossy(&o.stdout).trim()));
+    report.push_str(&format!("PartyUp disabled in Northstar: {}\n", is_disabled(northstar)));
+    report.push_str(&format!("Old copies in mods: {}\n", stray_copies(northstar).len()));
+    report.push_str(&format!("System: {}\n", sys::os_version()));
+    if let Some(p) = crate::proton::look() {
+        report.push_str(&format!("Proton: {} (started before: {})\n", p.tool.as_deref().unwrap_or(t!("core.steams_choice")), p.started));
     }
     report.push_str("\nNetwork check:\n");
     for l in network_check().lines() {
@@ -159,7 +156,7 @@ pub fn make_bug_report(game: &Path, installed: Option<&str>) -> Result<PathBuf, 
         }
     }
     zip.finish().map_err(|e| e.to_string())?;
-    Ok(path)
+    Ok(())
 }
 
 // ---------------------------------------------------------------- GitHub releases
@@ -169,12 +166,9 @@ pub struct Release {
     pub label: String, // tag as shown, e.g. "1.1.1-beta"
     pub version: String,
     pub prerelease: bool,
-    pub zip_url: String,
+    /// PartyUp's zip, or the manager's exe.
+    pub file: Asset,
     pub notes: String,
-    /// A PartyUp Manager attached to the release ("PartyUp-Manager-<version>.exe"), if any:
-    /// lets older managers update themselves.
-    pub manager_url: String,
-    pub manager_version: String,
     /// A PartyUp Manager release (tag "manager-2.1.0" or "manager-2.1.0-testing.1"), not a mod release.
     pub is_manager: bool,
     /// "2026-12-22"
@@ -198,6 +192,11 @@ pub fn channel_of(label: &str) -> String {
 }
 
 impl Release {
+    /// A manager for the stable track. One that GitHub still marks as a pre-release isn't there yet.
+    fn is_stable_manager(&self) -> bool {
+        self.is_manager && !self.prerelease && channel_of(&self.version) == "stable"
+    }
+
     pub fn channel(&self) -> String {
         if !self.prerelease {
             "stable".into()
@@ -235,6 +234,10 @@ pub struct Channels {
     pub others: Vec<Release>,
 }
 
+/// What's in 1.8.0 was going to be more versions than one, and a few PCs have a test build with such a number.
+/// None of them was ever released, so 1.8.0 goes over them, although its number is lower.
+const GIVEN_UP: [&str; 2] = ["1.9.0", "1.10.0"];
+
 impl Channels {
     pub fn from(releases: &[Release]) -> Self {
         let mods: Vec<Release> = releases.iter().filter(|r| !r.is_manager).cloned().collect();
@@ -258,12 +261,14 @@ impl Channels {
     /// plain versions are the stable track, "-testing.N" the testing track. Testing users also
     /// get a newer stable manager.
     pub fn manager_update(releases: &[Release], track: &str) -> Option<Release> {
+        if store().is_some() {
+            return None;
+        }
         releases
             .iter()
-            .filter(|r| r.is_manager && !r.manager_url.is_empty())
-            .filter(|r| track == "testing" || channel_of(&r.manager_version) == "stable")
-            .filter(|r| version_cmp(&r.manager_version, MANAGER_VERSION).is_gt())
-            .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
+            .filter(|r| r.is_stable_manager() || (r.is_manager && track == "testing"))
+            .filter(|r| version_cmp(&r.version, MANAGER_VERSION).is_gt())
+            .max_by(|a, b| version_cmp(&a.version, &b.version))
             .cloned()
             .or_else(|| Self::manager_switch_back(releases, track))
     }
@@ -276,8 +281,8 @@ impl Channels {
         }
         releases
             .iter()
-            .filter(|r| r.is_manager && !r.manager_url.is_empty() && channel_of(&r.manager_version) == "stable")
-            .max_by(|a, b| version_cmp(&a.manager_version, &b.manager_version))
+            .filter(|r| r.is_stable_manager())
+            .max_by(|a, b| version_cmp(&a.version, &b.version))
             .cloned()
     }
 
@@ -291,6 +296,16 @@ impl Channels {
             "labs" => self.labs.clone().or_else(|| self.alpha.clone()).or_else(|| self.beta.clone()).or_else(|| self.stable.clone()),
             other => self.others.iter().find(|r| r.channel() == other).cloned().or_else(|| self.stable.clone()),
         }
+    }
+
+    /// The build to install over this one, by its label. One that didn't work before isn't offered.
+    pub fn update(&self, channel: &str, have: Option<&str>) -> Option<Release> {
+        self.newest_on(channel).filter(|r| {
+            have.is_none_or(|h| {
+                let order = version_cmp(&r.label, h);
+                !held_back(&r.label, bad_build().as_deref()) && (order.is_gt() || order.is_lt() && GIVEN_UP.contains(&h))
+            })
+        })
     }
 
     /// Whether the installed build is one GitHub has, and one you'd expect on the channel you picked.
@@ -341,31 +356,30 @@ pub fn fetch_releases() -> Result<Vec<Release>, String> {
 
 pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
     let body = http_get_timeout(RELEASES_API, "application/vnd.github+json", secs)?;
-    let json: serde_json::Value = serde_json::from_slice(&body).map_err(|e| format!("GitHub sent something unexpected ({e})."))?;
+    let json: serde_json::Value = serde_json::from_slice(&body).map_err(|e| t!("common.github_sent_something_unexpected", e))?;
     let mut out = Vec::new();
     for r in json.as_array().map(|a| a.as_slice()).unwrap_or(&[]) {
         if r["draft"].as_bool().unwrap_or(false) {
             continue;
         }
         let raw_tag = r["tag_name"].as_str().unwrap_or("");
-        // Manager releases: "manager-2.1.0" / "manager-2.1.0-testing.1" with a PartyUp-Manager-*.exe.
+        // Manager releases: "manager-2.1.0" / "manager-2.1.0-testing.1" with a PartyUp-Manager-*.exe,
+        // and an AppImage for Linux.
         if let Some(mv) = raw_tag.to_ascii_lowercase().strip_prefix("manager-") {
             let version = mv.trim_start_matches('v').to_string();
             let exe = r["assets"].as_array().and_then(|assets| {
                 assets.iter().find(|a| {
                     let n = a["name"].as_str().unwrap_or("").to_ascii_lowercase();
-                    n.starts_with("partyup-manager") && n.ends_with(".exe")
+                    n.starts_with("partyup-manager") && n.ends_with(MANAGER_FILE)
                 })
             });
             if let Some(exe) = exe {
                 out.push(Release {
                     label: raw_tag.to_string(),
-                    version: version.clone(),
+                    version,
                     prerelease: r["prerelease"].as_bool().unwrap_or(false),
-                    zip_url: String::new(),
+                    file: Asset::read(exe),
                     notes: r["body"].as_str().unwrap_or("").to_string(),
-                    manager_url: exe["browser_download_url"].as_str().unwrap_or("").to_string(),
-                    manager_version: version,
                     is_manager: true,
                     date: day(&r["published_at"]),
                 });
@@ -381,26 +395,24 @@ pub fn fetch_releases_timeout(secs: u64) -> Result<Vec<Release>, String> {
         });
         let Some(zip) = zip else { continue };
         out.push(Release {
-            manager_version: String::new(),
-            manager_url: String::new(),
             is_manager: false,
             date: day(&r["published_at"]),
             label: tag.clone(),
             version: tag,
             prerelease: r["prerelease"].as_bool().unwrap_or(false),
-            zip_url: zip["browser_download_url"].as_str().unwrap_or("").to_string(),
+            file: Asset::read(zip),
             notes: r["body"].as_str().unwrap_or("").to_string(),
         });
     }
-    out.retain(|r| !r.zip_url.is_empty() || (r.is_manager && !r.manager_url.is_empty()));
+    out.retain(|r| !r.file.url.is_empty());
     out.sort_by(|a, b| version_cmp(&b.label, &a.label));
     Ok(out)
 }
 
 /// Downloads a PartyUp package zip and checks that it is one.
-pub fn download(url: &str, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<Vec<u8>, String> {
-    let data = http_get_with(url, "application/octet-stream", 30, on_progress)?;
-    zip_version(&data).map_err(|e| format!("The downloaded file isn't a PartyUp package ({e})."))?;
+pub fn download(rel: &Release, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<Vec<u8>, String> {
+    let data = rel.file.get(&t!("common.partyup_2", rel = rel.label), on_progress)?;
+    zip_version(&data).map_err(|e| t!("core.the_downloaded_file_isnt_a", e))?;
     Ok(data)
 }
 
@@ -473,6 +485,11 @@ pub fn saved_game_dir() -> Option<PathBuf> {
     saved_path("GamePath")
 }
 
+/// Where Titanfall 2 is: the folder from last time, or it looks for it, as it can have moved to another drive.
+pub fn game_dir() -> Option<PathBuf> {
+    [saved_game_dir as fn() -> Option<PathBuf>, find_titanfall].iter().find_map(|f| f().filter(|g| is_titanfall_dir(g)))
+}
+
 pub fn save_game_dir(dir: &Path) {
     save_path("GamePath", Some(dir));
 }
@@ -484,6 +501,9 @@ pub fn saved_label() -> Option<String> {
 
 pub fn save_label(label: &str) {
     set_setting("Installed", label);
+    if !label.is_empty() && setting(crate::leave::REMOVED).is_some() {
+        set_setting(crate::leave::REMOVED, "");
+    }
 }
 
 /// A PartyUp build that kept the game from loading on this PC. Home doesn't offer it again.
@@ -498,6 +518,24 @@ pub fn save_bad_build(label: &str) {
 /// Not worth offering: the build that didn't load, and the ones before it on the same channel.
 pub fn held_back(label: &str, bad: Option<&str>) -> bool {
     bad.map(|b| channel_of(label) == channel_of(b) && !version_cmp(label, b).is_gt()).unwrap_or(false)
+}
+
+/// What the manager's own download is called at the end on this system.
+const MANAGER_FILE: &str = if cfg!(windows) { ".exe" } else { "x86_64.appimage" };
+
+/// The manager for Linux. An AppImage says so at the start of the file, and which processor it's for.
+fn for_this_linux(data: &[u8]) -> bool {
+    data.starts_with(b"\x7fELF") && data.get(8..11) == Some(b"AI\x02") && data.get(18..20) == Some(&[0x3E, 0])
+}
+
+/// The store this copy came from: "Flathub". It gets its updates there and never changes
+/// itself. store.txt in a test folder, or next to the made-up web pages, says the same.
+pub fn store() -> Option<&'static str> {
+    static STORE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    STORE.get_or_init(|| option_env!("PARTYUP_STORE").map(str::to_string).or_else(|| {
+        let folders = [sys::test_folder().map(PathBuf::from), std::env::var_os("PARTYUP_WEB").map(PathBuf::from)];
+        folders.into_iter().flatten().find_map(|d| fs::read_to_string(d.join("store.txt")).ok())
+    }).map(|s| s.trim().to_string()).filter(|s| !s.is_empty())).as_deref()
 }
 
 /// Which manager updates to take: "stable" or "testing". Defaults to the track of this build.
@@ -540,8 +578,8 @@ pub fn default_channel() -> String {
 
 /// Reads a PartyUp package zip from disk (for offline installs), with its full label.
 pub fn read_package_zip(path: &Path) -> Result<(Vec<u8>, String), String> {
-    let data = fs::read(path).map_err(|e| format!("Can't read {}: {e}", path.display()))?;
-    let label = zip_label(&data).map_err(|e| format!("That zip isn't a PartyUp package ({e})."))?;
+    let data = fs::read(path).map_err(|e| t!("common.cant_read", path = path.display(), e))?;
+    let label = zip_label(&data).map_err(|e| t!("core.that_zip_isnt_a_partyup", e))?;
     Ok((data, label))
 }
 
@@ -555,13 +593,8 @@ pub fn find_titanfall() -> Option<PathBuf> {
         .filter_map(|k| sys::machine_value(k, "Install Dir"))
         .map(PathBuf::from)
         .collect();
-    let defaults = [
-        "C:\\Program Files\\EA Games\\Titanfall2",
-        "C:\\Program Files (x86)\\Origin Games\\Titanfall2",
-        "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Titanfall2",
-    ]
-    .iter()
-    .map(PathBuf::from);
+    let [pf, pf86] = sys::program_folders();
+    let defaults = [pf.join("EA Games\\Titanfall2"), pf86.join("Origin Games\\Titanfall2"), pf86.join("Steam\\steamapps\\common\\Titanfall2")];
     let all: Vec<PathBuf> = steam.into_iter().chain(ea).chain(defaults).collect();
     // A folder that already has Northstar wins over a plain Titanfall 2 install.
     all.iter().find(|p| is_northstar_dir(p)).or_else(|| all.iter().find(|p| is_titanfall_dir(p))).cloned()
@@ -573,34 +606,48 @@ pub fn find_titanfall() -> Option<PathBuf> {
 /// (`PartyUp-Manager-<version>.exe`), and returns its path. The caller starts it with
 /// `/manager /replace "<this exe>"`, and the new manager deletes this one once it has closed,
 /// so only the newest manager is left. If the new name is the same as this exe's (or this exe
-/// isn't named like a PartyUp Manager), it replaces this file in place instead.
-pub fn self_update(manager_url: &str, version: &str, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
-    let data = http_get_with(manager_url, "application/octet-stream", 30, on_progress)?;
-    if data.len() < 500_000 || !data.starts_with(b"MZ") {
-        return Err("The download isn't a PartyUp Manager exe.".into());
+/// isn't named like a PartyUp Manager), it replaces this file in place instead. It always does that in the
+/// manager's own place (see own.rs) and on Linux, where shortcuts, menus and Steam have the file by its name.
+pub fn self_update(new: &Release, on_progress: &mut dyn FnMut(u64, Option<u64>) -> bool) -> Result<PathBuf, String> {
+    let version = &new.version;
+    if let Some(store) = store() {
+        return Err(t!("core.this_copy_gets_its_updates", store));
     }
-    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let data = new.file.get(&t!("common.partyup_manager", version), on_progress)?;
+    let ours = if sys::PROTON { for_this_linux(&data) } else { data.starts_with(b"MZ") };
+    if data.len() < 500_000 || !ours {
+        return Err(t!("core.the_download_isnt_a_partyup").into());
+    }
+    let exe = sys::own_file().map_err(|e| e.to_string())?;
+    #[cfg(not(windows))]
+    return sys::replace_program(&exe, &data).map(|_| exe).map_err(|e| t!("core.cant_put_the_new_manager", e));
+    #[cfg(windows)]
+    windows_update(&exe, version, &data)
+}
+
+#[cfg(windows)]
+fn windows_update(exe: &Path, version: &str, data: &[u8]) -> Result<PathBuf, String> {
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     let named = exe.file_name().map(|n| n.to_string_lossy().to_lowercase().starts_with("partyup-manager")).unwrap_or(false);
     let target = dir.join(format!("PartyUp-Manager-{version}.exe"));
-    if named && !target.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy()) {
+    if named && !crate::own::is_home(exe) && !target.to_string_lossy().eq_ignore_ascii_case(&exe.to_string_lossy()) {
         let tmp = target.with_extension("download");
-        fs::write(&tmp, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
+        fs::write(&tmp, data).map_err(|e| t!("core.cant_save_the_new_manager", e))?;
         let _ = fs::remove_file(&target);
-        fs::rename(&tmp, &target).map_err(|e| format!("Can't save the new manager ({e})."))?;
+        fs::rename(&tmp, &target).map_err(|e| t!("core.cant_save_the_new_manager_2", e))?;
         return Ok(target);
     }
     // Same name: swap the file in place.
     let new = exe.with_extension("new.exe");
     let old = exe.with_extension("old.exe");
-    fs::write(&new, &data).map_err(|e| format!("Can't save the new manager next to this one ({e})."))?;
+    fs::write(&new, data).map_err(|e| t!("core.cant_save_the_new_manager", e))?;
     let _ = fs::remove_file(&old);
-    fs::rename(&exe, &old).map_err(|e| format!("Can't move this manager aside ({e})."))?;
-    if let Err(e) = fs::rename(&new, &exe) {
-        let _ = fs::rename(&old, &exe);
-        return Err(format!("Can't put the new manager in place ({e})."));
+    fs::rename(exe, &old).map_err(|e| t!("core.cant_move_this_manager_aside", e))?;
+    if let Err(e) = fs::rename(&new, exe) {
+        let _ = fs::rename(&old, exe);
+        return Err(t!("core.cant_put_the_new_manager", e));
     }
-    Ok(exe)
+    Ok(exe.to_path_buf())
 }
 
 /// Other PartyUp Manager exes next to this one: "PartyUp-Manager-<version>.exe" (also a browser's
@@ -643,7 +690,13 @@ pub fn old_manager_copies(me: &Path) -> Vec<PathBuf> {
 /// (passed as `/replace <path>`); it may still be closing, so this keeps trying for a while in
 /// the background.
 pub fn cleanup_self_update(replaced: Option<PathBuf>) {
+    // A store looks after its own files, and on Linux an update leaves nothing behind.
+    if sys::PROTON || store().is_some() {
+        return;
+    }
     let mut leftovers = Vec::new();
+    #[cfg(windows)]
+    let before = replaced.clone();
     if let Ok(exe) = std::env::current_exe() {
         leftovers.push(exe.with_extension("old.exe"));
         leftovers.push(exe.with_extension("new.exe"));
@@ -677,7 +730,17 @@ pub fn cleanup_self_update(replaced: Option<PathBuf>) {
     // goes now.
     if let Ok(exe) = std::env::current_exe() {
         leftovers.extend(old_manager_copies(&exe));
+        #[cfg(windows)]
+        if let Some(before) = before.filter(|_| crate::own::is_home(&exe)) {
+            // The update that brought this one here was a file next to the manager from before.
+            leftovers.extend(old_manager_copies(&before));
+        }
     }
+    delete_soon(leftovers);
+}
+
+/// Deletes managers that aren't needed any more. One of them may still be closing.
+pub fn delete_soon(mut leftovers: Vec<PathBuf>) {
     leftovers.sort();
     leftovers.dedup();
     std::thread::spawn(move || {
@@ -733,12 +796,14 @@ pub fn steam_libraries(steam: &Path) -> Vec<PathBuf> {
 pub fn zip_version(zip_bytes: &[u8]) -> Result<String, String> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
     let mut text = String::new();
-    zip.by_name("manifest.json").map_err(|e| e.to_string())?.read_to_string(&mut text).map_err(|e| e.to_string())?;
+    zip.by_name("manifest.json").map_err(|e| e.to_string())?.take(4 << 20).read_to_string(&mut text).map_err(|e| e.to_string())?;
     let manifest: serde_json::Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     if !manifest["name"].as_str().map(|n| n.eq_ignore_ascii_case(MOD_NAME)).unwrap_or(false) {
-        return Err("manifest.json isn't PartyUp's".into());
+        return Err(t!("core.manifest_json_isnt_partyups").into());
     }
-    manifest["version_number"].as_str().map(str::to_string).ok_or_else(|| "manifest.json has no version_number".into())
+    // It becomes part of a folder's name, and Northstar only loads the ones it knows how to read.
+    let version = manifest["version_number"].as_str().filter(|v| crate::modman::PackageId::new(AUTHOR, MOD_NAME, v).is_some());
+    version.map(str::to_string).ok_or_else(|| t!("core.manifest_json_has_no_version").into())
 }
 
 /// The full build label ("1.7.0-labs.1") from a package's changelog. manifest.json can only hold
@@ -767,7 +832,7 @@ pub fn zip_label(zip_bytes: &[u8]) -> Result<String, String> {
     let version = zip_version(zip_bytes)?;
     let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
     let mut text = String::new();
-    let read = zip.by_name("CHANGELOG.md").ok().and_then(|mut f| f.read_to_string(&mut text).ok());
+    let read = zip.by_name("CHANGELOG.md").ok().and_then(|f| f.take(4 << 20).read_to_string(&mut text).ok());
     Ok(read.and_then(|_| changelog_label(&version, &text)).unwrap_or(version))
 }
 
@@ -784,14 +849,14 @@ fn package_label(packages: &Path) -> Option<(String, Option<String>)> {
 
 /// The full label of the installed PartyUp ("1.7.0-labs.1"), read from its files, so it's right
 /// however it was installed. Falls back to the label this manager last installed, then the version.
-pub fn installed_label(game: &Path) -> Option<String> {
-    let (version, label) = package_label(&game.join("R2Northstar").join("packages"))?;
+pub fn installed_label(northstar: &Path) -> Option<String> {
+    let (version, label) = package_label(&northstar.join("packages"))?;
     Some(label.or_else(|| saved_label().filter(|l| same_version(l, &version))).unwrap_or(version))
 }
 
 /// The full label of the backed-up PartyUp.
-pub fn backup_label(game: &Path) -> Option<String> {
-    let (version, label) = package_label(&backup_dir(game))?;
+pub fn backup_label(northstar: &Path) -> Option<String> {
+    let (version, label) = package_label(&backup_dir(northstar))?;
     Some(label.unwrap_or(version))
 }
 
@@ -810,180 +875,212 @@ pub fn installed_packages(packages: &Path) -> Vec<PathBuf> {
 }
 
 /// Version of the installed PartyUp, from its manifest.json.
-pub fn installed_version(game: &Path) -> Option<String> {
-    installed_packages(&game.join("R2Northstar").join("packages")).into_iter().find_map(|dir| {
+pub fn installed_version(northstar: &Path) -> Option<String> {
+    installed_packages(&northstar.join("packages")).into_iter().find_map(|dir| {
         let text = fs::read_to_string(dir.join("manifest.json")).ok()?;
         let manifest: serde_json::Value = serde_json::from_str(&text).ok()?;
         manifest["version_number"].as_str().map(str::to_string)
     })
 }
 
-/// Where the previous version is kept: R2Northstar\partyup-backup (outside packages, so
-/// Northstar doesn't load it).
-pub fn backup_dir(game: &Path) -> PathBuf {
-    game.join("R2Northstar").join("partyup-backup")
+/// Where the previous version is kept (outside packages, so Northstar doesn't load it).
+pub fn backup_dir(northstar: &Path) -> PathBuf {
+    northstar.join(BACKUP)
 }
 
-pub fn backup_version(game: &Path) -> Option<String> {
-    let dir = installed_packages(&backup_dir(game)).into_iter().next()?;
+pub fn backup_version(northstar: &Path) -> Option<String> {
+    let dir = installed_packages(&backup_dir(northstar)).into_iter().next()?;
     let text = fs::read_to_string(dir.join("manifest.json")).ok()?;
     let manifest: serde_json::Value = serde_json::from_str(&text).ok()?;
     manifest["version_number"].as_str().map(str::to_string)
 }
 
-/// Moves the installed copies into the backup folder, replacing the old backup. If one can't be
-/// moved (a file is still in use), everything stays as it was, the old backup included.
-pub fn move_to_backup(game: &Path) -> Result<Vec<PathBuf>, String> {
-    let packages = game.join("R2Northstar").join("packages");
-    let current = installed_packages(&packages);
-    if current.is_empty() {
-        return Ok(Vec::new());
-    }
-    let backup = backup_dir(game);
-    let fresh = backup.with_file_name("partyup-backup-new");
-    let _ = fs::remove_dir_all(&fresh);
-    fs::create_dir_all(&fresh).map_err(|e| denied(&fresh, e))?;
-    let mut moved = Vec::new();
-    let result = (|| {
-        for old in &current {
-            let to = fresh.join(old.file_name().unwrap_or_default());
-            fs::rename(old, &to).map_err(|e| format!("Can't move the old version out of the way ({}): {e}", old.display()))?;
-            moved.push(to);
-        }
-        if backup.exists() {
-            fs::remove_dir_all(&backup).map_err(|e| denied(&backup, e))?;
-        }
-        fs::rename(&fresh, &backup).map_err(|e| denied(&backup, e))
-    })();
-    if let Err(e) = result {
-        undo_backup(game, &moved);
-        let _ = fs::remove_dir_all(&fresh);
-        return Err(e);
-    }
-    Ok(moved.iter().map(|m| backup.join(m.file_name().unwrap_or_default())).collect())
+/// Where installs are put together before they're moved into place, in the Northstar folder.
+pub const STAGING: &str = "partyup-staging";
+pub const BACKUP: &str = "partyup-backup";
+
+/// Finishes installs that were cut off, by a power cut for example. An error means that one of them
+/// is still halfway.
+pub fn finish_installs(game: &Path) -> Result<(), String> {
+    // Every one gets its turn.
+    [crate::modman::clean_up(&game.join("R2Northstar")), crate::northstar::finish_install(game), crate::swap::repair(game, crate::leave::STAGING)].into_iter().collect()
 }
 
-/// Puts moved copies back after a failed install.
-pub fn undo_backup(game: &Path, moved: &[PathBuf]) {
-    let packages = game.join("R2Northstar").join("packages");
-    for dir in moved {
-        let _ = fs::rename(dir, packages.join(dir.file_name().unwrap_or_default()));
-    }
+/// Names from the Northstar folder, for a swap.
+fn package_names(packages: Vec<PathBuf>) -> Vec<String> {
+    packages.iter().filter_map(|p| Some(p.file_name()?.to_string_lossy().into_owned())).collect()
 }
 
-pub fn install_zip(game: &Path, zip_bytes: &[u8]) -> Result<String, String> {
+/// Installs a PartyUp zip in a Northstar folder. The version you had goes into the backup folder. Everything changes at
+/// once, or nothing does.
+pub fn install_zip(northstar: &Path, zip_bytes: &[u8]) -> Result<String, String> {
+    put_package(northstar, zip_bytes, true)
+}
+
+/// Puts the same version in once more. The damaged one isn't worth keeping, and the backup stays what it was.
+pub fn repair_zip(northstar: &Path, zip_bytes: &[u8]) -> Result<String, String> {
+    put_package(northstar, zip_bytes, false)
+}
+
+fn put_package(northstar: &Path, zip_bytes: &[u8], keep: bool) -> Result<String, String> {
     let version = zip_version(zip_bytes)?;
     let label = zip_label(zip_bytes)?;
-    let northstar = game.join("R2Northstar");
-    let packages = northstar.join("packages");
-    fs::create_dir_all(&packages).map_err(|e| format!("Can't create {}: {e}", packages.display()))?;
+    let target = format!("packages/{AUTHOR}-{MOD_NAME}-{version}");
+    (|| {
+        let mut swap = Swap::new(northstar, STAGING)?;
+        extract(zip_bytes, &swap.fresh("package"))?;
+        let current = package_names(installed_packages(&northstar.join("packages")));
+        if !current.is_empty() && keep {
+            swap.remove(BACKUP);
+        }
+        for name in current.iter().map(|n| format!("packages/{n}")) {
+            if keep {
+                swap.rename(&name, &name.replacen("packages", BACKUP, 1));
+            } else {
+                swap.remove(&name);
+            }
+        }
+        swap.rename(&format!("{STAGING}/new/package"), &target);
+        swap_enabled(&mut swap, northstar, Some(&version))?;
+        swap.commit()
+    })()
+    .map_err(explain)?;
+    Ok(t!("core.partyup_is_installed_in_press", label, target = northstar.join(target).display()))
+}
 
-    let moved = move_to_backup(game)?;
-    let target = packages.join(format!("{AUTHOR}-{MOD_NAME}-{version}"));
-    if let Err(e) = extract(zip_bytes, &target).and_then(|_| set_enabled(&northstar, Some(&version))) {
-        let _ = fs::remove_dir_all(&target);
-        undo_backup(game, &moved);
-        return Err(format!("{e}\n\nYour previous PartyUp was put back."));
+/// What a program said about an error stands in ⟦ ⟧ in the texts. People see the rest, and that under Details.
+pub fn apart(text: &str) -> (String, String) {
+    let (mut said, mut inside, mut deep) = (String::new(), String::new(), 0usize);
+    for c in text.chars() {
+        match c {
+            '⟦' => {
+                deep += 1;
+                if !inside.is_empty() {
+                    inside.push(' ');
+                }
+            }
+            '⟧' => deep = deep.saturating_sub(1),
+            c if deep > 0 => inside.push(c),
+            c => said.push(c),
+        }
     }
-    Ok(format!(
-        "PartyUp {label} is installed in:\n{}\n\nPress Play. Your party is under Party in the lobby.",
-        target.display()
-    ))
+    let said: Vec<&str> = said.lines().map(str::trim).collect();
+    (said.join("\n").trim().to_string(), inside.trim().to_string())
+}
+
+/// All of it, for logs and consoles.
+pub fn in_full(text: &str) -> String {
+    text.replace('⟦', "(").replace('⟧', ")")
 }
 
 /// A file error in plain words, with what to do about "access denied".
 pub fn denied(path: &Path, e: std::io::Error) -> String {
-    if e.kind() == std::io::ErrorKind::PermissionDenied {
-        format!(
-            "Windows didn't allow writing {}.\n\nIf Titanfall 2 is in Program Files (EA app installs often are), close the manager and start it again with right-click > Run as administrator.",
-            path.display()
-        )
+    // Collected again, so both kinds of slashes don't end up in one line.
+    let path: PathBuf = path.components().collect();
+    if e.kind() == std::io::ErrorKind::PermissionDenied && sys::PROTON {
+        t!("core.cant_be_changed_it_isnt", path = path.display())
+    } else if e.kind() == std::io::ErrorKind::PermissionDenied {
+        t!("core.windows_didnt_allow_writing_if", path = path.display())
     } else {
-        format!("Can't write {}: {e}", path.display())
+        t!("core.cant_write", path = path.display(), e)
     }
 }
 
+/// Writes a file with the folders it's in. It's on the disk for real then, in case the PC goes off right
+/// after it was moved into place.
+pub fn write_new(to: &Path, data: &[u8]) -> Result<(), String> {
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(|e| denied(parent, e))?;
+    }
+    fs::File::create(to).and_then(|mut f| f.write_all(data).and_then(|_| f.sync_all())).map_err(|e| denied(to, e))
+}
+
+/// A name from a zip or a record, with "/" between its parts. None if it could end up outside of
+/// the folder it's meant for.
+pub fn safe(name: &str) -> Option<String> {
+    let name = name.replace('\\', "/");
+    let parts: Vec<&str> = name.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+    (!parts.is_empty() && parts.iter().all(|p| *p != ".." && !p.contains(':'))).then(|| parts.join("/"))
+}
+
 pub fn extract(zip_bytes: &[u8], target: &Path) -> Result<(), String> {
+    extract_as(zip_bytes, target, &|name| Some(name.to_string()))
+}
+
+/// Unpacks a zip with other names. What `place` gives no name stays out.
+pub fn extract_as(zip_bytes: &[u8], target: &Path, place: &dyn Fn(&str) -> Option<String>) -> Result<(), String> {
     let mut zip = zip::ZipArchive::new(Cursor::new(zip_bytes)).map_err(|e| e.to_string())?;
     for i in 0..zip.len() {
         let mut file = zip.by_index(i).map_err(|e| e.to_string())?;
-        let Some(rel) = file.enclosed_name() else { continue };
+        // Checked after it got its new name: "a/../x" is fine until "a/" is taken off.
+        let Some(rel) = place(&file.name().replace('\\', "/")).and_then(|name| safe(&name)) else { continue };
         let out = target.join(rel);
         if file.is_dir() {
-            fs::create_dir_all(&out).map_err(|e| format!("Can't create {}: {e}", out.display()))?;
+            fs::create_dir_all(&out).map_err(|e| t!("core.cant_create_2", out = out.display(), e))?;
             continue;
-        }
-        if let Some(parent) = out.parent() {
-            fs::create_dir_all(parent).map_err(|e| format!("Can't create {}: {e}", parent.display()))?;
         }
         let mut data = Vec::with_capacity(file.size().min(256 << 20) as usize);
         file.read_to_end(&mut data).map_err(|e| e.to_string())?;
-        fs::write(&out, data).map_err(|e| denied(&out, e))?;
+        write_new(&out, &data)?;
     }
     Ok(())
 }
 
 /// Swaps the backup and the installed version. Returns the restored build's label.
-pub fn restore_backup(game: &Path) -> Result<String, String> {
-    let backup = backup_dir(game);
+pub fn restore_backup(northstar: &Path) -> Result<String, String> {
+    let backup = backup_dir(northstar);
     let saved: Vec<PathBuf> = installed_packages(&backup);
-    let Some(version) = backup_version(game) else { return Err("There's no previous version to restore.".into()) };
-    let label = backup_label(game).unwrap_or_else(|| version.clone());
-    let packages = game.join("R2Northstar").join("packages");
-    // Park the backup, move the current install into the backup slot, then bring the old one in.
-    let parked = game.join("R2Northstar").join("partyup-restore");
-    let _ = fs::remove_dir_all(&parked);
-    fs::rename(&backup, &parked).map_err(|e| format!("Can't read the backup: {e}"))?;
-    let moved = match move_to_backup(game) {
-        Ok(m) => m,
-        Err(e) => {
-            let _ = fs::rename(&parked, &backup);
-            return Err(e);
+    let Some(version) = backup_version(northstar) else { return Err(t!("core.theres_no_previous_version_to").into()) };
+    let label = backup_label(northstar).unwrap_or_else(|| version.clone());
+    let (saved, current) = (package_names(saved), package_names(installed_packages(&northstar.join("packages"))));
+    (|| {
+        let mut swap = Swap::new(northstar, STAGING)?;
+        // The backup out of the way, what you have into the backup, and then the old one in.
+        for name in &saved {
+            swap.rename(&format!("{BACKUP}/{name}"), &format!("{STAGING}/back/{name}"));
         }
-    };
-    let _ = fs::create_dir_all(&packages);
-    let mut back: Vec<PathBuf> = Vec::new();
-    for dir in saved {
-        let name = dir.file_name().unwrap_or_default().to_owned();
-        let to = packages.join(&name);
-        if let Err(e) = fs::rename(parked.join(&name), &to) {
-            // Everything as it was: the backup in its place, and the version you had.
-            for b in back {
-                let _ = fs::rename(&b, parked.join(b.file_name().unwrap_or_default()));
-            }
-            undo_backup(game, &moved);
-            let _ = fs::remove_dir_all(&backup);
-            let _ = fs::rename(&parked, &backup);
-            return Err(format!("Can't restore {}: {e}\n\nNothing was changed.", name.to_string_lossy()));
+        for name in &current {
+            swap.rename(&format!("packages/{name}"), &format!("{BACKUP}/{name}"));
         }
-        back.push(to);
-    }
-    let _ = fs::remove_dir_all(&parked);
-    set_enabled(&game.join("R2Northstar"), Some(&version))?;
+        for name in &saved {
+            swap.rename(&format!("{STAGING}/back/{name}"), &format!("packages/{name}"));
+        }
+        swap_enabled(&mut swap, northstar, Some(&version))?;
+        swap.commit()
+    })()
+    .map_err(explain)?;
     Ok(label)
 }
 
-pub fn uninstall(game: &Path) -> Result<String, String> {
-    let northstar = game.join("R2Northstar");
-    let mut found = installed_packages(&northstar.join("packages"));
-    found.extend(stray_copies(game));
-    for old in &found {
-        fs::remove_dir_all(old).map_err(|e| format!("Can't remove {}: {e}", old.display()))?;
-    }
-    let _ = fs::remove_dir_all(backup_dir(game));
-    crate::northstar::discord_back_on(&northstar);
-    set_enabled(&northstar, None)?;
-    Ok(if found.is_empty() { "PartyUp wasn't installed. Nothing to remove.".into() } else { "PartyUp is uninstalled.".into() })
+pub fn uninstall(northstar: &Path) -> Result<String, String> {
+    let found: Vec<String> = package_names(installed_packages(&northstar.join("packages")))
+        .iter()
+        .map(|n| format!("packages/{n}"))
+        .chain(package_names(stray_copies(northstar)).iter().map(|n| format!("mods/{n}")))
+        .collect();
+    (|| {
+        let mut swap = Swap::new(northstar, STAGING)?;
+        for old in &found {
+            swap.remove(old);
+        }
+        swap.remove(BACKUP);
+        swap_enabled(&mut swap, northstar, None)?;
+        swap.commit()
+    })()
+    .map_err(explain)?;
+    crate::northstar::discord_back_on(northstar);
+    Ok(if found.is_empty() { t!("core.partyup_wasnt_installed_nothing_to").into() } else { t!("core.partyup_is_uninstalled").into() })
 }
 
-/// Old copies of PartyUp in R2Northstar\mods (manual installs), which would load twice.
-pub fn stray_copies(game: &Path) -> Vec<PathBuf> {
-    fs::read_dir(game.join("R2Northstar").join("mods"))
+/// Old copies of PartyUp in the mods folder (manual installs), which would load twice. Another mod can
+/// have the word in its name, so what counts is what the mod calls itself.
+pub fn stray_copies(northstar: &Path) -> Vec<PathBuf> {
+    fs::read_dir(northstar.join("mods"))
         .map(|entries| {
             entries
                 .flatten()
                 .map(|e| e.path())
-                .filter(|p| p.is_dir() && p.file_name().and_then(|n| n.to_str()).map(|n| n.to_lowercase().contains("partyup")).unwrap_or(false))
+                .filter(|p| fs::read(p.join("mod.json")).is_ok_and(|text| is_ours(&parse_mod_json(&text).name)))
                 .collect()
         })
         .unwrap_or_default()
@@ -994,21 +1091,42 @@ pub fn is_disabled(northstar: &Path) -> bool {
     EnabledMods::load(northstar).map(|m| m.all_off(MOD_NAME)).unwrap_or(false)
 }
 
-/// Marks PartyUp enabled for `version` in enabledmods.json, or removes its entry.
-pub fn set_enabled(northstar: &Path, version: Option<&str>) -> Result<(), String> {
+/// Marks PartyUp enabled for `version` in enabledmods.json, or removes its entry, together with the
+/// rest of a swap. If you had Frontier Defense off, it stays off.
+fn swap_enabled(swap: &mut Swap, northstar: &Path, version: Option<&str>) -> Result<(), String> {
     // No file yet: Northstar enables new mods by default and writes the file itself.
     if !northstar.join("enabledmods.json").is_file() {
         return Ok(());
     }
     let mut mods = EnabledMods::load(northstar)?;
+    let off = mods.all_off(FRONTIER);
     mods.forget(MOD_NAME);
+    mods.forget(FRONTIER);
     if let Some(v) = version {
         mods.set(MOD_NAME, v, true);
+        if off {
+            mods.set(FRONTIER, v, false);
+        }
     }
-    mods.save()
+    mods.save_in(swap)
 }
 
 // ---------------------------------------------------------------- the running game
+
+/// Somebody else's mod starts the game with this one. It has its own folder and its own way of installing, and the
+/// manager leaves all of that alone. It only has to know that the game is open.
+pub const ANOTHER_LAUNCHER: &str = "Titanfall2VRLauncher.exe";
+
+/// What the game runs as.
+pub const GAME_PROGRAMS: [&str; 3] = ["Titanfall2.exe", "NorthstarLauncher.exe", ANOTHER_LAUNCHER];
+
+/// PartyUp's own program that talks to Steam.
+pub const HELPER: &str = "PartyUpSteam.exe";
+
+/// What it's called in the list of what's running.
+pub fn helper() -> &'static str {
+    t!("core.the_partyup_helper")
+}
 
 /// Titanfall 2, Northstar and the PartyUp helper, if any are running.
 pub fn running_game_processes() -> Vec<String> {
@@ -1017,9 +1135,9 @@ pub fn running_game_processes() -> Vec<String> {
         .filter_map(|(_, name)| {
             let lower = name.to_ascii_lowercase();
             match lower.as_str() {
-                "titanfall2.exe" => Some("Titanfall 2".to_string()),
+                "titanfall2.exe" | "titanfall2vrlauncher.exe" => Some(t!("common.titanfall_2").to_string()),
                 "northstarlauncher.exe" => Some("Northstar".to_string()),
-                "partyupsteam.exe" => Some("the PartyUp helper".to_string()),
+                "partyupsteam.exe" => Some(helper().to_string()),
                 _ => None,
             }
         })
@@ -1029,14 +1147,13 @@ pub fn running_game_processes() -> Vec<String> {
     names
 }
 
-/// Starts Northstar, with a mod manager profile's R2Northstar folder if given.
-pub fn launch_northstar(game: &Path, profile: Option<&Path>) -> Result<(), String> {
+/// Starts Northstar's own launcher with these options, as they're written.
+pub fn launch_northstar(game: &Path, options: &[&str]) -> Result<(), String> {
     let exe = game.join("NorthstarLauncher.exe");
     let mut cmd = std::process::Command::new(&exe);
     cmd.current_dir(game);
-    if let Some(p) = profile {
-        // Northstar cuts an unquoted path at the first space ("...\\Thunderstore Mod Manager\\...").
-        sys::raw_arg(&mut cmd, &format!("-profile=\"{}\"", p.display()));
+    for o in options.iter().filter(|o| !o.is_empty()) {
+        sys::raw_arg(&mut cmd, o);
     }
-    cmd.spawn().map(|_| ()).map_err(|e| format!("Couldn't start {}: {e}", exe.display()))
+    cmd.spawn().map(|_| ()).map_err(|e| t!("core.couldnt_start", exe = exe.display(), e))
 }

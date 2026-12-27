@@ -26,7 +26,7 @@ resource/ui/menus/partyup_wheel.menu
 			visible					1
 			scaleImage				1
 			image					"vgui/HUD/white"
-			drawColor				"0 0 0 190"
+			drawColor				"0 0 0 205"
 		}
 
 		Vignette
@@ -57,7 +57,7 @@ resource/ui/menus/partyup_wheel.menu
 			visible					1
 			font					DefaultBold_43
 			allcaps					1
-			labelText				"Party Chat"
+			labelText				"#PU_PAGE_PARTY_CHAT"
 			textAlignment			"center"
 			fgcolor_override		"245 245 245 255"
 		}
@@ -97,10 +97,10 @@ resource/ui/menus/partyup_wheel.menu
 			tabPosition				1
 			xpos					c-170
 			ypos					270
+			navUp					BtnLine0
+			navDown					BtnLine1
 			navRight				BtnLine1
 			navLeft					BtnLine7
-			navDown					BtnLine1
-			navUp					BtnLine7
 		}
 
 		LineBack1
@@ -122,10 +122,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				1
 			xpos					c+160
 			ypos					355
-			navRight				BtnLine2
-			navLeft					BtnLine0
-			navDown					BtnLine2
 			navUp					BtnLine0
+			navDown					BtnLine2
+			navRight				BtnLine1
+			navLeft					BtnLine0
 		}
 
 		LineBack2
@@ -147,10 +147,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				2
 			xpos					c+260
 			ypos					500
-			navRight				BtnLine3
-			navLeft					BtnLine1
-			navDown					BtnLine3
 			navUp					BtnLine1
+			navDown					BtnLine3
+			navRight				BtnLine2
+			navLeft					BtnLine1
 		}
 
 		LineBack3
@@ -172,10 +172,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				3
 			xpos					c+160
 			ypos					645
-			navRight				BtnLine4
-			navLeft					BtnLine2
-			navDown					BtnLine4
 			navUp					BtnLine2
+			navDown					BtnLine4
+			navRight				BtnLine3
+			navLeft					BtnLine4
 		}
 
 		LineBack4
@@ -197,10 +197,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				4
 			xpos					c-170
 			ypos					730
-			navRight				BtnLine5
-			navLeft					BtnLine3
-			navDown					BtnLine5
 			navUp					BtnLine3
+			navDown					TxtMessage
+			navRight				BtnLine3
+			navLeft					BtnLine5
 		}
 
 		LineBack5
@@ -222,10 +222,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				5
 			xpos					c-500
 			ypos					645
-			navRight				BtnLine6
-			navLeft					BtnLine4
-			navDown					BtnLine6
-			navUp					BtnLine4
+			navUp					BtnLine6
+			navDown					BtnLine4
+			navRight				BtnLine4
+			navLeft					BtnLine5
 		}
 
 		LineBack6
@@ -247,10 +247,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				6
 			xpos					c-600
 			ypos					500
+			navUp					BtnLine7
+			navDown					BtnLine5
 			navRight				BtnLine7
-			navLeft					BtnLine5
-			navDown					BtnLine7
-			navUp					BtnLine5
+			navLeft					BtnLine6
 		}
 
 		LineBack7
@@ -272,10 +272,10 @@ resource/ui/menus/partyup_wheel.menu
 			scriptID				7
 			xpos					c-500
 			ypos					355
+			navUp					BtnLine0
+			navDown					BtnLine6
 			navRight				BtnLine0
-			navLeft					BtnLine6
-			navDown					BtnLine0
-			navUp					BtnLine6
+			navLeft					BtnLine7
 		}
 
 		TxtBack
@@ -289,23 +289,40 @@ resource/ui/menus/partyup_wheel.menu
 			rui						"ui/basic_border_box.rpak"
 		}
 
+		// Nothing is picked while the right stick is in the middle.
+
+		BtnMiddle
+		{
+			ControlName				RuiButton
+			xpos					c0
+			ypos					540
+			wide					0
+			tall					0
+			visible					1
+			enabled					1
+			labelText				""
+		}
+
 		TxtMessage
 		{
 			ControlName				TextEntry
+			visible					1
+			enabled					1
+			zpos					3
+			textHidden				0
+			editable				1
+			font					Default_27
+			bgcolor_override		"255 255 255 34"
+			allowRightClickMenu		0
+			unicode					1
 			xpos					c-448
 			ypos					838
 			wide					700
 			tall					40
-			zpos					3
-			visible					1
-			enabled					1
-			textHidden				0
-			editable				1
 			maxchars				200
-			font					Default_27
-			allowRightClickMenu		0
 			allowSpecialCharacters	1
-			unicode					1
+			navUp					BtnLine4
+			navRight				BtnSend
 		}
 
 		BtnSend
@@ -314,6 +331,8 @@ resource/ui/menus/partyup_wheel.menu
 			InheritProperties		RuiSmallButton
 			wide					180
 			xpos					10
+			navUp					BtnLine4
+			navLeft					TxtMessage
 			pin_to_sibling			TxtMessage
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	TOP_RIGHT

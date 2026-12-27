@@ -37,6 +37,7 @@ global function Lobby_SetFDMode
 global function Lobby_ToggleFDMode
 global function Lobby_CallsignButton3EventHandler
 global function Lobby_RefreshButtons
+global function PartyUp_LobbyNewPage
 
 global function OnStoreButton_Activate
 global function OnStoreBundlesButton_Activate
@@ -146,7 +147,7 @@ void function Lobby_UpdateInboxButtons()
 		return
 
 	// PartyUp: the Inbox button is the Party page now, so keep its label and the header as they are.
-	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, "PARTY" )
+	SetComboButtonHeaderTitle( menu, file.inboxHeaderIndex, Localize( "#PU_MENU_LOBBY_PARTY" ) )
 	file.partyLabelShown = PartyUp_LobbyPartyLabel()
 	ComboButton_SetText( file.inboxButton, file.partyLabelShown )
 	ComboButton_SetNewMail( file.inboxButton, false )
@@ -343,14 +344,14 @@ void function SetupComboButtonTest( var menu )
 
 	headerIndex++
 	buttonIndex = 0
-	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, "PARTY" )
+	file.networksHeader = AddComboButtonHeader( comboStruct, headerIndex, Localize( "#PU_MENU_LOBBY_PARTY" ) )
 	file.inboxHeaderIndex = headerIndex
 	// PartyUp: Networks now drives Steam parties. The old Inbox button opens the Party page.
-	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Party" )
+	var networksInbox = AddComboButton( comboStruct, headerIndex, buttonIndex++, Localize( "#PU_PARTY" ) )
 	file.inboxButton = networksInbox
 	file.lobbyButtons.append( networksInbox )
 	Hud_AddEventHandler( networksInbox, UIE_CLICK, PartyUp_OpenPartyPage )
-	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, "Invite Friends" )
+	var browseButton = AddComboButton( comboStruct, headerIndex, buttonIndex++, Localize( "#PU_INVITE_FRIENDS" ) )
 	file.lobbyButtons.append( browseButton )
 	Hud_AddEventHandler( browseButton, UIE_CLICK, PartyUp_QuickInvite )
 	file.browseNetworkButton = browseButton
@@ -422,7 +423,7 @@ void function StartPrivateMatch( var button )
 	// relay (no port forwarding) and starts the match once that's ready.
 	if ( PartyUp_LeadsPartyNotHosting() )
 	{
-		PartyUp_ChatCommand( "host" )
+		PartyUp_ButtonCommand( "host" )
 		return
 	}
 
@@ -1537,6 +1538,15 @@ void function ShowMatchmakingStatusIcons()
 
 	foreach ( element in file.matchStatusRuis )
 		RuiSetBool( Hud_GetRui( element ), "iconVisible", true )
+}
+
+// PartyUp: a page made after the menus started shows the status line like the others.
+void function PartyUp_LobbyNewPage( var menu )
+{
+	file.searchIconElems.extend( GetElementsByClassname( menu, "SearchIconClass" ) )
+	file.searchTextElems.extend( GetElementsByClassname( menu, "SearchTextClass" ) )
+	file.matchStartCountdownElems.extend( GetElementsByClassname( menu, "MatchStartCountdownClass" ) )
+	file.matchStatusRuis.extend( GetElementsByClassname( menu, "MatchmakingStatusRui" ) )
 }
 
 void function MatchmakingSetSearchVisible( bool state )

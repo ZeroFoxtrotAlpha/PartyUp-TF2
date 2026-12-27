@@ -4,6 +4,7 @@
 //! server"). So the extra download moves out of the way first. No file is deleted.
 #![allow(dead_code)] // the plugin moves them, the helper only reads mod.json files
 
+use crate::log;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 

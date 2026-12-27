@@ -39,7 +39,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		MenuTitle
-			labelText				"Voice Chat"
+			labelText				"#PU_SETTINGS_VOICE_CHAT"
 		}
 
 		ImgTopBar
@@ -71,7 +71,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Voice Chat"
+			labelText				"#PU_SETTINGS_VOICE_CHAT"
 			pin_to_sibling			ImgVoiceHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -79,12 +79,12 @@ resource/ui/menus/partyup_voice.menu
 
 		SwchMode
 		{
+			navUp					BtnOut7
+			navDown					BtnKeys
 			ControlName				RuiButton
 			InheritProperties		SwitchButton
 			style					DialogListButton
 			xpos					-22
-			navUp					SldVolume
-			navDown					BtnKeys
 			pin_to_sibling			ImgVoiceHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -93,19 +93,20 @@ resource/ui/menus/partyup_voice.menu
 			list
 			{
 				"#SETTING_OFF"	0
-				"Push to Talk"	1
-				"Always On"	2
-				"Muted"	3
+				"#PU_PUSH_TO_TALK"	1
+				"#PU_VOICE_ALWAYS_ON"	2
+				"#PU_VOICE_MUTED"	3
 			}
 		}
 
 		BtnKeys
 		{
-			ControlName				RuiButton
-			InheritProperties		WideButton
-			navRight				BtnMic0
 			navUp					SwchMode
 			navDown					SldGain
+			ControlName				RuiButton
+			InheritProperties		WideButton
+			navLeft					BtnKeys
+			navRight				BtnMic0
 			pin_to_sibling			SwchMode
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -123,7 +124,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Your Microphone"
+			labelText				"#PU_PAGE_YOUR_MICROPHONE"
 			pin_to_sibling			ImgGainHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -131,6 +132,8 @@ resource/ui/menus/partyup_voice.menu
 
 		SldGain
 		{
+			navUp					BtnKeys
+			navDown					SldThreshold
 			ControlName				SliderControl
 			InheritProperties		SliderControl
 			conCommand				"party_voice_gain"
@@ -139,8 +142,6 @@ resource/ui/menus/partyup_voice.menu
 			stepSize				0.05
 			inverseFill				0
 			xpos					-22
-			navUp					BtnKeys
-			navDown					SldThreshold
 			pin_to_sibling			ImgGainHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -176,6 +177,8 @@ resource/ui/menus/partyup_voice.menu
 
 		SldThreshold
 		{
+			navUp					SldGain
+			navDown					BtnTest
 			ControlName				SliderControl
 			InheritProperties		SliderControl
 			conCommand				"party_voice_threshold"
@@ -183,8 +186,6 @@ resource/ui/menus/partyup_voice.menu
 			maxValue				100.0
 			stepSize				1.0
 			inverseFill				0
-			navUp					SldGain
-			navDown					BtnTest
 			pin_to_sibling			SldGain
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -228,7 +229,7 @@ resource/ui/menus/partyup_voice.menu
 			tall					40
 			visible					1
 			font					Default_27
-			labelText				"Microphone Level"
+			labelText				"#PU_PAGE_MICROPHONE_LEVEL"
 			textAlignment			"west"
 			fgcolor_override		"216 216 216 255"
 			pin_to_sibling			SldThreshold
@@ -294,12 +295,13 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnTest
 		{
+			navUp					SldThreshold
+			navDown					SldVolume
 			ControlName				RuiButton
 			InheritProperties		WideButton
 			ypos					40
-			navRight				BtnMic0
-			navUp					SldThreshold
-			navDown					SldVolume
+			navLeft					BtnTest
+			navRight				BtnOut0
 			pin_to_sibling			SldThreshold
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -317,7 +319,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Your Party"
+			labelText				"#PU_HUB_YOUR_PARTY"
 			pin_to_sibling			ImgVolumeHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -325,6 +327,8 @@ resource/ui/menus/partyup_voice.menu
 
 		SldVolume
 		{
+			navUp					BtnTest
+			navDown					BtnMic0
 			ControlName				SliderControl
 			InheritProperties		SliderControl
 			conCommand				"party_voice_volume"
@@ -333,8 +337,6 @@ resource/ui/menus/partyup_voice.menu
 			stepSize				0.05
 			inverseFill				0
 			xpos					-22
-			navUp					BtnTest
-			navDown					SwchMode
 			pin_to_sibling			ImgVolumeHeader
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -422,7 +424,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Microphone"
+			labelText				"#PU_PAGE_MICROPHONE"
 			pin_to_sibling			ImgMicHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -430,6 +432,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic0
 		{
+			navUp					SldVolume
+			navDown					BtnMic1
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -437,8 +441,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				0
 			visible					1
-			navUp					BtnMic0
-			navDown					BtnMic1
 			navLeft					BtnKeys
 			xpos					-22
 			pin_to_sibling			ImgMicHeader
@@ -495,6 +497,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic1
 		{
+			navUp					BtnMic0
+			navDown					BtnMic2
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -502,8 +506,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				1
 			visible					0
-			navUp					BtnMic0
-			navDown					BtnMic2
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic0
 			pin_corner_to_sibling	TOP_LEFT
@@ -559,6 +561,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic2
 		{
+			navUp					BtnMic1
+			navDown					BtnMic3
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -566,8 +570,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				2
 			visible					0
-			navUp					BtnMic1
-			navDown					BtnMic3
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic1
 			pin_corner_to_sibling	TOP_LEFT
@@ -623,6 +625,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic3
 		{
+			navUp					BtnMic2
+			navDown					BtnMic4
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -630,8 +634,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				3
 			visible					0
-			navUp					BtnMic2
-			navDown					BtnMic4
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic2
 			pin_corner_to_sibling	TOP_LEFT
@@ -687,6 +689,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic4
 		{
+			navUp					BtnMic3
+			navDown					BtnMic5
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -694,8 +698,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				4
 			visible					0
-			navUp					BtnMic3
-			navDown					BtnMic5
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic3
 			pin_corner_to_sibling	TOP_LEFT
@@ -751,6 +753,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic5
 		{
+			navUp					BtnMic4
+			navDown					BtnMic6
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -758,8 +762,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				5
 			visible					0
-			navUp					BtnMic4
-			navDown					BtnMic6
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic4
 			pin_corner_to_sibling	TOP_LEFT
@@ -815,6 +817,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic6
 		{
+			navUp					BtnMic5
+			navDown					BtnMic7
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -822,8 +826,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				6
 			visible					0
-			navUp					BtnMic5
-			navDown					BtnMic7
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic5
 			pin_corner_to_sibling	TOP_LEFT
@@ -879,6 +881,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnMic7
 		{
+			navUp					BtnMic6
+			navDown					BtnOut0
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -886,8 +890,6 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				7
 			visible					0
-			navUp					BtnMic6
-			navDown					BtnOut0
 			navLeft					BtnKeys
 			pin_to_sibling			BtnMic6
 			pin_corner_to_sibling	TOP_LEFT
@@ -953,7 +955,7 @@ resource/ui/menus/partyup_voice.menu
 		{
 			ControlName				Label
 			InheritProperties		SubheaderText
-			labelText				"Output"
+			labelText				"#PU_PAGE_OUTPUT"
 			pin_to_sibling			ImgOutHeader
 			pin_corner_to_sibling	LEFT
 			pin_to_sibling_corner	LEFT
@@ -961,6 +963,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut0
 		{
+			navUp					BtnMic7
+			navDown					BtnOut1
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -968,9 +972,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				0
 			visible					1
-			navUp					BtnMic7
-			navDown					BtnOut1
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			xpos					-22
 			pin_to_sibling			ImgOutHeader
 			pin_corner_to_sibling	TOP_LEFT
@@ -1026,6 +1028,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut1
 		{
+			navUp					BtnOut0
+			navDown					BtnOut2
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1033,9 +1037,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				1
 			visible					0
-			navUp					BtnOut0
-			navDown					BtnOut2
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut0
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1090,6 +1092,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut2
 		{
+			navUp					BtnOut1
+			navDown					BtnOut3
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1097,9 +1101,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				2
 			visible					0
-			navUp					BtnOut1
-			navDown					BtnOut3
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut1
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1154,6 +1156,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut3
 		{
+			navUp					BtnOut2
+			navDown					BtnOut4
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1161,9 +1165,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				3
 			visible					0
-			navUp					BtnOut2
-			navDown					BtnOut4
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut2
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1218,6 +1220,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut4
 		{
+			navUp					BtnOut3
+			navDown					BtnOut5
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1225,9 +1229,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				4
 			visible					0
-			navUp					BtnOut3
-			navDown					BtnOut5
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut3
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1282,6 +1284,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut5
 		{
+			navUp					BtnOut4
+			navDown					BtnOut6
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1289,9 +1293,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				5
 			visible					0
-			navUp					BtnOut4
-			navDown					BtnOut6
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut4
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1346,6 +1348,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut6
 		{
+			navUp					BtnOut5
+			navDown					BtnOut7
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1353,9 +1357,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				6
 			visible					0
-			navUp					BtnOut5
-			navDown					BtnOut7
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut5
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT
@@ -1410,6 +1412,8 @@ resource/ui/menus/partyup_voice.menu
 
 		BtnOut7
 		{
+			navUp					BtnOut6
+			navDown					SwchMode
 			ControlName				BaseModHybridButton
 			wide					740
 			tall					40
@@ -1417,9 +1421,7 @@ resource/ui/menus/partyup_voice.menu
 			labelText				""
 			scriptID				7
 			visible					0
-			navUp					BtnOut6
-			navDown					BtnOut7
-			navLeft					BtnKeys
+			navLeft					BtnTest
 			pin_to_sibling			BtnOut6
 			pin_corner_to_sibling	TOP_LEFT
 			pin_to_sibling_corner	BOTTOM_LEFT

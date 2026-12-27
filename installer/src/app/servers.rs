@@ -39,14 +39,14 @@ impl App {
     pub(super) fn servers_page(&mut self, ui: &mut egui::Ui) {
         let mut refresh = false;
         let about = match &self.servers {
-            Some(l) => format!("{} on {}, {} online in all.", count(l.iter().map(|s| s.players as usize).sum(), "pilot"), count(l.iter().filter(|s| s.players > 0).count(), "server"), l.len()),
+            Some(l) => t!("servers.on_online_in_all", pilots = pilots(l.iter().map(|s| s.players as usize).sum()), count = servers(l.iter().filter(|s| s.players > 0).count()), all = l.len()),
             None => String::new(),
         };
-        page_title(ui, "Servers", &about, |ui| {
+        page_title(ui, t!("common.servers"), &about, |ui| {
             if self.checking_servers {
                 ui.add_sized(vec2(32.0, 32.0), egui::Spinner::new().size(16.0).color(STEEL));
             } else {
-                refresh = icon_btn(icon::REFRESH, "Refresh").clicked(ui);
+                refresh = icon_btn(icon::REFRESH, t!("common.refresh")).clicked(ui);
             }
         });
         if refresh {
@@ -55,14 +55,14 @@ impl App {
         let Some(all) = self.servers.clone() else {
             return match self.servers_error.clone() {
                 Some(e) => {
-                    empty(ui, icon::SERVER, "The Server List Didn't Load", &e);
+                    empty(ui, icon::SERVER, t!("servers.the_server_list_didnt_load"), &e);
                     ui.vertical_centered(|ui| {
-                        if btn(Kind::Plain, "Try Again").icon(icon::REFRESH).enabled(!self.checking_servers).clicked(ui) {
+                        if btn(Kind::Plain, t!("common.try_again")).icon(icon::REFRESH).enabled(!self.checking_servers).clicked(ui) {
                             self.check_servers();
                         }
                     });
                 }
-                None => empty(ui, icon::SERVER, "Loading Servers", "Asking Northstar who's online."),
+                None => empty(ui, icon::SERVER, t!("servers.loading_servers"), t!("servers.asking_northstar_whos_online")),
             };
         };
 
@@ -78,9 +78,9 @@ impl App {
         ui.horizontal(|ui| {
             let v = &mut self.servers_ui;
             let width = (ui.available_width() - 216.0).clamp(120.0, 210.0);
-            search(ui, &mut v.text, "Search servers", width);
-            toggle(ui, &mut v.hide_empty, "Hide Empty");
-            toggle(ui, &mut v.hide_full, &if party > 1 { format!("Room for {party}") } else { "Hide Full".into() });
+            search(ui, &mut v.text, t!("servers.search_servers"), width);
+            toggle(ui, &mut v.hide_empty, t!("servers.hide_empty"));
+            toggle(ui, &mut v.hide_full, &if party > 1 { t!("servers.room_for", party) } else { t!("servers.hide_full").into() });
             let pool: Vec<&Server> = all.iter().filter(|s| shown(v, s)).collect();
             let names = |of: fn(&Server) -> &str, now: &str| {
                 let mut n: Vec<String> = pool.iter().map(|s| of(s).to_string()).filter(|n| !n.is_empty()).chain((!now.is_empty()).then(|| now.to_string())).collect();
@@ -93,10 +93,10 @@ impl App {
             // In a narrow list the mode matters more.
             let left = ui.available_width();
             if left > 140.0 {
-                select(ui, "mode", (left - 12.0).min(158.0), &mut v.mode, &list("Any Mode", modes));
+                select(ui, t!("servers.game_mode"), (left - 12.0).min(158.0), &mut v.mode, &list(t!("servers.any_mode"), modes));
             }
             if ui.available_width() > 130.0 {
-                select(ui, "region", 122.0, &mut v.region, &list("Any Region", regions));
+                select(ui, t!("servers.region"), 122.0, &mut v.region, &list(t!("servers.any_region"), regions));
             }
         });
         ui.add_space(4.0);
@@ -115,16 +115,16 @@ impl App {
             let full = v.hide_full && any_players;
             let filtered = full || !v.text.is_empty() || !v.mode.is_empty() || !v.region.is_empty();
             if filtered {
-                empty(ui, icon::SEARCH, "No Server Matches", "Try fewer filters.");
+                empty(ui, icon::SEARCH, t!("servers.no_server_matches"), t!("servers.try_fewer_filters"));
             } else {
-                empty(ui, icon::USERS, "Nobody's Playing Right Now", "Show all servers and be the first, or host a private match for your party.");
+                empty(ui, icon::USERS, t!("servers.nobodys_playing_right_now"), t!("servers.show_all_servers_and_be"));
             }
             ui.vertical_centered(|ui| {
-                if filtered && btn(Kind::Plain, "Clear Filters").clicked(ui) {
+                if filtered && btn(Kind::Plain, t!("servers.clear_filters")).clicked(ui) {
                     let v = &mut self.servers_ui;
                     (v.text, v.mode, v.region) = Default::default();
                     v.hide_full = false;
-                } else if self.servers_ui.hide_empty && btn(Kind::Plain, "Show All Servers").clicked(ui) {
+                } else if self.servers_ui.hide_empty && btn(Kind::Plain, t!("servers.show_all_servers")).clicked(ui) {
                     self.servers_ui.hide_empty = false;
                 }
             });
@@ -141,7 +141,7 @@ impl App {
     /// One server. Clicking it opens its details on the Servers page.
     pub(super) fn server_row(&mut self, ui: &mut egui::Ui, s: &Server, region: bool) {
         let picked = self.tab == Tab::Servers && self.servers_ui.picked.as_ref() == Some(&s.id);
-        let (r, resp) = row(ui, ROW, picked, &s.name);
+        let (r, resp) = row(ui, ROW, picked, &s.name, &s.id);
         if !ui.is_rect_visible(r) {
             return;
         }
@@ -176,10 +176,10 @@ impl App {
         // Straight in when there's nothing to decide; otherwise the details say what will change.
         let simple = !s.password && !plan.changes() && (!self.game_up() || self.link.is_some());
         let here = self.here(s);
-        let text = if here { "You're Here".to_string() } else if s.full() { "Full".to_string() } else if s.password { "Password".into() } else if plan.unknown() > 0 || plan.checking() { "Details".into() } else if get > 0 { super::count(get, "Mod") } else if simple { "Join".into() } else { "Details".into() };
+        let text = if here { t!("servers.youre_here").to_string() } else if s.full() { t!("servers.full").to_string() } else if s.password { t!("servers.password").into() } else if plan.unknown() > 0 || plan.checking() { t!("servers.details").into() } else if get > 0 { if get == 1 { t!("servers.1_mod").into() } else { t!("servers.mods", get) } } else if simple { t!("servers.join").into() } else { t!("servers.details").into() };
         let why = if simple { self.not_now(s, &plan) } else { String::new() };
-        let mut open = resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked();
-        right_side(ui, r, button_w + 14.0, |ui| {
+        let mut open = resp.clicked();
+        right_side(ui, &resp.on_hover_cursor(egui::CursorIcon::PointingHand), button_w + 14.0, |ui| {
             if !with_button {
                 return;
             }
@@ -216,25 +216,26 @@ impl App {
     /// Why this server can't be joined at the moment. Empty if it can.
     fn not_now(&self, s: &Server, plan: &Plan) -> String {
         if self.here(s) {
-            return "You're on this server.".into();
+            return t!("servers.youre_on_this_server").into();
         }
         if s.full() {
-            return "This server is full.".into();
+            return t!("servers.this_server_is_full").into();
         }
         if !self.ready() {
-            return "Install what's missing on Home first.".into();
+            return t!("common.install_whats_missing_on_home").into();
         }
         if plan.unknown() > 0 {
-            return "A mod it needs isn't on Thunderstore.".into();
+            return t!("servers.a_mod_it_needs_isnt").into();
         }
         if plan.checking() {
-            return "Looking up its mods on Thunderstore.".into();
+            return t!("servers.looking_up_its_mods_on").into();
         }
         match self.state.as_ref().filter(|_| self.live(plan)) {
-            Some(now) if now.step == Step::Asking => "Titanfall 2 is asking whether to leave your match.".into(),
-            Some(now) if now.step == Step::Joining => format!("Titanfall 2 is joining {}.", now.joining),
-            Some(now) if now.follower() => "Your party leader picks the server, and you follow them in.".into(),
-            Some(now) if now.not_ready > 0 => format!("{} in your party still {} to ready up.", now.not_ready, if now.not_ready == 1 { "has" } else { "have" }),
+            Some(now) if now.step == Step::Asking => t!("servers.titanfall_2_is_asking_whether").into(),
+            Some(now) if now.step == Step::Joining => t!("servers.titanfall_2_is_joining", joining = now.joining),
+            Some(now) if now.follower() => t!("servers.your_party_leader_picks_the").into(),
+            Some(now) if now.not_ready == 1 => t!("servers.1_in_your_party_still").into(),
+            Some(now) if now.not_ready > 0 => t!("servers.in_your_party_still_have", not_ready = now.not_ready),
             _ => String::new(),
         }
     }
@@ -260,29 +261,29 @@ impl App {
         egui::Panel::bottom("server_join").resizable(false).show_separator_line(false).frame(egui::Frame::new().inner_margin(Margin { left: 0, right: 0, top: 12, bottom: 0 })).show(ui, |ui| {
             let mut enter = false;
             if s.password {
-                ui.label(strong("Password"));
+                ui.label(strong(t!("servers.password")));
                 let r = ui.add(egui::TextEdit::singleline(&mut self.servers_ui.password).password(true).desired_width(f32::INFINITY).margin(Margin::symmetric(10, 8)));
                 enter = r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             }
-            let text = if picks.is_empty() { "Join".to_string() } else { "Sync and Join".into() };
+            let text = if picks.is_empty() { t!("servers.join").to_string() } else { t!("servers.sync_and_join").into() };
             let (live, up) = (self.live(&plan), self.game_up());
             let mut blocked = self.not_now(s, &plan);
             if blocked.is_empty() && s.password && self.servers_ui.password.is_empty() {
-                blocked = "Type the server's password to join.".into();
+                blocked = t!("servers.type_the_servers_password_to").into();
             }
             let party = self.state.as_ref().filter(|_| live).map(|now| now.party).unwrap_or(1);
             let open = s.max.saturating_sub(s.players);
             if !blocked.is_empty() {
                 ui.label(small(&blocked));
             } else if up && !live {
-                ui.label(small(if plan.changes() { "Titanfall 2 has to restart for this server's mods. With PartyUp 1.7 or newer it gets them while it runs." } else { "Titanfall 2 has to restart to join from here. With PartyUp 1.7 or newer it joins right away." }));
+                ui.label(small(if plan.changes() { t!("servers.titanfall_2_has_to_restart") } else { t!("servers.titanfall_2_has_to_restart_to_join_from_here") }));
             } else if party > open {
-                ui.label(small(format!("Your party of {party} won't all fit: {} open.", if open == 1 { "1 slot is".into() } else { format!("{open} slots are") })));
+                ui.label(small(if open == 1 { t!("servers.your_party_of_wont_all", party) } else { t!("servers.your_party_of_wont_all_fit_slots_are_open", party, open) }));
             } else if !picks.is_empty() {
-                ui.label(small(format!("Gets {} from Thunderstore, then joins.", super::count(picks.len(), "mod"))));
+                ui.label(small(t!("servers.gets_from_thunderstore_then_joins", picks = mods(picks.len()))));
             }
             let ok = blocked.is_empty() && !self.busy();
-            if btn(Kind::Primary, &text).icon(if picks.is_empty() { icon::PLAY } else { icon::DOWNLOAD }).size(48.0, 17.0).width(ui.available_width()).enabled(ok).tip(if live && plan.changes() { "Titanfall 2 gets the mods ready without restarting, then goes there. Your party follows." } else if live { "Titanfall 2 goes straight there, and your party follows." } else { "Starts Titanfall 2 and joins this server by itself." }).clicked(ui) || (enter && ok) {
+            if btn(Kind::Primary, &text).icon(if picks.is_empty() { icon::PLAY } else { icon::DOWNLOAD }).size(48.0, 17.0).width(ui.available_width()).enabled(ok).tip(if live && plan.changes() { t!("servers.titanfall_2_gets_the_mods") } else if live { t!("servers.titanfall_2_goes_straight_there") } else { t!("servers.starts_titanfall_2_and_joins") }).clicked(ui) || (enter && ok) {
                 let password = self.servers_ui.password.clone();
                 self.join(s.clone(), password);
             }
@@ -293,29 +294,29 @@ impl App {
                     ui.set_min_width(ui.available_width());
                     ui.add(egui::Label::new(RichText::new(&s.name).font(display(18.0))).wrap())
                 });
-                close = icon_btn(icon::X, "Close").size(28.0, 12.0).width(28.0).clicked(ui);
+                close = icon_btn(icon::X, t!("common.close")).size(28.0, 12.0).width(28.0).clicked(ui);
             });
             ui.label(s.playing());
-            ui.label(weak(format!("{} of {} players{}", s.players, s.max, if s.region.is_empty() { String::new() } else { format!(", {}", s.region) })));
+            ui.label(weak(t!("servers.of_players", players = s.players, max = s.max, region = if s.region.is_empty() { String::new() } else { format!(", {}", s.region) })));
             if !s.description.is_empty() {
                 ui.add_space(4.0);
                 ui.label(weak(&s.description));
             }
             ui.add_space(8.0);
             if plan.mods.is_empty() {
-                status(ui, icon::OK, "No extra mods needed", GOOD);
+                status(ui, icon::OK, t!("servers.no_extra_mods_needed"), GOOD);
             } else {
-                ui.label(heading("Mods It Needs"));
+                ui.label(heading(t!("servers.mods_it_needs")));
                 for (name, version, have) in &plan.mods {
                     let (i, c, how) = match have {
-                        Some(Have::Ready) => (icon::OK, GOOD, "Installed".to_string()),
-                        Some(Have::SwitchOn) => (icon::OK, STEEL, "Installed, will be switched on".into()),
-                        Some(Have::Get(p)) => (icon::DOWNLOAD, STEEL, if p.size > 0 { format!("On Thunderstore, {}", size_text(p.size)) } else { "On Thunderstore".into() }),
-                        Some(Have::Unknown) => (icon::FAIL, BAD, "Not found on Thunderstore".into()),
-                        None => (icon::CLOCK, MIST, "Looking it up".into()),
+                        Some(Have::Ready) => (icon::OK, GOOD, t!("common.installed").to_string()),
+                        Some(Have::SwitchOn) => (icon::OK, STEEL, t!("servers.installed_will_be_switched_on").into()),
+                        Some(Have::Get(p)) => (icon::DOWNLOAD, STEEL, if p.size > 0 { t!("servers.on_thunderstore", size = size_text(p.size)) } else { t!("servers.on_thunderstore_2").into() }),
+                        Some(Have::Unknown) => (icon::FAIL, BAD, t!("servers.not_found_on_thunderstore").into()),
+                        None => (icon::CLOCK, MIST, t!("servers.looking_it_up").into()),
                     };
                     ui.horizontal_top(|ui| {
-                        ui.label(glyph(i, 15.0, c));
+                        glyph(ui, i, 15.0, c);
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 1.0;
                             ui.add(egui::Label::new(strong(format!("{name} {version}"))).wrap());
@@ -324,18 +325,18 @@ impl App {
                     });
                 }
                 if plan.unknown() > 0 {
-                    ui.label(small("Ask the server's owner where to get the missing one, or check their Discord if the description has it."));
+                    ui.label(small(t!("servers.ask_the_servers_owner_where")));
                 }
             }
             if !plan.switch_off.is_empty() {
                 ui.add_space(6.0);
-                ui.label(heading("Switched Off to Join"));
+                ui.label(heading(t!("servers.switched_off_to_join")));
                 ui.label(plan.switch_off.join(", "));
-                ui.label(small("This server doesn't run them, and everyone needs the same ones."));
+                ui.label(small(t!("servers.this_server_doesnt_run_them")));
             }
             if plan.changes() {
                 ui.add_space(4.0);
-                ui.label(small("Your own mod choices come back the next time you press Play."));
+                ui.label(small(t!("servers.your_own_mod_choices_come")));
             }
         });
         if close {

@@ -8,22 +8,33 @@
 //!   FRIENDS | INVITEUSER\t<steamid> | CMD\t<name>\t<argument>
 //!   (CMD names: LEAD, READY, KICK, NAME, MUTE, UNMUTE, MUTELIST, BLOCK, UNBLOCK, BLOCKLIST,
 //!    FAV, UNFAV, FAVLIST, DND 0/1/2, STREAMER, PRIVATE, SERVERID, REJOIN, UNREADY, WAIT,
-//!    INVITERECENT, STEAMINVITE, NETCHECK, RELAYRESET, HOST (Steam relay), HOSTSTOP, IGN,
+//!    INVITERECENT, STEAMINVITE, KEYBOARD, NETCHECK, RELAYRESET, HOST (Steam relay), HOSTSTOP, IGN,
 //!    PLACE, MARK, VOICE 0/1/2/3, VOLUME, GAIN, THRESHOLD, MIC, SPEAKER, VOICETEST 0/1/2, TALK, AFK,
 //!    SONG, JAM, DISCORD, NEEDS, MODLIST, SYNC, SYNCCANCEL, MODSWITCHED,
-//!    OUTPUTS, OUTPUT (the game's own speakers), DISCORDONLY, LETIN)
+//!    OUTPUTS, OUTPUT (the game's own speakers), DISCORDONLY, LETIN, LOADOUT)
 //! Helper -> game:
 //!   READY\t<persona> | ERROR\t<text> | STATE\t<json> | NOTICE\t<text> | CHAT\t<json>
 //!   EVENT\t<json> (pings and callouts)
+//!   MEMBER\t<code> <loadouts> (someone on their way into the match we host; empty: forget them all)
+//!   SEAT\t<player> (the party leader removed this player from our couch)
 //!   LOG\t<text> (for the game's log only)
 //!   FRIENDS\t<json> | LEVEL\t<microphone level 0-100, 1000 more if it would be sent>
 //! The helper exits when the game closes its stdin (the game exited or unloaded the plugin).
 #![windows_subsystem = "windows"]
 
+#[macro_use]
+#[path = "../text.rs"]
+mod text;
 #[path = "../audio.rs"]
 mod audio;
 #[path = "../copies.rs"]
 mod copies;
+#[path = "../split/folders.rs"]
+mod folders;
+#[path = "../outside.rs"]
+mod outside;
+#[path = "../loadouts.rs"]
+mod loadouts;
 #[path = "../mods.rs"]
 mod mods;
 #[path = "../net.rs"]
@@ -36,10 +47,15 @@ mod overlay;
 mod party;
 #[path = "../presence.rs"]
 mod presence;
+#[path = "../seats.rs"]
+mod seats;
 #[path = "../steam.rs"]
 mod steam;
 #[path = "../voice.rs"]
 mod voice;
+
+// What it shares with the plugin says `crate::log`: there, that's src/log.rs.
+extern crate log;
 
 use std::collections::VecDeque;
 use std::io::{BufRead, Write};
@@ -125,6 +141,17 @@ fn main() {
         log::set_max_level(log::LevelFilter::Info);
     }
 
+    // The game may have crashed in split screen the last time, or been removed from the outside.
+    let r2 = mods::packages_root().ok();
+    let tidy = |wait| r2.as_ref().is_none_or(|r2| folders::tidy(r2, wait));
+    tidy(Duration::ZERO);
+    helper(args, game);
+    // The game is closed. Its hidden copies close with it, and what they used goes, too.
+    tidy(Duration::from_secs(20));
+}
+
+/// Until the game is closed.
+fn helper(args: Vec<String>, game: u32) {
     let mut out = Out(std::io::stdout());
 
     // Commands arrive on a reader thread so the Steam loop never blocks.
@@ -174,7 +201,7 @@ fn main() {
     // Started by a Steam invite while the game was closed.
     let args = args.join(" ");
     if let Some(lobby) = party::parse_lobby_arg(&args) {
-        steam.join_lobby(lobby);
+        party::join(&steam, &mut p, lobby, None);
     }
 
     // Leave the party right away if the game dies without closing our stdin (crash, kill).
@@ -242,6 +269,12 @@ fn main() {
         }
         while let Some(e) = p.events.pop_front() {
             out.send("EVENT", &e);
+        }
+        while let Some(m) = p.guests.pop_front() {
+            out.send("MEMBER", &m);
+        }
+        while let Some(player) = p.stand_up.pop_front() {
+            out.send("SEAT", &player.to_string());
         }
 
         // For the Voice Chat page's meter. On its own, so the state isn't sent again for it.

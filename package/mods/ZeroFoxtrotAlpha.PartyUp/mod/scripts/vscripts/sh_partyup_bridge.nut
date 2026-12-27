@@ -8,8 +8,12 @@ global function PartyUp_StripColors
 global function PartyUp_IsCommand
 global function PartyUp_ListText
 global function PartyUp_ListFlag
+global function PartyUp_MemberIndex
+global function PartyUp_MyIndex
+global function PartyUp_LeaderIndex
 global function PartyUp_Cut
 
+global function PU_Complete
 global function PU_Create
 global function PU_Leave
 global function PU_AcceptInvite
@@ -28,6 +32,14 @@ global function PU_GetServerConVar
 global function PU_MicLevel
 global function PU_Window
 global function PU_OwnServer
+global function PU_Keep
+global function PU_Kept
+global function PU_Shared
+global function PU_Couch
+global function PU_Proton
+global function PU_CanSplit
+global function PU_OnlyTheParty
+global function PU_Split
 
 struct
 {
@@ -49,7 +61,8 @@ table function PartyUp_GetStatus()
 	table st = DecodeJSON( text )
 	foreach ( key, value in file.defaults )
 	{
-		if ( !( key in st ) )
+		// Something else than it should be is no better than nothing.
+		if ( !( key in st ) || ( typeof( st[ key ] ) != typeof( value ) && !( typeof( value ) == "int" && typeof( st[ key ] ) == "float" ) ) )
 			st[ key ] <- value
 	}
 	file.status = st
@@ -59,15 +72,15 @@ table function PartyUp_GetStatus()
 
 void function PartyUp_FillDefaults()
 {
-	array<string> flags = [ "steam", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk", "discordAlone" ]
+	array<string> flags = [ "steam", "connecting", "inParty", "leader", "private", "streamer", "meReady", "tunnelUp", "meAfk", "discordAlone", "hostSeats" ]
 	array<string> texts = [ "error", "me", "leaderName", "server", "serverId", "pass", "invite", "partyName", "helperVersion",
 		"dnd", "blocked", "muted", "favorites", "hostMode", "hostKind", "relayStats", "voiceError", "discord",
-		"sync", "syncText", "gameOutput", "outputError", "discordAsk" ]
+		"sync", "syncText", "gameOutput", "outputError", "discordAsk", "code", "meId", "leaderId" ]
 	array<string> numbers = [ "helperId", "chatCount", "tunnelPort", "netRuns", "inviteMisses", "jamMisses", "waitAhead", "inviteCount",
-		"syncRuns", "outputRuns" ]
-	array<string> lists = [ "members", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",
+		"syncRuns", "outputRuns", "peopleCount" ]
+	array<string> lists = [ "members", "ids", "shown", "igns", "cards", "songs", "jams", "readyList", "afkList", "waitList", "talking",
 		"pings", "notReady", "blockedNames", "mutedNames", "favoriteNames", "people", "netLines", "invitePatches",
-		"mics", "speakers", "needsList", "modLists", "outputs" ]
+		"mics", "speakers", "needsList", "modLists", "outputs", "couchList", "ways" ]
 	foreach ( key in flags )
 		file.defaults[ key ] <- false
 	foreach ( key in texts )
@@ -89,6 +102,35 @@ bool function PartyUp_ListFlag( table st, string key, int index )
 {
 	array list = expect array( st[ key ] )
 	return index >= 0 && index < list.len() && list[ index ] == true
+}
+
+// Where someone is in the per-member lists, or -1. By Steam ID: two people can have the same name. The
+// name only counts when the helper doesn't tell the IDs.
+int function PartyUp_MemberIndex( table st, string id, string name )
+{
+	array who = expect array( st.ids )
+	string wanted = id
+	if ( who.len() == 0 )
+	{
+		who = expect array( st.members )
+		wanted = name
+	}
+	foreach ( i, member in who )
+	{
+		if ( member == wanted )
+			return i
+	}
+	return -1
+}
+
+int function PartyUp_MyIndex( table st )
+{
+	return PartyUp_MemberIndex( st, expect string( st.meId ), expect string( st.me ) )
+}
+
+int function PartyUp_LeaderIndex( table st )
+{
+	return PartyUp_MemberIndex( st, expect string( st.leaderId ), expect string( st.leaderName ) )
 }
 
 // The start of a text that's too long for its place. Never cuts a letter like "é" in half: the rest
@@ -159,7 +201,17 @@ string function PartyUp_StatusText()
 	#if PARTYUP
 		return PartyUp_Status()
 	#else
-		return "{\"steam\":false,\"error\":\"PartyUp.dll didn't load.\"}"
+		return "{\"steam\":false,\"error\":\"#PU_ISNT_COMPLETE\"}"
+	#endif
+}
+
+// The scripts are here, but the plugin isn't. Nothing works then, and the Party page says so.
+bool function PU_Complete()
+{
+	#if PARTYUP
+		return true
+	#else
+		return false
 	#endif
 }
 
@@ -318,6 +370,87 @@ string function PU_Window( string change = "" )
 	#else
 		return ""
 	#endif
+}
+
+// A text that's still there after loading mods, which starts the menu scripts over. Only for the
+// names the plugin knows.
+bool function PU_Keep( string name, string text )
+{
+	#if PARTYUP && UI
+		return PartyUp_Keep( name, text )
+	#else
+		return false
+	#endif
+}
+
+string function PU_Kept( string name )
+{
+	#if PARTYUP && UI
+		return PartyUp_Kept( name )
+	#else
+		return ""
+	#endif
+}
+
+// One of the settings the PartyUp Manager has, too: "" if it was never set. With a value, it's
+// changed first.
+string function PU_Shared( string name, string value = "" )
+{
+	#if PARTYUP && UI
+		return PartyUp_Shared( name, value )
+	#else
+		return ""
+	#endif
+}
+
+// Are you on a Steam Deck, or in Steam's Game Mode?
+bool function PU_Couch()
+{
+	#if PARTYUP && UI
+		return PartyUp_Couch()
+	#else
+		return false
+	#endif
+}
+
+// Is this Linux?
+bool function PU_Proton()
+{
+	#if PARTYUP && UI
+		return PartyUp_Proton()
+	#else
+		return false
+	#endif
+}
+
+// Can this game split its screen?
+bool function PU_CanSplit()
+{
+	#if PARTYUP && UI
+		return PartyUp_CanSplit()
+	#else
+		return false
+	#endif
+}
+
+// Your match: only your party gets in, or everybody again. False if that can't be done.
+bool function PU_OnlyTheParty( bool on )
+{
+	#if PARTYUP && UI
+		return PartyUp_OnlyTheParty( on )
+	#else
+		return !on
+	#endif
+}
+
+// Split screen: a few words to the plugin, and its answer (plugin/src/split/mod.rs).
+table function PU_Split( string words )
+{
+	string text = "{}"
+	#if PARTYUP
+		text = PartyUp_Split( words )
+	#endif
+	return DecodeJSON( text )
 }
 
 // Is the server you're on, or that's just starting, one of your own? In the main menu and on anyone
