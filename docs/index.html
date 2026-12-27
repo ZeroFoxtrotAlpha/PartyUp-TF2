@@ -388,7 +388,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
           <img src="images/1.7/private-lobby.jpg" width="1456" height="819" loading="lazy" alt="The private match lobby with party chat">
           <h3>Private Matches</h3>
-          <p>The leader hosts on their own PC, over Steam. There's no port forwarding, only party members can get in, and everyone brings their own loadouts.</p>
+          <p>The leader hosts on their own PC, over Steam. There's no port forwarding, party members join by themselves, and everyone brings their own loadouts.</p>
         </div>
         <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
           <img src="images/1.7/voice-chat.jpg" width="1456" height="819" loading="lazy" alt="The Voice Chat page with microphone, output, gain and volume">
@@ -431,7 +431,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
   <div class="wrap">
     <p class="tag">In testing</p>
     <h2>Next: PartyUp 1.8.0 and Manager 0.4.0</h2>
-    <p class="lead">Both pass every test on one PC. What they still need is real people: nobody has played them with friends or on a Steam Deck yet. Until then, 1.7.0 and 0.3.0 stay the versions for everyone.</p>
+    <p class="lead">Both pass our tests on one PC. What they still need is real people: nobody has played them with friends or on a Steam Deck yet. Until then, 1.7.0 and 0.3.0 stay the versions for everyone.</p>
     <ul class="news">
       <li><b>Split screen for up to four</b>One PC and one screen. You keep mouse and keyboard or a controller, and in your private match lobby everyone else joins by pressing Start on theirs.</li>
       <li><b>Your couch and friends online</b>Two of you at home, two more somewhere else, all in one match. Everyone has their own loadouts.</li>
@@ -478,7 +478,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
           <h3>Try it on Linux or a Steam Deck</h3>
           <p class="note">On a Steam Deck, switch to Desktop Mode first. Then open a terminal (on the Steam Deck it's called Konsole) and run this:</p>
           <pre tabindex="0" aria-label="The command for testers on Linux">curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh</pre>
-          <p class="note">It asks for no password. <b>To go back,</b> run it again with <code>-s -- --uninstall</code> at the end.</p>
+          <p class="note">It asks for no password. <b>To go back,</b> run it again with <code style="white-space:nowrap">-s -- --uninstall</code> at the end.</p>
         </div>
       </div>
       <p class="note after">Everything about them, with the files to download: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1">PartyUp 1.8.0-labs.1</a> and <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1">Manager 0.4.0-testing.1</a>. Did it work, or didn't it? <a href="#help">Tell us</a>, please.</p>
@@ -579,6 +579,8 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
         <ul class="list">
           <li>In a private match, friends' loadouts can go back to the default ones when the match starts. Fixed in 1.8.0.</li>
           <li>When a server asks for a password, you can't see the box you type in. Type it anyway and press Enter, or join from the Manager's Servers page. Fixed in 1.8.0.</li>
+          <li>While you host a private match, somebody on the same network as you can get in without being in your party. Fixed in 1.8.0.</li>
+          <li>Borderless can crash the game when it starts, if the game's resolution is lower than your monitor's. Then delete the file display.txt in %LOCALAPPDATA%\PartyUp, which turns Borderless off. Fixed in 1.8.0.</li>
           <li>Installed with r2modman or the Thunderstore Mod Manager, PartyUp's menus are there, but parties don't work. Use the PartyUp Manager. It can install into their profiles, too.</li>
           <li>PartyUp and <a href="https://github.com/r2ion/Ion">Ion</a> haven't been tested together.</li>
         </ul>
@@ -587,7 +589,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
       <div>
         <h3>In testing, 1.8.0 and 0.4.0</h3>
         <ul class="list">
-          <li>Split screen starts the game once for every player, so it needs a PC with enough memory. The first start takes a little longer for each of them.</li>
+          <li>Split screen starts the game once for every player, so it needs a PC with enough memory. The first start takes a little longer for each of them. With four players in Frontier Defense, 16 GB is just enough, so close other programs first.</li>
           <li>In split screen, voice chat is only for the first player.</li>
           <li>Frontier Defense has no Sniper Titans, mortar Spectres or Titan levels.</li>
           <li>Windows may warn about the Manager, because it isn't code-signed.</li>
