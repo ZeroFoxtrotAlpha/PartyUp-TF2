@@ -48,7 +48,7 @@ More pictures are with each part of [Using it](#using-it).
 - **Frontier Defense:** five waves, a Harvester to protect and a shop in between, on four maps and every difficulty. It comes with PartyUp, and only the PC that hosts needs it.
 - **Linux and the Steam Deck:** PartyUp works there, and so does the PartyUp Manager. **Large Layout** has bigger pages for touch or a TV.
 - **Controllers:** every page works with one. **D-pad Right** in a match pings, or opens Quick Chat when you hold it. Steam's keyboard opens for text boxes, and push to talk, ping and mute have a key from the start.
-- **Your loadouts in private matches** are there the moment you join, and stay yours on every map.
+- **Private matches:** your loadouts are there the moment you join and stay yours on every map, and only your party gets in.
 - **The PartyUp Manager** installs itself, shows the one thing to do next, fixes problems with one button, and has an Uninstall page. It starts the game through Steam, starts the official game, and has mod profiles, mods from a file, GitHub or GitLab, other Northstar versions and launch options.
 
 **What still needs real testers:** private matches, split screen and Frontier Defense with friends in other homes, four players with four real controllers, Linux and Windows in one party, and all of it on a Linux PC, a Steam Deck, a Steam Machine or another handheld. What works where is in [docs/platforms.md](docs/platforms.md). [Tell us how it went](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).

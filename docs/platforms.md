@@ -103,6 +103,6 @@ What all the copies of the game together really took:
 | Steam Machine | 4 | about 12 GB | about 7 GB | Not tested yet |
 | Steam Deck | 2 | about 11 GB, with the graphics | | Not tested yet |
 
-The numbers for the Steam Machine and the Steam Deck are from our Windows PC with as much memory and as many processor cores as they have. Its graphics card is faster, so how many pictures a second they really get is still open.
+The numbers for the Steam Machine and the Steam Deck are from our Windows PC with as much memory and as many processor cores as they have. Its graphics card is faster, so how many pictures a second they really get is still open. With four players in Frontier Defense, 16 GB is just enough, so close other programs first.
 
 What everybody plays: private matches and Frontier Defense, with friends online next to it. Not on public servers, because the others on your couch don't have an account there.
