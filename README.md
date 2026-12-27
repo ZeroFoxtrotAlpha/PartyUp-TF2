@@ -64,6 +64,7 @@ Finished, but nobody has played it with friends or on a Steam Deck yet. The stab
 - **Linux and SteamOS,** with a PartyUp Manager for them, and friends on Windows in the same party.
 - **Controllers and touch:** every page works with a controller, and a Large Layout fits a Steam Deck or a TV.
 - **Easy install and uninstall:** the manager installs itself, always shows the one next step, and takes everything out again if you like.
+- **Fixed:** your loadouts stay yours on every map, you can see the password box, and only your party gets into a private match.
 
 **Want to try it?** Get it from [PartyUp 1.8.0-labs.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1) and [Manager 0.4.0-testing.1](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1); both say what isn't tested yet and how to go back. We're looking for testers with a Linux PC, a Steam Deck, a Steam Machine or another handheld, and for four players on one screen. [Tell us how it went](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues).
 
