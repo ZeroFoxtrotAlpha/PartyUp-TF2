@@ -50,7 +50,7 @@ Windows 10 or 11 (64-bit), Linux, or SteamOS. ARM devices don't work yet.
 
 > PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
 
-**[Full License](LICENSE)**
+**[Full License](package/LICENSE.txt)**
 
 This version is closed source. Versions up to PartyUp 1.8.0-labs.1 and Manager 0.4.0-testing.1 are [open source (MIT)](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/1.8.0-labs.1/LICENSE), with no more updates. [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source)
 
