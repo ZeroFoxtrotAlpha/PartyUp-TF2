@@ -14,7 +14,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 - Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in
 - Northstar installed
-- Everyone in the party has PartyUp installed, on the same version
+- Everyone in the party has PartyUp installed. Split screen with friends online and the new loadouts need 1.8.0 on both sides
 
 ## Using it
 
@@ -32,11 +32,11 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
 
-**Split screen.** In your private match lobby, press **Start** on another controller, and that player is in the team list. Up to four of you share one screen, player one with a controller or with mouse and keyboard. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
+**Split screen.** In your private match lobby, everybody presses **Start** on their own controller. The first one is player one, the next one is player two, and so on, up to four on one screen. The lobby lists every controller and whose it is, and you can change that there or in the pause menu. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
 
 Each player besides you needs about 3 GB of free memory, and PartyUp says how many your PC can take. They play with your copy of the game and don't sign in, so it only works in private matches. Your account, loadouts and progress stay yours.
 
-**Frontier Defense.** Pick it like any other mode in the private match lobby. Up to four of you protect the Harvester through five waves, and between waves there's a shop. If the Harvester falls, you play that wave again, twice at most (not on Insane). It works on Forwardbase Kodai, Black Water Canal, Homestead and Angel City, on every difficulty. It runs on the PC that hosts, so nobody else needs anything for it. It's a mod of its own, **PartyUp Frontier Defense**, and you can turn it off under Mods without losing PartyUp.
+**Frontier Defense.** Pick it like any other mode in the private match lobby. Up to four of you protect the Harvester through five waves, and between waves there's a shop. If the Harvester falls, you play that wave again, twice at most (not on Insane). It works on Forwardbase Kodai, Black Water Canal, Homestead, Angel City, War Games, Exoplanet, Drydock and Rise, on every difficulty. It runs on the PC that hosts, so nobody else needs anything for it. It's a mod of its own, **PartyUp Frontier Defense**, and you can turn it off under Mods without losing PartyUp.
 
 **Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, hold **B**, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
@@ -109,7 +109,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 
 ## Limits
 
-- Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs; the source is on GitHub.
+- Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs. [What PartyUp Does on Your PC](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/What-PartyUp-Does-on-Your-PC) says what it installs and connects to.
 - The Steam overlay (Shift+Tab) only works when Steam starts the game itself. PartyUp has its own invite screen, so you don't need the overlay to invite.
 - Markers, pings and Titan status are only shown between party members on the same team.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
@@ -129,5 +129,11 @@ You don't need it: PartyUp works the same without it, and never gets or opens th
 ## What's in the package
 
 The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`). Voice chat uses the Opus codec; its license is in `THIRD-PARTY.txt`.
+
+## License
+
+PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
+
+The full license is in [LICENSE.txt](LICENSE.txt). Parts by others keep their own licenses, see [THIRD-PARTY.txt](THIRD-PARTY.txt) and [THIRD-PARTY-RUST.txt](THIRD-PARTY-RUST.txt).
 
 PartyUp is a free fan project. It isn't endorsed by or affiliated with Electronic Arts, Respawn Entertainment or their licensors.

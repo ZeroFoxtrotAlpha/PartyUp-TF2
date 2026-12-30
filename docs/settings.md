@@ -15,5 +15,3 @@ Change one, and the other follows within a few seconds. They meet in a small fil
 - **Do Not Disturb, Private Party and Discord Status:** they only count while the game is running.
 - **What the manager knows about this PC:** folders, launch options, the size of its window, and what Play starts.
 - **Stable or testing versions:** only the manager installs updates, so only the manager asks.
-
-To share another one, add its name to `NAMES` in `plugin/src/shared.rs`, to `PartyUp_SharedInit` in `ui/partyup_shared.nut` and to `follow_game` in `installer/src/app/mod.rs`. All three have to know it.

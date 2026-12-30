@@ -1,17 +1,62 @@
 # Changelog
 
-## 1.8.0-labs.1
+## 1.8.0-labs.2
 
-Everything new since 1.7.0. It works in one party with 1.7.0, but update everybody: split screen with friends online and the new loadouts need 1.8.0 on both sides.
+A test build. It works in one party with 1.7.0, but update everybody: split screen with friends online and the new loadouts need 1.8.0 on both sides.
+
+**New since 1.8.0-labs.1**
+- **License:** PartyUp is free. It's closed source from this version on. The license is in LICENSE.txt.
+- **Safer:** PartyUp checks synced mods more strictly before it installs them.
+- New versions don't go to Thunderstore. Get them with the PartyUp Manager or from GitHub.
+- Split screen starts however you open the game. In labs.1 it didn't with Play or from Steam.
+- The first controller that presses Start is player one, the next one is player two. You can change who has which controller, also during a match.
+- Xbox, PlayStation and Switch controllers can join, with Steam Input on or off. If one needs Steam Input, the lobby says so.
+- Split screen is for controllers only. Everybody needs their own.
+- A PC with 16 GB of memory no longer hears that it has too little for player two.
+- A click on another player's name in the lobby opens their page. In labs.1 it threw everybody back to the main menu.
+- On Linux and SteamOS, whoever left split screen can join again, and the game stays on the screen when somebody joins.
+- On Linux and SteamOS, the game could freeze when the private match lobby opened. Fixed.
+- Split screen on a Steam Deck: player two's game closed right after joining. Fixed.
+- Split screen on Linux: black bars next to player two's picture after somebody left. Fixed.
+- Leaving in a match gives player one the whole screen back.
+- Split screen: player one's picture stayed blurry after you changed how it's split. Fixed.
+- When a third or fourth player joins, or you change how the screen is split, nobody drops out of the match for a moment any more.
+- If you leave a friend's match early, you're no longer pulled back in, and whoever plays next to you stays.
+- After split screen, your own server password and name always come back, also without Steam.
+- The loadout message is no longer cut off in split screen.
+- If another player can't start, you get one message with one button for the next step.
+- **Steam Deck and Linux:** Create Party works now. In labs.1, parties didn't show up there. Invite Friends in the lobby opens PartyUp's own page.
+- **Touch:** a tap goes to what's under your finger, and counts once.
+- Check for Updates always gives you an answer.
+- On the Party page, your own card opens your banner.
+- Opening the Manager, Steam or a link no longer holds up the game.
+- Split screen: whoever crashed in a match can come back, also on a PC with little free memory.
+- Split screen: the box in the server browser stays on OK, and closes on slow PCs, too.
+- A join from the PartyUp Manager could close the game while another program had the request open. Fixed.
+- In a party, PartyUp now also says so when somebody has a test version and yours is another one.
+- A test build now tells you in the game when the finished version is out. labs.1 says you have the latest.
+
+**New in Frontier Defense since labs.1**
+- On the harder difficulties, there are Sniper Titans, mortar Spectres and Reapers that send out Ticks.
+- Turrets can be repaired: hold use on one. They no longer run out after a minute, and you can have two.
+- A loadout crate next to the shop: change your loadout between waves, and refill your ammo.
+- As a pilot, hold use on a teammate to give them $100.
+- The minimap shows where enemies are about to land.
+- New medals at the end, for things like mortar kills, sharing money, turrets and healing Titans.
+- Everybody has all seven upgrades of their Titan from the first wave on.
+- Mortar rockets that come down on the Harvester hurt it now.
+- Four more maps: War Games, Exoplanet, Drydock and Rise.
+- After a match, the medals come first and then the scoreboard, never both.
 
 **Split screen**
-- Up to four of you play on one screen, in private matches and in Frontier Defense. In the private match lobby, press Start on another controller to join. The screen splits when the match begins, and it's one again for the results.
+- Up to four of you play on one screen, in private matches and in Frontier Defense. In the private match lobby, everybody presses Start on their own controller: the first one is player one, the next one is player two. The screen splits when the match begins, and it's one again for the results.
+- The lobby lists every controller and whose it is. You can change that at any time, also in the pause menu of a match. If one is unplugged or gets another number, everybody keeps their own.
 - Everybody has their own loadouts, team, name, controller settings and pause menu, and they're still there the next time.
 - Friends can join online, and bring a second player on their screen, too.
 - PartyUp looks at your PC and says how many it can take. If one more doesn't fit, it says why.
 
 **Frontier Defense**
-- Now you can play it in private matches: five waves, a Harvester to protect, and a shop between waves. It has four maps and five difficulties, and it's made for four players.
+- Now you can play it in private matches: five waves, a Harvester to protect, and a shop between waves. It has eight maps and five difficulties, and it's made for four players.
 - Only the PC that hosts needs it. It's a mod of its own in the list, so you can turn it off without losing PartyUp.
 
 **Controller, Steam Deck and TV**
@@ -21,8 +66,8 @@ Everything new since 1.7.0. It works in one party with 1.7.0, but update everybo
 - Push to Talk, Party Ping and Mute have a key from the start: B, H and M. Keys you've set yourself stay.
 
 **Linux**
-- PartyUp works on Linux through Proton, also in one party with friends on Windows.
-- Discord status, Ask to Join and your Spotify song work there, too. They need the PartyUp Manager on your PC, with its window open or closed.
+- PartyUp runs on Linux through Proton, and is made to share a party with friends on Windows.
+- Discord status, Ask to Join and your Spotify song are in there, too. They need the PartyUp Manager on your PC, with its window open or closed.
 
 **Private matches**
 - Your loadouts are there the moment you join, and they stay yours on every map.

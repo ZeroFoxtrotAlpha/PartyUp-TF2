@@ -2,20 +2,36 @@
 
 The PartyUp Manager has its own versions and releases (tags `manager-<version>`), separate from the mod. See [docs/branches.md](../docs/branches.md).
 
-## 0.4.0-testing.1
+## 0.4.0-testing.2
 
-Everything new since 0.3.0. Works together with PartyUp 1.8.0.
+A test build. Everything new since 0.3.0. Works together with PartyUp 1.8.0.
+
+**New since 0.4.0-testing.1**
+- **Safer:** the Manager checks synced mods more strictly before it installs them.
+- **License:** the Manager is free. It's closed source from this version on. Its Licenses page shows the license first.
+- **Desktop Mode, and other desktops with Wayland:** it opens now. In testing.1 there was only an error.
+- **Game Mode:** pages fit the Steam Deck's screen, and at 1280x720 the buttons are as large as at 1280x800.
+- A PartyUp you unpacked by hand straight into R2Northstar no longer loads twice. Installing or updating moves it into the backup.
+- If its window can't open, it says in plain words what you can do.
+- Fix Problems looks at split screen, too. It can turn on Steam Input for Titanfall 2 if a controller needs it.
+- If another player can't start, a button in the game's lobby opens the Manager, and it looks for the problem right away.
+- Opened from the game, it comes to the front, and there's never a second one.
+- Pages fit on Windows at 150 and 200 percent.
+- If GitHub doesn't answer, it tries a second time.
+- **Linux:** the game finds a Manager that was set up before you ever started the game.
+- A join could close the game while another program had the request open. Fixed.
+- Fixed: on Windows, parts of the Manager could keep running after you closed it.
 
 **Easy from start to finish**
 - **It installs itself.** Open the download once, and the Manager is in your Start menu like any other program. Updates replace it in the same place. It needs no admin rights.
 - **One next step.** Home always shows the one thing to do next, with one button, from a new PC to being in the game. It goes on by itself when a step is done.
-- **Fix Problems** checks everything and repairs what's broken: Northstar, PartyUp, the game's start settings.
+- **Fix Problems** checks everything and repairs what's broken: Northstar, PartyUp, the game's start settings, and what split screen needs.
 - **PC Check** looks at your PC once and says how many players split screen can take. Nothing is sent anywhere.
 - **Uninstall** has a page of its own, and shows what goes and what stays. Remove only PartyUp, or put Titanfall 2 back to normal, with or without keeping your settings.
 - Every message says what happened and what to do. The technical part is behind Details.
 
 **Linux and the Steam Deck**
-- The Manager runs on Linux. One command installs it, puts it in your Steam library, and sets up the game with GE-Proton, Northstar and PartyUp. After that, everything works from Game Mode.
+- The Manager runs on Linux. One command installs it, puts it in your Steam library, and sets up the game with GE-Proton, Northstar and PartyUp.
 - It connects the game with Discord and Spotify while you play, with its window open or closed. That stays on your PC.
 
 **Playing**
@@ -35,7 +51,7 @@ Everything new since 0.3.0. Works together with PartyUp 1.8.0.
 - Downloads are checked against the checksum GitHub lists.
 - An install, update or removal that's cut off is finished the next time you open the Manager.
 - If you move the game to another drive, the Manager finds it again.
-- Cancel while the game joins a server could, very rarely, make the game close.
+- Fixed: Cancel while the game joins a server could, very rarely, make the game close.
 - Screen readers can read and use the whole window.
 
 ## 0.3.0
