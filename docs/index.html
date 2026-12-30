@@ -66,7 +66,8 @@ section { padding-block: clamp(3rem, 5vw, 4.5rem); }
 .bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 .bar nav a { color: var(--text); text-decoration: none; padding-block: .35rem; }
 .bar nav a:hover { text-decoration: underline; }
-.hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: center; padding-block: clamp(1.5rem, 4vw, 3.5rem) 0; }
+.hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: start; padding-block: clamp(1.25rem, 2.5vw, 2rem) 0; }
+.pitch { padding-top: clamp(0rem, 4vw, 3.25rem); }
 h1 { font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.375rem); }
 .lead { margin-top: 1.1rem; font-size: 1.25rem; line-height: 1.5; }
 .go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.75rem; }
@@ -76,21 +77,18 @@ h1 { font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.375rem); }
 .btn.main:hover { background: #FFBE6E; color: var(--ink); }
 .btn:focus-visible { outline-offset: -5px; outline-color: var(--text); }
 .btn.main:focus-visible { outline-color: var(--ink); }
-.hero .note { margin-top: 1rem; color: var(--text); }
-.shot { --cut: 16px; background: var(--line); padding: 2px; }
-.shot img { --cut: 15px; }
+.pitch .note { margin-top: 1rem; color: var(--text); }
 
 /* The demo. Without JavaScript it isn't there */
 .demo { display: none; }
 .js .demo { display: block; }
-.demo { margin-block: clamp(2.5rem, 4vw, 3.5rem) 110px; background: rgba(11, 18, 32, .93); padding: clamp(1.1rem, 2.2vw, 1.75rem); }
-.hero { margin-bottom: 9rem; }
-.js .hero { margin-bottom: 0; }
+.demo { background: rgba(11, 18, 32, .93); padding: clamp(1.1rem, 2vw, 1.5rem); }
+.hero { margin-bottom: 7rem; }
 .demo h2 { font-size: 1.5rem; }
-.demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.25rem, 3vw, 2.5rem); margin-top: 1rem; }
+.demo-grid { display: grid; gap: 1.1rem; margin-top: .9rem; }
 .demo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.125rem; margin-bottom: .6rem; }
 .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
-.slot { --cut: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .2rem; min-height: 108px; padding: .5rem .25rem; border: 0; background: var(--panel); color: var(--mist); font: 400 1rem/1.2 Barlow, sans-serif; text-align: center; }
+.slot { --cut: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .2rem; min-height: 100px; padding: .5rem .25rem; border: 0; background: var(--panel); color: var(--mist); font: 400 1rem/1.2 Barlow, sans-serif; text-align: center; }
 button.slot { cursor: pointer; }
 button.slot:hover { background: var(--plate); color: var(--text); }
 .slot:focus-visible { outline-offset: -4px; }
@@ -198,7 +196,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
 @media (max-width: 899px) {
   .scene .stars { opacity: .6; }
   .scene .stars g { display: none; }
-  .hero, .demo-grid, .pair { grid-template-columns: minmax(0, 1fr); }
+  .hero, .pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
   .news, .next { grid-template-columns: 1fr; }
@@ -211,8 +209,6 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
   .bar { padding-block: 1rem .5rem; }
   .bar nav { gap: 0 1.1rem; font-size: 1rem; }
   .go .btn { flex: 1 1 100%; text-align: center; }
-  .shot { --cut: 11px; }
-  .shot img { --cut: 10px; }
   .slot { min-height: 88px; font-size: .9375rem; }
   .face { width: 32px; height: 32px; font-size: 1rem; }
 }
@@ -240,7 +236,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
       </nav>
     </div>
     <div class="hero">
-      <div>
+      <div class="pitch">
         <h1>Keep Your Steam Party Together in Titanfall 2</h1>
         <p class="lead">Invite your Steam friends, and everyone follows the leader from match to match. PartyUp is a free mod for Northstar, the community's own Titanfall&nbsp;2 multiplayer.</p>
         <div class="go">
@@ -249,30 +245,23 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
         </div>
         <p class="note">You need Titanfall&nbsp;2 on Steam. Your friends need PartyUp, too.</p>
       </div>
-      <div class="shot cut">
-        <picture>
-          <source media="(max-width: 899px)" srcset="images/1.7/party-page-cards.jpg" width="920" height="366">
-          <img class="cut" src="images/1.7/party-page-top.jpg" width="1330" height="654" fetchpriority="high" alt="The Party page in the game: a menu on the left, and your party of up to eight as cards on the right">
-        </picture>
-      </div>
-    </div>
-
-    <div class="demo cut" id="demo">
-      <h2>Try It: You're the Party Leader</h2>
-      <p class="note">Pick a server, and your party follows.</p>
-      <div class="demo-grid">
-        <div>
-          <h3><span>Your Party</span> <span id="size">4/8</span></h3>
-          <div class="slots" id="slots"></div>
+      <div class="demo cut" id="demo">
+        <h2>Try It: You're the Party Leader</h2>
+        <p class="note">Pick a server, and your party follows.</p>
+        <div class="demo-grid">
+          <div>
+            <h3><span>Your Party</span> <span id="size">4/8</span></h3>
+            <div class="slots" id="slots"></div>
+          </div>
+          <div>
+            <h3>Servers</h3>
+            <ul class="servers" id="servers" role="list"></ul>
+          </div>
         </div>
-        <div>
-          <h3>Servers</h3>
-          <ul class="servers" id="servers" role="list"></ul>
+        <div class="demo-foot">
+          <button class="btn" id="act" type="button">Find a Server</button>
+          <p id="say" role="status">You're in the lobby. Everyone is ready.</p>
         </div>
-      </div>
-      <div class="demo-foot">
-        <button class="btn" id="act" type="button">Find a Server</button>
-        <p id="say" role="status">You're in the lobby. Everyone is ready.</p>
       </div>
     </div>
   </div>
