@@ -99,12 +99,9 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 
 ## Install
 
-PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
-
-- **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **The PartyUp Manager** ([GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#install)): installs and updates Northstar and PartyUp in one click, and starts the game.
+- **The PartyUp Manager** ([GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#how-to-get-it)): installs and updates Northstar and PartyUp in one click, and starts the game.
 - **By hand:** extract the zip into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/`, so `manifest.json` sits directly inside it.
 
-You can keep launching the game from FlightCore after installing.
+**r2modman** and the **Thunderstore Mod Manager** leave out PartyUp's plugin: you see the menus, but parties don't work. **FlightCore** can't install PartyUp, but it can start the game.
 
 The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`). Voice chat uses the Opus codec; its license is in `THIRD-PARTY.txt`.

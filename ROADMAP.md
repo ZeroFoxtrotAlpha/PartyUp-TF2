@@ -13,7 +13,7 @@ With PartyUp Manager 0.4.0.
 - **Easy install and uninstall**
 - **Fixes:** your loadouts stay, the password box shows, and only your party gets into a private match
 
-There's a [test version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/In-Testing) to try, and a newer one comes by New Year's.
+There's a [test version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/In-Testing) to try.
 
 ## 1.9.0: Late February to Early March 2027
 
