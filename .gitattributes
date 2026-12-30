@@ -1,2 +1,0 @@
-# The game's own language files are UTF-16. With this, Git shows and compares them like any other text.
-package/mods/**/mod/resource/partyup*.txt text working-tree-encoding=UTF-16LE-BOM eol=lf
