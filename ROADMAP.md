@@ -1,6 +1,6 @@
 # PartyUp Roadmap
 
-Only January 10 is fixed. PartyUp is a one-person project, so the rest may change.
+PartyUp is a one-person project, so dates after 1.8 may change.
 
 ## 1.8.0: January 10, 2027
 
@@ -23,7 +23,7 @@ A test version with campaign co-op comes in early to mid February.
 - **AI enemies** in private matches, with difficulty levels
 - **Remote Play Together,** if Steam allows it for Titanfall 2
 
-## 2.0.0: Late March 2027, Not Fixed Yet
+## 2.0.0: Planned for Late March 2027
 
 - **VR support**
 - **Co-op and multiplayer** in VR
