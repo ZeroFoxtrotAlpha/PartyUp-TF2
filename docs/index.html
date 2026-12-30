@@ -3,16 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PartyUp: Steam parties for Titanfall 2 Northstar</title>
-<meta name="description" content="Invite your Steam friends in Titanfall 2 Northstar and stay together from match to match. Party chat, voice chat and private matches with no port forwarding. Free, by David Vernon.">
+<title>PartyUp: Steam Parties for Titanfall 2 Northstar</title>
+<meta name="description" content="A free mod for Titanfall 2 Northstar. Invite your Steam friends, and everyone follows the leader from match to match, with voice chat and private matches.">
 <meta name="author" content="David Vernon">
-<meta name="theme-color" content="#FFA93F" media="not all">
 <meta name="theme-color" content="#0F1729">
 <link rel="canonical" href="https://zerofoxtrotalpha.github.io/PartyUp-TF2/">
 <link rel="icon" type="image/png" href="images/icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Steam parties for Titanfall 2 Northstar">
-<meta property="og:description" content="Invite your Steam friends, and everyone follows the leader from server to server. With party chat, voice chat, and private matches without port forwarding.">
+<meta property="og:title" content="PartyUp: Steam Parties for Titanfall 2 Northstar">
+<meta property="og:description" content="Invite your Steam friends, and everyone follows the leader from match to match, with voice chat and private matches. A free mod for PC.">
 <meta property="og:url" content="https://zerofoxtrotalpha.github.io/PartyUp-TF2/">
 <meta property="og:site_name" content="PartyUp">
 <meta property="og:image" content="https://zerofoxtrotalpha.github.io/PartyUp-TF2/images/preview.png">
@@ -35,21 +34,22 @@
 }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
-body { margin: 0; background: var(--hull); color: var(--text); font: 400 1.125rem/1.6 Barlow, "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; background: var(--hull); color: var(--text); font: 400 1.125rem/1.55 Barlow, "Segoe UI", system-ui, sans-serif; }
 h1, h2, h3 { font-family: "Chakra Petch", Barlow, "Segoe UI", sans-serif; font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
 h2 { font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.5rem); }
 h3 { font-size: 1.375rem; }
-p { margin: 0; max-width: 66ch; text-wrap: pretty; }
+p { margin: 0; max-width: 62ch; text-wrap: pretty; }
+ol, ul { margin: 0; padding: 0; list-style: none; }
 a { color: var(--steel); text-underline-offset: .2em; }
 a:hover { color: var(--text); }
+b { font-weight: 600; color: var(--text); }
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
-img { display: block; max-width: 100%; height: auto; }
+img { display: block; width: 100%; height: auto; }
 .wrap { width: min(1160px, 100% - 2.5rem); margin-inline: auto; }
-section { padding-block: clamp(3.5rem, 7vw, 6rem); }
-.lead { color: var(--mist); font-size: 1.25rem; margin-top: 1rem; }
+section { padding-block: clamp(3rem, 5vw, 4.5rem); }
+.dark { background: var(--rail); }
 .note { color: var(--mist); font-size: 1rem; }
 .cut { clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
-
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 5; background: var(--amber); color: var(--ink); padding: .5rem 1rem; }
 
@@ -58,17 +58,18 @@ section { padding-block: clamp(3.5rem, 7vw, 6rem); }
 .scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
 .scene svg { position: absolute; display: block; }
 .scene .stars { inset: 0; width: 100%; height: 700px; }
+.scene .stars g { display: none; }
 .scene .ridges { left: 0; bottom: 0; width: 100%; min-width: 1100px; height: 460px; }
-.bar { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; align-items: center; padding-block: 1.25rem; }
+.bar { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; align-items: center; padding-block: 1.25rem; }
 .brand { display: flex; align-items: center; gap: .75rem; margin-right: auto; font: 600 1.375rem/1 "Chakra Petch", sans-serif; color: var(--text); text-decoration: none; }
 .brand img { width: 40px; height: 40px; }
 .bar nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
 .bar nav a { color: var(--text); text-decoration: none; padding-block: .35rem; }
 .bar nav a:hover { text-decoration: underline; }
-.hero { padding-block: clamp(2.5rem, 6vw, 5rem) 0; }
-h1 { font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem); max-width: 15ch; }
-.hero .lead { max-width: 52ch; color: var(--text); }
-.go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 2rem; }
+.hero { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: center; padding-block: clamp(1.5rem, 4vw, 3.5rem) 0; }
+h1 { font-size: clamp(2.25rem, 1.5rem + 2.6vw, 3.375rem); }
+.lead { margin-top: 1.1rem; font-size: 1.25rem; line-height: 1.5; }
+.go { display: flex; flex-wrap: wrap; gap: .9rem; margin-top: 1.75rem; }
 .btn { --cut: 10px; display: inline-block; border: 0; cursor: pointer; font: 600 1.125rem/1.2 Barlow, sans-serif; padding: .95rem 1.5rem; text-decoration: none; background: var(--plate); color: var(--text); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
 .btn:hover { background: #2C3F67; color: var(--text); }
 .btn.main { background: var(--amber); color: var(--ink); }
@@ -76,187 +77,144 @@ h1 { font-size: clamp(2.25rem, 1.4rem + 4vw, 4.25rem); max-width: 15ch; }
 .btn:focus-visible { outline-offset: -5px; outline-color: var(--text); }
 .btn.main:focus-visible { outline-color: var(--ink); }
 .hero .note { margin-top: 1rem; color: var(--text); }
+.shot { --cut: 16px; background: var(--line); padding: 2px; }
+.shot img { --cut: 15px; }
 
-/* Try it */
-.demo { margin-block: clamp(2.5rem, 5vw, 4rem) 150px; background: rgba(11, 18, 32, .93); padding: clamp(1.1rem, 2.5vw, 2rem); }
-.demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.5rem, 3vw, 2.5rem); margin-top: 1.25rem; }
-.demo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.125rem; margin-bottom: .75rem; }
-.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem; }
-.slot { --cut: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .3rem; min-height: 124px; padding: .6rem .3rem; border: 0; background: var(--panel); color: var(--mist); font: 400 1rem/1.25 Barlow, sans-serif; text-align: center; }
+/* The demo. Without JavaScript it isn't there */
+.demo { display: none; }
+.js .demo { display: block; }
+.demo { margin-block: clamp(2.5rem, 4vw, 3.5rem) 110px; background: rgba(11, 18, 32, .93); padding: clamp(1.1rem, 2.2vw, 1.75rem); }
+.hero { margin-bottom: 9rem; }
+.js .hero { margin-bottom: 0; }
+.demo h2 { font-size: 1.5rem; }
+.demo-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(1.25rem, 3vw, 2.5rem); margin-top: 1rem; }
+.demo h3 { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.125rem; margin-bottom: .6rem; }
+.slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; }
+.slot { --cut: 9px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: .2rem; min-height: 108px; padding: .5rem .25rem; border: 0; background: var(--panel); color: var(--mist); font: 400 1rem/1.2 Barlow, sans-serif; text-align: center; }
 button.slot { cursor: pointer; }
 button.slot:hover { background: var(--plate); color: var(--text); }
 .slot:focus-visible { outline-offset: -4px; }
-.face { width: 46px; height: 46px; display: grid; place-items: center; font: 600 1.25rem/1 "Chakra Petch", sans-serif; background: var(--plate); color: var(--text); clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%); }
-.slot b { color: var(--text); font-weight: 600; }
+.face { width: 40px; height: 40px; display: grid; place-items: center; font: 600 1.25rem/1 "Chakra Petch", sans-serif; background: var(--plate); color: var(--text); clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%); }
 .lead-tag { color: var(--amber); }
-.servers { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
-.server { --cut: 9px; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; border: 0; text-align: left; padding: .7rem 1rem; background: var(--panel); color: var(--text); font: 400 1.0625rem/1.35 Barlow, sans-serif; cursor: pointer; }
-.server b { font-weight: 600; }
+.servers { display: grid; gap: .5rem; }
+.server { --cut: 9px; width: 100%; display: grid; grid-template-columns: 1fr auto; gap: .1rem 1rem; border: 0; text-align: left; padding: .6rem 1rem; background: var(--panel); color: var(--text); font: 400 1.0625rem/1.35 Barlow, sans-serif; cursor: pointer; }
 .server span { color: var(--mist); font-size: 1rem; }
-.server .count { font-variant-numeric: tabular-nums; color: var(--text); font-size: 1.0625rem; text-align: right; }
+.server .count { font-variant-numeric: tabular-nums; color: var(--text); text-align: right; }
 .server:not([disabled]):hover { background: var(--plate); }
 .server:focus-visible { outline-offset: -4px; }
 .server[disabled] { cursor: default; }
 .server.off b, .server.off .count { color: var(--mist); }
-.server.here { background: #E9EDF4; color: #10182A; }
-.server.here span, .server.here b, .server.here .count { color: #10182A; }
-.demo-foot { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; margin-top: 1.25rem; min-height: 3.2rem; }
+.server.here { background: #E9EDF4; }
+.server.here :is(span, b, .count) { color: #10182A; }
+.demo-foot { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; align-items: center; margin-top: 1rem; }
 .demo-foot .btn { padding: .75rem 1.2rem; font-size: 1.0625rem; }
-.demo-foot p { flex: 1 1 20rem; }
+.demo-foot p { flex: 1 1 14rem; }
 .fly { position: fixed; z-index: 9; pointer-events: none; }
 
-/* What it does */
-.show { margin-top: 2.25rem; display: grid; gap: 3rem; }
-.panels { display: grid; gap: 3rem; min-width: 0; }
+/* What you get */
+.show, .panels { display: grid; gap: 2.25rem; min-width: 0; }
+.show { margin-top: 1.75rem; }
 .tabs { display: none; }
-.panel h3 { margin-bottom: .5rem; }
-.panel p { color: var(--mist); }
-.panel img { width: 100%; margin-bottom: 1.1rem; background: var(--rail); }
-.js .panel h3 { display: block; }
+.panel h3 { margin-bottom: .35rem; }
+.panel p, .also { color: var(--mist); }
+.panel img { margin-bottom: .9rem; aspect-ratio: 16 / 9; object-fit: cover; object-position: left top; background: var(--rail); }
 @media (min-width: 900px) {
   .js .panels { display: block; }
-  .js .show { grid-template-columns: 270px 1fr; gap: 2.5rem; align-items: start; }
+  .js .show { grid-template-columns: 250px 1fr; gap: 2.5rem; align-items: start; }
   .js .tabs { display: grid; gap: 2px; }
   .js .tabs button { --cut: 9px; border: 0; background: none; color: var(--mist); font: 400 1.1875rem/1.2 Barlow, sans-serif; text-align: left; padding: .65rem 1rem; cursor: pointer; }
   .js .tabs button:hover { color: var(--text); background: var(--panel); }
   .js .tabs button[aria-selected=true] { background: #E9EDF4; color: #10182A; font-weight: 600; }
   .js .tabs button:focus-visible { outline-offset: -4px; }
-  .js .panel[hidden] { display: none; }
-  .js .panel:not([hidden]) { display: block; }
+  .js .panel.off { display: none; }
   .js .panel h3 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .js .panel img { aspect-ratio: 16 / 9; object-fit: cover; object-position: left top; }
+  .js .panel p { font-size: 1.1875rem; color: var(--text); }
 }
-@media (max-width: 899px) { .js .panel[hidden] { display: block; } }
-.also { margin-top: 2.5rem; color: var(--mist); }
+.also { margin-top: 1.5rem; max-width: none; }
 
-/* Manager */
-.manager { background: var(--rail); }
-.two { display: grid; grid-template-columns: 1fr 1.35fr; gap: clamp(2rem, 4vw, 3.5rem); align-items: center; }
-.two ul { margin: 1.25rem 0 0; padding-left: 1.2rem; color: var(--mist); }
-.two li { margin-top: .45rem; }
-.two li::marker { color: var(--amber); }
+/* New in 1.8 */
+.tag { display: inline-block; margin-bottom: .75rem; padding: .3rem .75rem; background: var(--amber); color: var(--ink); font: 600 1rem/1.3 "Chakra Petch", sans-serif; }
+.news { display: grid; grid-template-columns: 1fr 1fr; gap: 1.75rem 1.25rem; margin-top: 1.75rem; }
+.news a { display: block; }
+.news p { margin-top: .35rem; color: var(--mist); }
+.news img { margin-bottom: .9rem; background: var(--hull); }
 
-/* Compare */
-.kinds { margin: 2.5rem 0 0; display: grid; }
-.kinds > div { display: grid; grid-template-columns: 15rem 1fr 1fr; gap: .25rem 2rem; padding-block: 1.1rem; border-top: 1px solid var(--line); }
-.kinds > div:last-child { border-bottom: 1px solid var(--line); }
-.kinds dt { font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; }
-.kinds dt a { color: var(--text); }
-.kinds dd { margin: 0; color: var(--mist); }
-.kinds dd + dd { color: var(--text); }
-.plan > div { grid-template-columns: 15rem 1fr; }
-.plan dd { max-width: 66ch; }
-.sub { margin-top: 4rem; }
-.sub + p { margin-top: .5rem; color: var(--mist); }
-.scroll { margin-top: 1.5rem; overflow-x: auto; }
-.scroll:focus-visible { outline-offset: 0; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; vertical-align: top; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
-thead th { font: 600 1.0625rem/1.3 "Chakra Petch", sans-serif; vertical-align: bottom; }
-thead small { display: block; font: 400 1rem/1.3 Barlow, sans-serif; color: var(--mist); }
-tbody th { font-weight: 600; }
-td { color: var(--mist); }
-.ours { background: var(--panel); color: var(--text); }
-thead .ours { border-top: 3px solid var(--amber); }
-.play { min-width: 820px; }
-.play tbody th { width: 21%; }
-.tools { min-width: 1020px; }
-.tools tbody th { width: 22%; position: sticky; left: 0; background: var(--hull); }
-.yes::before { content: "✓"; color: var(--good); font-weight: 600; margin-right: .45em; }
-.src { margin-top: 1.5rem; }
-.src + .src { margin-top: .75rem; }
-
-/* Get it, testing, help */
-.pair { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(1.75rem, 4vw, 3.5rem); margin-top: 2.25rem; align-items: start; }
-.pair h3, .sheet h3 { margin-bottom: .75rem; }
-.list { margin: 0; padding-left: 1.2rem; color: var(--mist); }
-.list li { margin-top: .5rem; }
-.list li::marker { color: var(--amber); }
-ol.list li::marker { font-weight: 600; }
-.list b, .news b { color: var(--text); font-weight: 600; }
-.after { margin-top: 1.75rem; }
-.start { margin-top: 2.75rem; max-width: 46rem; }
-.specs th, .specs td { padding: .7rem .9rem .7rem 0; }
-.specs td { color: var(--text); }
-.specs + .after { margin-top: 1.25rem; }
-#pc .note + .note { margin-top: .75rem; }
-.testing { background: var(--rail); }
-.tag { display: inline-block; margin-bottom: .9rem; padding: .3rem .75rem; background: var(--amber); color: var(--ink); font: 600 1rem/1.3 "Chakra Petch", sans-serif; }
-.news { list-style: none; margin: 2.25rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.75rem clamp(1.5rem, 3vw, 2.5rem); color: var(--mist); }
-.news b { display: block; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; margin-bottom: .3rem; }
-.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-top: 2.5rem; }
-.shots figure { margin: 0; }
-.shots img { width: 100%; background: var(--hull); }
-.shots figcaption { margin-top: .6rem; color: var(--mist); font-size: 1rem; }
-.sheet { --cut: 14px; margin-top: 2.5rem; background: var(--panel); padding: clamp(1.25rem, 3vw, 2.25rem); }
-.sheet .pair { margin-top: 0; }
-.sheet p + p, .sheet pre + p, .sheet ol + p { margin-top: .9rem; }
-pre { margin: .75rem 0 0; padding: .9rem 1rem; background: var(--rail); overflow-x: auto; font: 400 .9375rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Folded parts */
+details { border-top: 1px solid var(--line); }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { cursor: pointer; margin-left: 1.3rem; list-style-position: outside; padding-block: .85rem; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; }
+summary::marker { color: var(--amber); }
+summary:hover { color: var(--amber); }
+.in { padding: .25rem 0 1.5rem; color: var(--mist); }
+.in > * + * { margin-top: .75rem; }
+.in h3 { color: var(--text); }
+.dots li { position: relative; padding-left: 1.2rem; max-width: 70ch; }
+.dots li + li { margin-top: .4rem; }
+.dots li::before { content: ""; position: absolute; left: .1rem; top: .62em; width: 7px; height: 7px; background: var(--amber); }
+#try { margin-top: 2.25rem; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(1.75rem, 4vw, 3.5rem); align-items: start; }
+.pair h3 { margin-bottom: .75rem; }
+.num { counter-reset: n; }
+.num li { counter-increment: n; display: grid; grid-template-columns: 2rem 1fr; }
+.num li::before { content: counter(n); color: var(--amber); font: 600 1.125rem/1.55 "Chakra Petch", sans-serif; }
+.num li + li { margin-top: .35rem; }
+.num + p, pre + p { margin-top: .75rem; }
+pre { margin: .75rem 0 0; padding: .9rem 1rem; background: var(--hull); color: var(--text); font: 400 .9375rem/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 pre:focus-visible { outline-offset: 0; }
-.where { min-width: 860px; }
-.where tbody th { width: 24%; }
-.open { color: var(--amber); }
-.fold { margin-top: 1.75rem; }
-.fold summary { cursor: pointer; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; padding-block: .75rem; }
-.why > div { grid-template-columns: 1fr 1.4fr; }
 
-/* Code */
-.code { background: var(--rail); }
-.hero .new { margin-top: .75rem; max-width: 52ch; }
-.credit .ai { margin-top: .75rem; }
-.count-table { margin-top: 2.25rem; min-width: 640px; }
-.count-table td, .count-table thead th { white-space: nowrap; }
-.count-table .n { text-align: right; font-variant-numeric: tabular-nums; color: var(--text); width: 9rem; }
-.count-table thead .n { color: var(--text); }
-.count-table .barcell { width: 40%; }
-.meter { display: block; height: 14px; margin-top: .5rem; background: var(--steel); border-radius: 0 4px 4px 0; }
-.count-table tfoot th, .count-table tfoot td { border-bottom: 0; color: var(--text); font-weight: 600; }
+/* Get started */
+#get .pair { margin-top: 1.75rem; }
+.steps { counter-reset: n; }
+.steps li { counter-increment: n; display: grid; grid-template-columns: 46px 1fr; gap: 1rem; }
+.steps li + li { margin-top: 1.1rem; }
+.steps li::before { content: counter(n); width: 46px; height: 46px; display: grid; place-items: center; background: var(--amber); color: var(--ink); font: 600 1.375rem/1 "Chakra Petch", sans-serif; clip-path: polygon(22% 0, 100% 0, 100% 78%, 78% 100%, 0 100%, 0 22%); }
+.steps p { color: var(--mist); }
+.steps b { display: block; font-size: 1.1875rem; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; vertical-align: top; padding: .65rem .9rem .65rem 0; border-bottom: 1px solid var(--line); }
+th { font-weight: 600; }
+thead th { color: var(--mist); font-size: 1rem; line-height: 1.3; vertical-align: bottom; }
+th:last-child, td:last-child { padding-right: 0; }
+.runs { margin-top: 2.25rem; }
+.on th { width: 45%; }
+.on td { position: relative; padding-left: 1.6rem; }
+.yes::before { content: "✓"; position: absolute; left: 0; color: var(--good); font-weight: 600; }
+table + .note { margin-top: .9rem; }
+.note + .note { margin-top: .3rem; }
 
-/* Credits */
-.credit { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(2rem, 5vw, 5rem); align-items: start; }
-.credit h2 + p { margin-top: 1.25rem; font-size: 1.25rem; }
-.credit h3 { margin-bottom: .75rem; }
-.credit .go { margin-top: 1.75rem; }
-.credit ul { margin: 0; padding: 0; list-style: none; color: var(--mist); }
-.credit li { padding-block: .5rem; border-top: 1px solid var(--line); }
-footer { border-top: 1px solid var(--line); padding-block: 2rem 3rem; color: var(--mist); font-size: 1rem; }
-footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1rem; }
+/* What's next */
+.next { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem); margin-top: 1.75rem; }
+.next li { border-top: 3px solid var(--line); padding-top: .9rem; }
+.next li:first-child { border-color: var(--amber); }
+.next p { margin-top: .35rem; color: var(--mist); }
+.next + .note { margin-top: 1.5rem; }
+#questions h2 { margin-bottom: 1.5rem; }
 
-.swipe { display: none; }
+footer { border-top: 1px solid var(--line); padding-block: 2.5rem 3rem; color: var(--mist); }
+footer h2 { font-size: 1.5rem; color: var(--text); }
+footer p { margin-top: .75rem; font-size: 1rem; max-width: 80ch; }
+footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25rem; }
+
 @media (max-width: 899px) {
-  .swipe { display: block; margin-top: .5rem; }
   .scene .stars { opacity: .6; }
   .scene .stars g { display: none; }
-  .demo-grid, .two, .credit, .pair, .why > div { grid-template-columns: 1fr; }
-  .news { grid-template-columns: 1fr 1fr; }
-  .kinds > div { grid-template-columns: 1fr; }
+  .hero, .demo-grid, .pair { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
-  /* Each row of the first table becomes a short list, so nothing is off the screen */
-  .play, .where { min-width: 0; }
-  :is(.play, .where) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .play, .where, :is(.play, .where) :is(tbody, tr, th, td) { display: block; width: auto; }
-  :is(.play, .where) tbody th { width: auto; font: 600 1.1875rem/1.35 "Chakra Petch", sans-serif; border: 0; padding: 1.4rem 0 .5rem; }
-  :is(.play, .where) td { display: grid; grid-template-columns: 6.2rem 1fr; border: 0; padding: .45rem .75rem; }
-  .where td { grid-template-columns: 9.5rem 1fr; padding-block: .25rem; }
-  :is(.play, .where) td::before { content: attr(data-of); grid-column: 1; color: var(--text); font-weight: 600; margin: 0; }
-  :is(.play, .where) tr { border-bottom: 1px solid var(--line); padding-bottom: 1rem; }
-  .news, .shots { grid-template-columns: 1fr; }
+  .news, .next { grid-template-columns: 1fr; }
   .specs { font-size: 1rem; }
-  .specs th, .specs td { padding: .6rem .5rem .6rem 0; }
-  .tools tbody th { width: 9.5rem; min-width: 9.5rem; }
-  .tools { min-width: 900px; }
-  .tools th, .tools td { padding-inline: .75rem; }
-  .count-table { min-width: 0; }
-  .count-table .barcell, .count-table td:nth-child(2) { display: none; }
-  .count-table td, .count-table th, .count-table thead th { padding-inline: .4rem; }
-  .count-table .n { width: auto; }
+  .specs th, .specs td { padding: .55rem .4rem .55rem 0; }
+  .specs th:first-child { width: 30%; }
 }
 @media (max-width: 520px) {
   body { font-size: 1.0625rem; }
-  .slots { grid-template-columns: repeat(2, 1fr); }
-  .slot { min-height: 104px; }
+  .bar { padding-block: 1rem .5rem; }
+  .bar nav { gap: 0 1.1rem; font-size: 1rem; }
   .go .btn { flex: 1 1 100%; text-align: center; }
+  .shot { --cut: 11px; }
+  .shot img { --cut: 10px; }
+  .slot { min-height: 88px; font-size: .9375rem; }
+  .face { width: 32px; height: 32px; font-size: 1rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
@@ -265,7 +223,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
 <body>
 <a class="skip" href="#main">Skip to the Page</a>
 
-<header class="top">
+<header class="top" id="top">
   <div class="scene" aria-hidden="true">
     <svg class="stars" viewBox="0 0 1600 700" preserveAspectRatio="xMaxYMin slice" fill="#EDF2FB"><circle cx="1119" cy="267" r="1.2" opacity="0.53"/><circle cx="1404" cy="260" r="0.9" opacity="0.52"/><circle cx="1346" cy="305" r="1.3" opacity="0.41"/><circle cx="1248" cy="324" r="1.3" opacity="0.37"/><circle cx="1038" cy="54" r="0.8" opacity="0.43"/><circle cx="1252" cy="122" r="1.4" opacity="0.3"/><circle cx="1402" cy="87" r="0.8" opacity="0.43"/><circle cx="1220" cy="178" r="1.1" opacity="0.45"/><circle cx="1111" cy="20" r="1.2" opacity="0.43"/><circle cx="997" cy="76" r="1.1" opacity="0.3"/><circle cx="1577" cy="136" r="1.3" opacity="0.49"/><circle cx="1384" cy="328" r="1.4" opacity="0.3"/><circle cx="1318" cy="265" r="0.8" opacity="0.58"/><circle cx="1077" cy="391" r="1.6" opacity="0.3"/><circle cx="1521" cy="256" r="0.9" opacity="0.56"/><circle cx="1571" cy="250" r="1.1" opacity="0.44"/><circle cx="1227" cy="93" r="1.3" opacity="0.44"/><circle cx="1573" cy="205" r="1.5" opacity="0.45"/><circle cx="1516" cy="97" r="0.8" opacity="0.47"/><circle cx="1502" cy="137" r="1" opacity="0.51"/><circle cx="1433" cy="282" r="1.2" opacity="0.39"/><circle cx="1537" cy="346" r="1.3" opacity="0.47"/><circle cx="1079" cy="341" r="0.9" opacity="0.33"/><circle cx="1155" cy="154" r="1.3" opacity="0.3"/><g transform="translate(1330 190)"><circle r="78" fill="url(#g)"/><path fill="#FFD35C" d="M0-46 5-5 46 0 5 5 0 46-5 5-46 0-5-5Z"/><path d="M0-15 4-4 15 0 4 4 0 15-4 4-15 0-4-4Z"/></g><defs><radialGradient id="g"><stop stop-color="#FFD35C" stop-opacity=".36"/><stop offset="1" stop-color="#FFD35C" stop-opacity="0"/></radialGradient></defs></svg>
     <svg class="ridges" viewBox="0 0 1600 420" preserveAspectRatio="none"><path fill="#2B406E" d="M-31 134 69 246 169 126 269 214 369 170 469 222 569 139 669 243 769 119 869 244 969 132 1069 238 1169 124 1269 207 1369 122 1469 216 1569 151 1669 219V420H-31Z"/><path fill="#1C2C50" d="M-21 209 53 283 127 208 201 287 275 191 349 294 423 240 497 303 571 206 645 305 719 220 793 302 867 204 941 272 1015 202 1089 287 1163 200 1237 285 1311 238 1385 271 1459 219 1533 287 1607 241V420H-21Z"/><path fill="#0F1729" d="M-13 309 43 360 99 292 155 368 211 300 267 385 323 302 379 382 435 303 491 357 547 330 603 355 659 313 715 368 771 299 827 379 883 320 939 376 995 318 1051 369 1107 300 1163 365 1219 290 1275 360 1331 304 1387 355 1443 326 1499 364 1555 302 1611 366V420H-13Z"/></svg>
@@ -274,493 +232,259 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     <div class="bar">
       <a class="brand" href="#top"><img src="images/icon.png" alt="" width="40" height="40">PartyUp</a>
       <nav aria-label="Page">
-        <a href="#get">Get It</a>
-        <a href="#what">What It Does</a>
-        <a href="#testing">In Testing</a>
+        <a href="#what">What You Get</a>
+        <a href="#testing">New in 1.8</a>
+        <a href="#get">Get Started</a>
         <a href="#next">What's Next</a>
-        <a href="#license">Your PC and License</a>
-        <a href="#help">Help</a>
-        <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
+        <a href="#questions">Questions</a>
       </nav>
     </div>
-    <div class="hero" id="top">
-      <h1>Keep your Steam party together in Northstar</h1>
-      <p class="lead">PartyUp is a free mod for Titanfall 2 on PC. Invite your Steam friends, and everyone follows the leader to whatever server they pick.</p>
-      <p class="note new">It's for people who play with friends on <a href="https://northstar.tf/">Northstar</a>, the free, community-made version of Titanfall&nbsp;2's multiplayer with its own servers and mods. You don't have Northstar yet? You get it along with PartyUp.</p>
-      <div class="go">
-        <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
-        <a class="btn" href="#get">What You Need</a>
+    <div class="hero">
+      <div>
+        <h1>Keep Your Steam Party Together in Titanfall 2</h1>
+        <p class="lead">Invite your Steam friends, and everyone follows the leader from match to match. PartyUp is a free mod for Northstar, the community's own Titanfall&nbsp;2 multiplayer.</p>
+        <div class="go">
+          <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
+          <a class="btn" href="#get">How to Start</a>
+        </div>
+        <p class="note">You need Titanfall&nbsp;2 on Steam. Your friends need PartyUp, too.</p>
       </div>
-      <p class="note">The download is the PartyUp Manager 0.3.0, a small app that installs everything and starts the game. The next version, 1.8.0, is <a href="#testing" style="color:inherit">planned for January 10</a>.</p>
+      <div class="shot cut">
+        <picture>
+          <source media="(max-width: 899px)" srcset="images/1.7/party-page-cards.jpg" width="920" height="366">
+          <img class="cut" src="images/1.7/party-page-top.jpg" width="1330" height="654" fetchpriority="high" alt="The Party page in the game: a menu on the left, and your party of up to eight as cards on the right">
+        </picture>
+      </div>
     </div>
 
     <div class="demo cut" id="demo">
-      <h2 style="font-size:1.5rem">Try it: you're the party leader</h2>
-      <p class="note">Pick a server and watch where the party goes. The names and servers are made up.</p>
+      <h2>Try It: You're the Party Leader</h2>
+      <p class="note">Pick a server, and your party follows.</p>
       <div class="demo-grid">
         <div>
-          <h3><span>Your Party</span><span id="size">4/8</span></h3>
+          <h3><span>Your Party</span> <span id="size">4/8</span></h3>
           <div class="slots" id="slots"></div>
         </div>
         <div>
-          <h3><span>Servers</span></h3>
-          <ul class="servers" id="servers"></ul>
+          <h3>Servers</h3>
+          <ul class="servers" id="servers" role="list"></ul>
         </div>
       </div>
       <div class="demo-foot">
         <button class="btn" id="act" type="button">Find a Server</button>
         <p id="say" role="status">You're in the lobby. Everyone is ready.</p>
       </div>
-      <noscript><p class="note">The demo needs JavaScript. The rest of the page doesn't.</p></noscript>
     </div>
   </div>
 </header>
 
 <main id="main">
-<section id="get">
-  <div class="wrap">
-    <h2>Get it today</h2>
-    <p class="lead">The stable versions are PartyUp 1.7.0 and PartyUp Manager 0.3.0. They're free, and for Windows PCs.</p>
-    <div class="pair">
-      <div>
-        <h3>What you need</h3>
-        <ul class="list">
-          <li><b>Titanfall 2, bought on Steam</b></li>
-          <li><b>Steam and the EA app,</b> both installed and signed in</li>
-          <li><b>Windows 10 or 11, 64-bit.</b> Linux, the Steam Deck with 2 players and the Steam Machine with 4 are <a href="#testing">in testing</a>. No ARM yet</li>
-          <li><b>Friends who have PartyUp, too.</b> Everyone in your party needs it. Servers don't</li>
-          <li><b>For split screen, one controller for each player.</b> It comes with 1.8.0</li>
-        </ul>
-      </div>
-      <div id="pc">
-        <h3>What your PC needs</h3>
-        <table class="specs">
-          <thead><tr><th scope="col">Playing</th><th scope="col">Processor</th><th scope="col">Memory</th><th scope="col">Graphics memory</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">Alone on your screen</th><td colspan="3"><a href="https://www.ea.com/games/titanfall/titanfall-2/pc-system-requirements">What Titanfall 2 needs</a></td></tr>
-            <tr><th scope="row">Split screen for 2</th><td>4 cores</td><td>12&nbsp;GB, better 16&nbsp;GB</td><td>4&nbsp;GB</td></tr>
-            <tr><th scope="row">Split screen for 3</th><td>5 cores</td><td>16&nbsp;GB</td><td>6&nbsp;GB</td></tr>
-            <tr><th scope="row">Split screen for 4</th><td>6 cores</td><td>16&nbsp;GB</td><td>8&nbsp;GB</td></tr>
-          </tbody>
-        </table>
-        <p class="note after">PartyUp itself needs almost nothing extra. The numbers are for split screen, because every player gets their own picture. PartyUp checks your PC by itself and says how many can play. Closing other programs helps.</p>
-        <p class="note">If the graphics are built into the processor, like in many laptops, they use the PC's memory: then it takes 16 GB for two, and 24 GB for three or four.</p>
-        <p class="note">Frame rates on other PCs haven't been tested yet. Split screen is only in the test version, 1.8.0.</p>
-      </div>
-    </div>
-    <div class="start">
-      <div>
-        <h3>How to start</h3>
-        <ol class="list">
-          <li><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download the PartyUp Manager</a></b> and open it. If Windows says it protected your PC, choose More info, then Run anyway. That's because the app isn't code-signed.</li>
-          <li><b>Click Install Everything.</b> It gets Northstar and PartyUp.</li>
-          <li><b>Click Play.</b> In the game's menu, open Party and invite your friends. Your first invite starts the party, and you're its leader.</li>
-        </ol>
-      </div>
-    </div>
-    <p class="note after">You'd rather do it by hand, or you use another mod manager? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">All ways to install</a> are in the wiki. To take PartyUp out again, use Uninstall PartyUp under Tools in the Manager.</p>
-  </div>
-</section>
-
 <section id="what">
   <div class="wrap">
-    <h2>What it does</h2>
-    <p class="lead">Everything is in the game's own menus, and servers don't need anything installed.</p>
+    <h2>What You Get</h2>
     <div class="show">
-      <div class="tabs" role="tablist" aria-label="What it does" aria-orientation="vertical">
-        <button class="cut" type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">The Party Page</button>
+      <div class="tabs" role="tablist" aria-label="What You Get" aria-orientation="vertical">
+        <button class="cut" type="button" role="tab" id="t1" aria-controls="p1" aria-selected="true">Your Party</button>
         <button class="cut" type="button" role="tab" id="t2" aria-controls="p2" aria-selected="false" tabindex="-1">Finding a Server</button>
         <button class="cut" type="button" role="tab" id="t3" aria-controls="p3" aria-selected="false" tabindex="-1">Private Matches</button>
         <button class="cut" type="button" role="tab" id="t4" aria-controls="p4" aria-selected="false" tabindex="-1">Voice Chat</button>
         <button class="cut" type="button" role="tab" id="t5" aria-controls="p5" aria-selected="false" tabindex="-1">In a Match</button>
-        <button class="cut" type="button" role="tab" id="t6" aria-controls="p6" aria-selected="false" tabindex="-1">Video and Audio</button>
       </div>
       <div class="panels">
-        <div class="panel" role="tabpanel" id="p1" aria-labelledby="t1">
-          <img src="images/1.7/party-page.jpg" width="1456" height="819" alt="The Party page in the game: actions on the left, the party as cards on the right">
-          <h3>The Party Page</h3>
-          <p>Your party shows as callsign cards. Click a free place to invite someone, or a member for more options. It opens in the lobby, in matches and in the private match lobby.</p>
+        <div class="panel" id="p1">
+          <img class="cut" src="images/1.7/lobby.jpg" width="1568" height="656" alt="The game's main menu with a new entry called Party, and the party's chat at the bottom">
+          <h3>Your Party</h3>
+          <p>Invite up to seven friends from the game's main menu, and chat with them everywhere.</p>
         </div>
-        <div class="panel" role="tabpanel" id="p2" aria-labelledby="t2" hidden>
-          <img src="images/1.7/servers.jpg" width="1568" height="656" loading="lazy" alt="The server list in the game, with players, map, mode and the mods a server needs">
+        <div class="panel off" id="p2">
+          <img class="cut" src="images/1.7/servers.jpg" width="1568" height="656" loading="lazy" alt="The server list in the game, with players, map and mode">
           <h3>Finding a Server</h3>
-          <p>Find a Server joins the busiest one with room for all of you. If a server needs mods you don't have, Sync and Join gets them from Thunderstore and takes you there without a restart. If it's full, members wait for a slot.</p>
+          <p>Find the busiest one with room for all of you. PartyUp gets the mods the server needs.</p>
         </div>
-        <div class="panel" role="tabpanel" id="p3" aria-labelledby="t3" hidden>
-          <img src="images/1.7/private-lobby.jpg" width="1456" height="819" loading="lazy" alt="The private match lobby with party chat">
+        <div class="panel off" id="p3">
+          <img class="cut" src="images/1.7/private-lobby.jpg" width="1456" height="819" loading="lazy" alt="The private match lobby with two teams, the map and the party's chat">
           <h3>Private Matches</h3>
-          <p>The leader hosts on their own PC, over Steam. There's no port forwarding, party members join by themselves, and everyone brings their own loadouts.</p>
+          <p>The leader hosts, and the party joins by itself. No port forwarding.</p>
         </div>
-        <div class="panel" role="tabpanel" id="p4" aria-labelledby="t4" hidden>
-          <img src="images/1.7/voice-chat.jpg" width="1456" height="819" loading="lazy" alt="The Voice Chat page with microphone, output, gain and volume">
+        <div class="panel off" id="p4">
+          <img class="cut" src="images/1.7/voice-chat.jpg" width="1456" height="819" loading="lazy" alt="The Voice Chat page with microphone, output and volume">
           <h3>Voice Chat</h3>
-          <p>Talk in menus, in matches and across servers. Choose Push to Talk or Always On, your microphone and output, and how loud everyone is. Party chat works everywhere too.</p>
+          <p>Talk in menus and in matches, even when you're on different servers.</p>
         </div>
-        <div class="panel" role="tabpanel" id="p5" aria-labelledby="t5" hidden>
-          <img src="images/1.7/quick-chat.jpg" width="888" height="460" loading="lazy" alt="Quick Chat: eight lines on keys 1 to 8">
+        <div class="panel off" id="p5">
+          <img class="cut" src="images/1.7/quick-chat.jpg" width="888" height="460" loading="lazy" alt="Quick Chat: eight short lines on keys 1 to 8, such as Ready, Need help and Regroup">
           <h3>In a Match</h3>
-          <p>A small list shows who's alive, whose Titan is ready and who's talking. Party members on your team have a marker, you can ping places for each other, and Quick Chat has eight lines on keys 1 to 8.</p>
-        </div>
-        <div class="panel" role="tabpanel" id="p6" aria-labelledby="t6" hidden>
-          <img src="images/1.7/video.jpg" width="1568" height="656" loading="lazy" alt="The game's Video settings with Borderless">
-          <h3>Video and Audio</h3>
-          <p>PartyUp adds Borderless to the game's Video page and Audio Output to its Audio page, so you can choose where you hear the game.</p>
+          <p>See who's alive and whose Titan is ready, ping places, and send quick messages.</p>
         </div>
       </div>
     </div>
-    <p class="also">Steam and Discord show your party, the match and the score, and friends can ask to join from Discord. You can also share a Spotify Jam with the party.</p>
+    <p class="also">Also in there: a borderless window, your choice of speakers, and joining through Discord.</p>
   </div>
 </section>
 
-<section class="manager" id="manager">
-  <div class="wrap two">
-    <div>
-      <h2>PartyUp Manager</h2>
-      <p class="lead">One Windows app that sets everything up and starts the game. This is 0.3.0, the stable version.</p>
-      <ul>
-        <li>Installs and updates Northstar, PartyUp and your mods.</li>
-        <li>Shows what's being played on Northstar right now. Join a server there and your party follows, even while the game is open.</li>
-        <li>Names the mod to blame if the game's menus don't load, and lets you go back.</li>
-        <li>Installs into r2modman and Thunderstore Mod Manager profiles, too, if you have your mods there.</li>
-      </ul>
-    </div>
-    <img src="images/manager/servers.jpg" width="1290" height="772" loading="lazy" alt="The Servers page of the PartyUp Manager">
-  </div>
-</section>
-
-<section class="testing" id="testing">
+<section class="dark" id="testing">
   <div class="wrap">
     <p class="tag">Planned for January 10, 2027</p>
-    <h2>Next: PartyUp 1.8.0 and Manager 0.4.0</h2>
-    <p class="lead">Until then, they're in testing, and 1.7.0 and 0.3.0 stay the versions for everyone. A first try on a real Steam Deck found problems that our tests hadn't. The time until January 10 is for fixing them, and for trying everything with real friends, controllers and devices.</p>
-    <ul class="news">
-      <li><b>Split screen for up to four</b>One PC, one screen, and a controller for each of you. In your private match lobby, everybody else joins by pressing Start on theirs.</li>
-      <li><b>Your couch and friends online</b>Two of you at home, two more somewhere else, all in one match. Everyone has their own loadouts.</li>
-      <li><b>Frontier Defense</b>Protect the Harvester through five waves together, with a shop in between. Four maps, five difficulties.</li>
-      <li><b>Linux and SteamOS</b>For Linux PCs, the Steam Deck and the Steam Machine, in one party with friends on Windows.</li>
-      <li><b>Controllers and touch</b>Every page works with a controller. A Large Layout makes them big enough for a small screen or a TV.</li>
-      <li><b>Easy to install, easy to remove</b>The Manager always shows the one next step, fixes problems with one button, and takes everything out again if you like.</li>
-    </ul>
-    <div class="shots">
-      <figure><img src="images/1.8/split-screen.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in a private match"><figcaption>Four players on one screen</figcaption></figure>
-      <figure><img src="images/1.8/frontier-defense.jpg" width="1600" height="900" loading="lazy" alt="Frontier Defense in a private match"><figcaption>Frontier Defense in a private match</figcaption></figure>
-      <figure><img src="images/1.8/manager-home.jpg" width="1600" height="992" loading="lazy" alt="The PartyUp Manager's Home page: ready to play, with everything that's installed"><figcaption>The Manager says what the next step is, here Play</figcaption></figure>
-      <figure><img src="images/1.8/manager-uninstall.jpg" width="1600" height="992" loading="lazy" alt="The PartyUp Manager's Uninstall page"><figcaption>Before you uninstall, it says what goes and what stays</figcaption></figure>
-    </div>
-    <div class="pair">
+    <h2>New in PartyUp 1.8</h2>
+    <div class="news">
       <div>
-        <h3>What still needs real testers</h3>
-        <ul class="list">
-          <li>Private matches, split screen and Frontier Defense <b>with friends in other homes</b></li>
-          <li><b>Four players</b> on one screen, with four real controllers</li>
-          <li>A <b>Linux PC, Steam Deck, Steam Machine</b> or a <b>handheld with Windows</b></li>
-          <li><b>Windows and Linux</b> in one party</li>
-          <li>Frontier Defense from the first wave to the last: <b>too easy or too hard?</b></li>
-        </ul>
+        <a href="images/1.8/split-screen.jpg"><img class="cut" src="images/1.8/split-screen.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in a private match"></a>
+        <h3>Split Screen</h3>
+        <p>Private matches for four on one PC or Steam Machine, or for two on a Steam Deck. Everyone needs a controller.</p>
       </div>
       <div>
-        <h3>What it takes for split screen</h3>
-        <p class="note">The game runs once for every player, so it needs a PC with enough memory. The numbers are under <a href="#pc">What your PC needs</a>, and the Manager's PC Check says how many yours can take. It's for private matches, not for public servers.</p>
+        <a href="images/1.8/frontier-defense.jpg"><img class="cut" src="images/1.8/frontier-defense.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in Frontier Defense, in wave 1 of 5"></a>
+        <h3>Frontier Defense</h3>
+        <p>Protect the Harvester through five waves in a private match. Eight maps, five difficulties.</p>
+      </div>
+      <div>
+        <h3>Steam Deck and Linux</h3>
+        <p>Play there in one party with friends on Windows.</p>
+      </div>
+      <div>
+        <h3>Controllers</h3>
+        <p>PartyUp's menus work with a controller, and a large layout fits a Steam Deck or a TV.</p>
       </div>
     </div>
-    <div class="sheet cut" id="try">
-      <p class="tag">For testers</p>
-      <p style="margin-bottom:1.75rem"><b>This is an early test build.</b> Split screen doesn't start when you open the game with Play, and on Linux and the Steam Deck, parties don't show up. That's fixed for the next test build. Everything we know about is under <a href="#help">Known problems</a>.</p>
-      <div class="pair">
-        <div>
-          <h3>Try it on Windows</h3>
-          <ol class="list">
-            <li>In the <a href="#get">PartyUp Manager</a>, open <b>Tools</b> and set <b>Manager Updates</b> to <b>Testing</b>.</li>
-            <li>Open <b>Versions</b> and set <b>PartyUp Channel</b> to <b>Labs</b>.</li>
-            <li>Update both on <b>Home</b>.</li>
-          </ol>
-          <p class="note"><b>To go back,</b> set both to <b>Stable</b>. Your settings stay.</p>
+    <details id="try">
+      <summary>Try 1.8 Now</summary>
+      <div class="in">
+        <div class="pair">
+          <div>
+            <h3>On Windows</h3>
+            <ol class="num" role="list">
+              <li><span>Get the <a href="#get">PartyUp Manager</a> and open it.</span></li>
+              <li><span>Under <b>Tools</b>, set <b>Manager Updates</b> to <b>Testing</b>. Update on <b>Home</b>.</span></li>
+              <li><span>Under <b>Versions</b>, set <b>PartyUp Versions</b> to <b>Labs</b>. Update on <b>Home</b>.</span></li>
+              <li><span>Click <b>Play</b>.</span></li>
+            </ol>
+            <p>To go back, set both to <b>Stable</b> and update.</p>
+          </div>
+          <div>
+            <h3>On Linux and the Steam Deck</h3>
+            <p>On a Steam Deck, switch to Desktop Mode. Open a terminal (Konsole) and run this:</p>
+            <pre tabindex="0" aria-label="The command for Linux and the Steam Deck">curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh</pre>
+            <p>To remove it, run it again with <code style="white-space:nowrap">-s -- --uninstall</code> at the end.</p>
+          </div>
         </div>
-        <div>
-          <h3>Try it on Linux or a Steam Deck</h3>
-          <p class="note">On a Steam Deck, switch to Desktop Mode first. Then open a terminal (on the Steam Deck it's called Konsole) and run this:</p>
-          <pre tabindex="0" aria-label="The command for testers on Linux">curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.1/install-testing.sh | sh</pre>
-          <p class="note">It asks for no password. <b>To go back,</b> run it again with <code style="white-space:nowrap">-s -- --uninstall</code> at the end.</p>
-        </div>
+        <p><b>Not working in this test version:</b> split screen when you start the game with Play or from Steam, and parties on Linux and the Steam Deck.</p>
+        <p>Files and release notes: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1">PartyUp 1.8.0-labs.1</a> and <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1">Manager 0.4.0-testing.1</a></p>
       </div>
-      <p class="note after">Everything about them, with the files to download: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.1">PartyUp 1.8.0-labs.1</a> and <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.1">Manager 0.4.0-testing.1</a>. Did it work, or didn't it? <a href="#help">Tell us</a>, please.</p>
-    </div>
+    </details>
   </div>
 </section>
 
-<section id="where">
+<section id="get">
   <div class="wrap">
-    <h2>What works where</h2>
-    <p class="lead">This is about 1.8.0 and Manager 0.4.0, which are in testing. The stable versions are for Windows PCs.</p>
-    <ul class="list after">
-      <li><b>On a Windows PC,</b> everything works, except that split screen doesn't start when you open the game with Play or from Steam. Where nobody has tried something with friends online yet, the table says so.</li>
-      <li><b>On a Steam Deck,</b> installing works, and the game starts with PartyUp. Parties, touch and the Manager's window had problems in a first try. They're fixed for the next test build.</li>
-      <li><b>On a Linux PC, a Steam Machine and a handheld with Windows,</b> nobody has tried it yet. The Manager for Linux passes its tests in Ubuntu.</li>
-      <li><b>On a PC or headset with an ARM processor,</b> like the Steam Frame, it doesn't work yet. That's planned for 2.0.0.</li>
-    </ul>
-    <details class="fold">
-      <summary>The mod, feature by feature</summary>
-      <div class="scroll" tabindex="0" role="region" aria-label="What works where in PartyUp">
-        <table class="where">
-          <thead><tr><td></td><th scope="col">Windows PC</th><th scope="col">Linux PC</th><th scope="col">Steam Deck, Steam Machine</th><th scope="col">Windows handheld</th></tr></thead>
+    <h2>Get Started</h2>
+    <div class="pair">
+      <div>
+        <ol class="steps" id="manager" role="list">
+          <li><p><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download the PartyUp Manager</a></b> Open it. If Windows stops it, choose More info, then Run anyway.</p></li>
+          <li><p><b>Click Install Everything</b> It gets Northstar and PartyUp.</p></li>
+          <li><p><b>Click Play</b> In the game, open Party and invite your friends.</p></li>
+        </ol>
+        <h3 class="runs" id="where">Where It Runs</h3>
+        <table class="on">
           <tbody>
-            <tr><th scope="row">Parties, invites, following, party chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Voice chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Party HUD, markers, pings, quick chat</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Finding servers, Sync and Join</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Private matches with friends over Steam</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Your own loadouts in private matches</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Frontier Defense</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Split screen</th><td class="open" data-of="Windows PC"><span>Up to 4. Started with Play: next test build</span></td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Split screen together with friends online</th><td class="open" data-of="Windows PC"><span>Not tested with friends yet</span></td><td class="open" data-of="Linux PC"><span>Next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Discord status, Ask to Join</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Spotify song and Jam link</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet. Needs the Manager</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Large Layout, by itself on Auto</th><td data-of="Windows PC"><span>On when you turn it on</span></td><td data-of="Linux PC"><span>On when you turn it on</span></td><td class="yes" data-of="Steam Deck, Steam Machine"><span>Yes, on a Steam Deck</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Controller, and touch in the Large Layout</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Touch: next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Borderless, Audio Output</th><td class="yes" data-of="Windows PC">Yes</td><td data-of="Linux PC"><span>No: Proton and your desktop do that</span></td><td data-of="Steam Deck, Steam Machine"><span>No: Game Mode does that</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Windows PC or handheld</th><td class="yes">Yes</td></tr>
+            <tr><th scope="row">Steam Deck, Steam Machine, Linux PC</th><td>With 1.8.0, January 10</td></tr>
+            <tr><th scope="row">ARM: Steam Frame, Snapdragon PC</th><td>Not yet, planned for 2.0.0</td></tr>
           </tbody>
         </table>
       </div>
-    </details>
-    <details class="fold">
-      <summary>The PartyUp Manager</summary>
-      <div class="scroll" tabindex="0" role="region" aria-label="What works where in the PartyUp Manager">
-        <table class="where">
-          <thead><tr><td></td><th scope="col">Windows PC</th><th scope="col">Linux PC</th><th scope="col">Steam Deck, Steam Machine</th><th scope="col">Windows handheld</th></tr></thead>
+      <div id="pc">
+        <h3>What Your PC Needs</h3>
+        <table class="specs">
+          <thead><tr><th scope="col">Playing</th><th scope="col">Processor</th><th scope="col">Memory</th><th scope="col">Graphics Memory</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Installs Northstar and PartyUp, updates, repairs</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC"><span>Yes, in Ubuntu</span></td><td class="yes" data-of="Steam Deck, Steam Machine"><span>Installing: yes, on a Steam Deck</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Installs itself, and removes itself</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC"><span>Yes, in Ubuntu</span></td><td class="yes" data-of="Steam Deck, Steam Machine"><span>Installing: yes, on a Steam Deck</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Mods, profiles, servers, versions</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Thunderstore&#x27;s install button</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Starting the game through Steam</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>Not tested yet</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">Its window fits and opens</th><td class="yes" data-of="Windows PC">Yes</td><td class="open" data-of="Linux PC"><span>With Wayland: next test build</span></td><td class="open" data-of="Steam Deck, Steam Machine"><span>Next test build</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
-            <tr><th scope="row">PC Check</th><td class="yes" data-of="Windows PC">Yes</td><td class="yes" data-of="Linux PC">Yes, in Ubuntu</td><td class="open" data-of="Steam Deck, Steam Machine"><span>Not tested yet</span></td><td class="open" data-of="Windows handheld"><span>Not tested yet</span></td></tr>
+            <tr><th scope="row">Alone</th><td>2 cores</td><td>8&nbsp;GB</td><td>2&nbsp;GB</td></tr>
+            <tr><th scope="row">Split screen for&nbsp;2</th><td>4 cores</td><td>12&nbsp;GB, better 16&nbsp;GB</td><td>4&nbsp;GB</td></tr>
+            <tr><th scope="row">Split screen for&nbsp;3</th><td>5 cores</td><td>16&nbsp;GB</td><td>6&nbsp;GB</td></tr>
+            <tr><th scope="row">Split screen for&nbsp;4</th><td>6 cores</td><td>16&nbsp;GB</td><td>8&nbsp;GB</td></tr>
           </tbody>
         </table>
+        <p class="note">Windows 10 or 11 (64-bit) and 45&nbsp;GB of disk space.</p>
+        <p class="note">Graphics built into the processor: 16&nbsp;GB for two, 24&nbsp;GB for three or four.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="dark" id="next">
+  <div class="wrap">
+    <h2 id="changed">What's Next</h2>
+    <ol class="next" role="list">
+      <li><h3>1.8.0</h3><p>Everything under <a href="#testing">New in 1.8</a>, on January 10.</p></li>
+      <li><h3>1.9.0</h3><p>The campaign in co-op, AI enemies in private matches, and Remote Play Together if Steam allows it.</p></li>
+      <li><h3>2.0.0</h3><p><a href="#vr">Virtual reality</a> in multiplayer and co-op, and ARM devices.</p></li>
+    </ol>
+    <p class="note">1.9.0 and 2.0.0 have no date.</p>
+  </div>
+</section>
+
+<section id="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <span id="code"></span>
+    <details id="license">
+      <summary>Is It Free, and What May I Do With It?</summary>
+      <div class="in">
+        <p>There are no ads, no accounts and nothing to buy.</p>
+        <p>PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.</p>
+        <p><b><a href="https://polyformproject.org/licenses/strict/1.0.0">The Full License</a></b>: PolyForm Strict 1.0.0, with an extra permission for streams and videos.</p>
+        <p>New versions are closed source, from 1.8.0-labs.2 on. Older versions are open source (MIT), and that code gets no more updates: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source">License and Source</a>.</p>
       </div>
     </details>
-    <p class="note src">"Not tested yet" means it's in there and passes our tests, but nobody has tried it for real. PartyUp says so, too, where it matters. "Next test build" means it didn't work for real yet, and it's fixed for the next one.</p>
-  </div>
-</section>
-
-<section id="vr">
-  <div class="wrap">
-    <h2>Virtual reality</h2>
-    <p class="lead">VR support for PartyUp was already in the works. After a conversation with <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">CircuitLord</a>, who makes Titanfall 2 VR, it's on hold for now. He says his next version is close to ready and coming soon, and it changes a lot. So it makes more sense to wait than to release something that would break right after. VR is still planned. Until then, you get his mod from him, and PartyUp leaves it alone.</p>
-  </div>
-</section>
-
-<section id="next">
-  <div class="wrap">
-    <h2>What's next</h2>
-    <p class="lead">In this order. After 1.8.0, nothing has a date yet.</p>
-    <dl class="kinds plan">
-      <div><dt>1.8.0 and Manager 0.4.0</dt><dd><b>Planned for January 10, 2027,</b> and <a href="#testing">in testing</a> until then: split screen, Frontier Defense, controllers, Linux and SteamOS, easy install and uninstall.</dd></div>
-      <div><dt>1.9.0</dt><dd>The campaign in co-op with your party. AI enemies in private matches, for friends who aren't ready for real opponents. The PartyUp Manager in the Steam store. And Remote Play Together, if Steam allows it.</dd></div>
-      <div><dt>2.0.0</dt><dd>VR support, VR multiplayer, VR co-op, and devices with an ARM processor, like the Steam Frame. It comes after CircuitLord's release, <a href="#vr">and here's why</a>.</dd></div>
-    </dl>
-
-    <h3 class="sub" id="changed">What changed in the plan, and why</h3>
-    <dl class="kinds why">
-      <div><dt>1.8.0 is planned for January 10</dt><dd>A first try on a real Steam Deck found problems that our tests hadn't. The time until then is for fixing and testing.</dd></div>
-      <div><dt>New versions will be closed source</dt><dd>PartyUp is free, and everything that's out now stays open source. <a href="#license">What that means</a>.</dd></div>
-      <div><dt>New versions won't be on Thunderstore</dt><dd>Mod managers leave out PartyUp's plugin or don't install it, so it never worked fully from there. You get it with the PartyUp Manager or from GitHub. PartyUp still gets other people's mods from Thunderstore.</dd></div>
-      <div><dt>Split screen needs a controller for each player for now</dt><dd>Mouse and keyboard next to a controller wasn't reliable enough.</dd></div>
-      <div><dt>1.7.1 became part of 1.8.0, and so did Frontier Defense and Linux</dt><dd>They were finished together, so it's one update instead of several.</dd></div>
-      <div><dt>Split screen is new</dt><dd>With it, friends on the same couch can play along, too.</dd></div>
-      <div><dt>VR support, ARM and the Steam Frame moved to 2.0.0</dt><dd>VR support waits for the next version of Titanfall 2 VR. The Steam Frame is a VR headset with an ARM processor, so all of that belongs together.</dd></div>
-      <div><dt>The Steam store version of the Manager moved to 1.9.0</dt><dd>Steam has to accept it first, and nothing else should have to wait for that.</dd></div>
-      <div><dt>No Remote Play Together for now</dt><dd>Steam doesn't have it for Titanfall 2. We look again for 1.9.0.</dd></div>
-      <div><dt>Other mod managers</dt><dd>FlightCore can't install PartyUp, because it doesn't install mods with a plugin, and PartyUp needs one to talk to Steam. r2modman and the Thunderstore Mod Manager leave the plugin out. The PartyUp Manager can install into their profiles.</dd></div>
-      <div><dt>Some Frontier Defense maps are greyed out for now</dt><dd>War Games, Thaw, Drydock and Rise. Enemies get stuck there. Forwardbase Kodai, Black Water Canal, Homestead and Angel City work.</dd></div>
-    </dl>
-    <p class="src">The full list is in the <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">roadmap</a>. Ideas are welcome: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">open an issue</a>.</p>
-  </div>
-</section>
-
-<section id="license">
-  <div class="wrap">
-    <h2>Your PC, and the license</h2>
-    <p class="lead">PartyUp is free. It has no ads, no accounts and nothing to buy.</p>
-    <div class="pair">
-      <div>
-        <h3>What it does on your PC</h3>
-        <ul class="list">
-          <li><b>It installs one folder</b> in your game, plus the PartyUp Manager.</li>
-          <li><b>It uses the Steam that's already signed in,</b> and never asks for your password.</li>
-          <li><b>It connects to</b> Steam, GitHub, Thunderstore and Northstar. It doesn't send statistics about you to anyone.</li>
-          <li><b>Nothing starts with Windows.</b> The Steam helper closes with the game.</li>
-          <li><b>You can take it out again</b> under Tools in the Manager.</li>
-        </ul>
-        <p class="note after">Every file, setting and connection is on <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/What-PartyUp-Does-on-Your-PC">What PartyUp Does on Your PC</a>.</p>
+    <details id="remove">
+      <summary>What Does It Do on My PC, and How Do I Remove It?</summary>
+      <div class="in">
+        <p>It adds one folder to your game, and the PartyUp Manager. It uses the Steam you're signed in to and never asks for your password. It sends no statistics, and nothing starts with Windows. <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/What-PartyUp-Does-on-Your-PC">Every File and Connection</a></p>
+        <p>To remove it, choose <b>Uninstall PartyUp</b> under <b>Tools</b> in the Manager.</p>
       </div>
-      <div>
-        <h3>What's changing with the license</h3>
-        <ul class="list">
-          <li><b>What's out now is open source</b> under the MIT License, and stays that way. That's everything up to PartyUp 1.8.0-labs.1 and Manager 0.4.0-testing.1.</li>
-          <li><b>New versions will be closed source,</b> starting with the next test build, under the <a href="https://polyformproject.org/licenses/strict/1.0.0/">PolyForm Strict License</a>.</li>
-          <li><b>You may</b> use PartyUp for anything that isn't commercial. Streams and videos are fine, also when they earn money.</li>
-          <li><b>You may not</b> reuse its code, change it, share your own version or sell it.</li>
-        </ul>
-        <p class="note after">Old and new next to each other: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source">License and Source</a>.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="testing" id="help">
-  <div class="wrap">
-    <h2>Known problems, and how to help</h2>
-    <div class="pair">
-      <div>
-        <h3>In the stable version, 1.7.0</h3>
-        <ul class="list">
-          <li>In a private match, friends' loadouts can go back to the default ones when the match starts. Fixed in 1.8.0.</li>
-          <li>When a server asks for a password, you can't see the box you type in. Type it anyway and press Enter, or join from the Manager's Servers page. Fixed in 1.8.0.</li>
-          <li>While you host a private match, somebody on the same network as you can get in without being in your party. Fixed in 1.8.0.</li>
-          <li>Borderless can crash the game when it starts, if the game's resolution is lower than your monitor's. Then delete the file display.txt in %LOCALAPPDATA%\PartyUp, which turns Borderless off. Fixed in 1.8.0.</li>
-          <li>Installed with r2modman or the Thunderstore Mod Manager, PartyUp's menus are there, but parties don't work. Use the PartyUp Manager. It can install into their profiles, too.</li>
-          <li>PartyUp and <a href="https://github.com/r2ion/Ion">Ion</a> haven't been tested together.</li>
-        </ul>
-        <p class="note after">More answers are under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Troubleshooting</a> in the wiki, and workarounds for the test versions under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/In-Testing#known-problems">In Testing</a>.</p>
-      </div>
-      <div>
-        <h3>In testing, 1.8.0-labs.1 and 0.4.0-testing.1</h3>
-        <ul class="list">
-          <li>Split screen doesn't start when you open the game with Play or from Steam. You get an error with the number 87. Fixed for the next test build.</li>
-          <li>On Linux and the Steam Deck, parties don't show up. On the Steam Deck, taps often do nothing, and the Manager's window is too big in Game Mode and doesn't open in Desktop Mode. Fixed for the next test build.</li>
-          <li>Split screen needs a controller for each player. Mouse and keyboard next to a controller doesn't work reliably.</li>
-          <li>With four players in Frontier Defense, 16 GB is just enough, so close other programs first.</li>
-          <li>In split screen, voice chat is only for the first player.</li>
-          <li>Frontier Defense has no Sniper Titans, mortar Spectres or Titan levels.</li>
-        </ul>
-      </div>
-    </div>
-    <h3 class="sub">Found a bug, or want to test?</h3>
-    <p>You don't have to be an expert. If you have a <b>Linux PC, a Steam Deck, a Steam Machine or a handheld</b>, or <b>four people and one TV</b>, <a href="#testing">try the testing versions</a> and say how it went, also if everything worked.</p>
-    <p class="src">Write it on GitHub under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Issues</a>. In the PartyUp Manager, <b>Labs &amp; Bug Reports</b> makes a file with everything that helps to find the problem. Please add it, and say what you did right before.</p>
-    <div class="go"><a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a><a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Find an Answer</a></div>
-  </div>
-</section>
-
-<section id="compare">
-  <div class="wrap">
-    <h2>How it compares</h2>
-    <p class="lead">These projects do different jobs, and you can use several of them together. PartyUp is about playing together. Most of the others install Northstar and its mods.</p>
-
-    <dl class="kinds">
-      <div><dt>PartyUp</dt><dd>A mod that adds Steam parties to Northstar, and an app that sets it up.</dd><dd>For playing Northstar with Steam friends and staying together.</dd></div>
-      <div><dt><a href="https://github.com/r2ion/Ion">Ion</a></dt><dd>A fork of Northstar. You use it instead of the regular one.</dd><dd>For playing on Northstar and the official servers from one client, with redesigned menus.</dd></div>
-      <div><dt><a href="https://github.com/R2NorthstarTools/FlightCore">FlightCore</a></dt><dd>An installer, updater and mod manager for Northstar.</dd><dd>For a quick setup on Windows or Linux, and for testing pre-release versions of Northstar.</dd></div>
-      <div><dt><a href="https://github.com/R2NorthstarTools/VTOL">VTOL</a></dt><dd>A Windows mod manager for Northstar with many extra tools.</dd><dd>For skins, running a dedicated server, and packaging your own mods.</dd></div>
-      <div><dt><a href="https://github.com/0neGal/viper">Viper</a></dt><dd>A launcher, updater and mod manager for Northstar.</dd><dd>For starting Northstar or the official game from one place, on Windows or Linux.</dd></div>
-      <div><dt><a href="https://github.com/ebkr/r2modmanPlus">r2modman</a></dt><dd>A mod manager for many games. Thunderstore Mod Manager is a version of it.</dd><dd>For modding more than one game, with separate profiles.</dd></div>
-      <div><dt><a href="https://github.com/AnActualEmerald/papa">Papa</a></dt><dd>A command line tool that installs Northstar and mods.</dd><dd>For people who prefer a terminal.</dd></div>
-    </dl>
-
-    <details class="fold sub">
-      <summary>Playing with friends: PartyUp, Ion and Northstar</summary>
-    <p>"Not listed" means the project's own pages don't mention it. This compares the stable versions.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Playing with friends compared">
-      <table class="play">
-        <thead><tr><td></td><th scope="col" class="ours">PartyUp<small>1.7.0</small></th><th scope="col">Ion<small>1.31.15</small></th><th scope="col">Northstar<small>1.31.16</small></th></tr></thead>
-        <tbody>
-          <tr><th scope="row">What you install</th><td class="ours" data-of="PartyUp">A mod on top of Northstar</td><td data-of="Ion">A replacement for Northstar</td><td data-of="Northstar">The base the others build on</td></tr>
-          <tr><th scope="row">Parties</th><td class="ours" data-of="PartyUp">Steam friends, up to 8 players</td><td data-of="Ion">Joining friends' parties through the older Origin features</td><td data-of="Northstar">On its roadmap</td></tr>
-          <tr><th scope="row">Inviting</th><td class="ours" data-of="PartyUp">From the game, in Steam, or by asking to join on Discord</td><td data-of="Ion">No EA invite needed to join a friend's party</td><td data-of="Northstar">Not through Steam or Origin</td></tr>
-          <tr><th scope="row">The party follows the leader to a server</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">On its roadmap</td></tr>
-          <tr><th scope="row">Private matches without port forwarding</th><td class="ours" data-of="PartyUp"><span class="yes">Yes, over Steam. Party members join by themselves</span></td><td data-of="Ion"><span class="yes">Yes, over Epic Online Services. Friends connect with your P2P address</span></td><td data-of="Northstar">No, UDP port 37015 has to be open</td></tr>
-          <tr><th scope="row">Your loadouts in a friend's private match</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion"><span class="yes">Yes, with your whole Northstar profile</span></td><td data-of="Northstar"><span class="yes">Yes, if you join from the server browser</span></td></tr>
-          <tr><th scope="row">Party voice chat across servers</th><td class="ours" data-of="PartyUp"><span class="yes">Yes</span></td><td data-of="Ion">Not listed</td><td data-of="Northstar">Not listed</td></tr>
-          <tr><th scope="row">Mods a server needs</th><td class="ours" data-of="PartyUp">From Thunderstore, after asking you</td><td data-of="Ion">Northstar's downloads, plus unverified mods a server sends</td><td data-of="Northstar">Its own mod downloads</td></tr>
-          <tr><th scope="row">Official servers</th><td class="ours" data-of="PartyUp">No, Northstar only</td><td data-of="Ion"><span class="yes">Yes, without a restart</span></td><td data-of="Northstar"><span class="yes">Yes, after a restart</span></td></tr>
-          <tr><th scope="row">Menus</th><td class="ours" data-of="PartyUp">Adds party pages in the game's style</td><td data-of="Ion">Redesigns most menus</td><td data-of="Northstar">The game's own, with additions</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note src">PartyUp and Ion haven't been tested together. Both change the lobby menu.</p>
     </details>
-
-    <details class="fold">
-      <summary>Setting up: the managers</summary>
-    <p>All of these install and update Northstar, and get mods from Thunderstore.</p>
-    <p class="note swipe">Swipe the table to see all of them.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Managers compared">
-      <table class="tools">
-        <thead><tr><td></td><th scope="col" class="ours">PartyUp Manager<small>0.3.0</small></th><th scope="col">FlightCore<small>3.2.2</small></th><th scope="col">VTOL<small>3.0.7</small></th><th scope="col">Viper<small>1.13.0</small></th><th scope="col">r2modman<small>3.2.22</small></th><th scope="col">Papa<small>4.1.0</small></th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Can install PartyUp</th><td class="ours"><span class="yes">Yes</span></td><td>No, it refuses mods with a plugin</td><td>Not tested</td><td>Not tested</td><td>Only its menus. It leaves out the plugin</td><td>Not tested</td></tr>
-          <tr><th scope="row">Server list with Join</th><td class="ours"><span class="yes">Yes</span></td><td>No, only how many are playing</td><td>No</td><td>No, only how many are playing</td><td>No</td><td>No</td></tr>
-          <tr><th scope="row">Starts Northstar</th><td class="ours"><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-          <tr><th scope="row">Starts the official game</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes, on Steam</span></td></tr>
-          <tr><th scope="row">Mod profiles</th><td class="ours">Uses r2modman's</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-          <tr><th scope="row">Mods from GitHub or GitLab</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
-          <tr><th scope="row">Launch options</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-          <tr><th scope="row">Dedicated server tools</th><td class="ours">No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td><td>No</td><td>No</td></tr>
-          <tr><th scope="row">Linux</th><td class="ours">No</td><td><span class="yes">Yes</span></td><td>No</td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td><td><span class="yes">Yes</span></td></tr>
-          <tr><th scope="row">Other games</th><td class="ours">No</td><td>No</td><td>No</td><td>No</td><td><span class="yes">Yes</span></td><td>No</td></tr>
-          <tr><th scope="row">Newest version from</th><td class="ours">December 2026</td><td>May 2026</td><td>November 2025</td><td>April 2025</td><td>December 2026</td><td>March 2025</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p class="note src">The Manager 0.4.0, which is <a href="#testing">in testing</a>, also has the official game, profiles of its own, mods from GitHub and GitLab, launch options, and a version for Linux.</p>
-    </details>
-    <p class="note src">Checked on December 25, 2026, from <a href="https://docs.northstar.tf/Wiki/installing-northstar/northstar-installers/">Northstar's own comparison of installers</a>, <a href="https://docs.northstar.tf/Wiki/faq/">its FAQ</a>, <a href="https://northstar.tf/">its website</a>, each project's page, and the code of Ion and the managers.</p>
-    <p class="note src">Something wrong or out of date? <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Open an issue</a>.</p>
-  </div>
-</section>
-
-<section class="code" id="code">
-  <div class="wrap">
-    <h2>The code</h2>
-    <p class="lead">PartyUp 1.7.0 and the Manager 0.3.0 are 30,165 lines and 1,051,135 characters of code.</p>
-    <div class="scroll" tabindex="0" role="region" aria-label="Lines of code and characters">
-      <table class="count-table">
-        <thead><tr><th scope="col">Part</th><th scope="col" class="barcell">Compared by lines</th><th scope="col" class="n">Lines</th><th scope="col" class="n">Characters</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">PartyUp Manager</th><td><span class="meter" style="width:100%"></span></td><td class="n">8,562</td><td class="n">388,049</td></tr>
-          <tr><th scope="row">Game scripts</th><td><span class="meter" style="width:95.9%"></span></td><td class="n">8,211</td><td class="n">266,586</td></tr>
-          <tr><th scope="row">Menu layouts</th><td><span class="meter" style="width:79.5%"></span></td><td class="n">6,804</td><td class="n">127,080</td></tr>
-          <tr><th scope="row">Plugin and Steam helper</th><td><span class="meter" style="width:76.9%"></span></td><td class="n">6,588</td><td class="n">269,420</td></tr>
-        </tbody>
-        <tfoot><tr><th scope="row">Total</th><td></td><td class="n">30,165</td><td class="n">1,051,135</td></tr></tfoot>
-      </table>
-    </div>
-    <p class="note src">Counted in version 1.7.0, with blank lines and comments. Without blank lines it's 27,876. The Manager, plugin and helper are written in Rust, and the game scripts in Squirrel. Two scripts aren't counted, because they take the place of files from Northstar and the game. Documentation, fonts and lock files aren't either.</p>
-    <p class="src">These versions are <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">open source on GitHub</a>, under the MIT License. New ones <a href="#license">will be closed source</a>.</p>
-  </div>
-</section>
-
-<section id="credits">
-  <div class="wrap credit">
-    <div>
-      <h2>Made by David Vernon</h2>
-      <p>PartyUp and the PartyUp Manager are designed, built and maintained by David Vernon, <a href="https://github.com/ZeroFoxtrotAlpha">ZeroFoxtrotAlpha</a> on GitHub.</p>
-      <p class="note ai">Development is AI-assisted, given the size of the project.</p>
-      <div class="go">
-        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a>
-        <a class="btn" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki">Read the Wiki</a>
+    <details id="compare">
+      <summary>Which Other Mod Managers Work?</summary>
+      <div class="in">
+        <p>r2modman and the Thunderstore Mod Manager only install PartyUp's menus, and parties don't work. The PartyUp Manager can install into their profiles. FlightCore can't install PartyUp, but it can start the game.</p>
+        <p>In the wiki: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Installing">Installing by Hand</a>, <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/How-It-Compares">How It Compares</a></p>
       </div>
-    </div>
-    <div>
-      <h3>Built with</h3>
-      <ul>
-        <li><a href="https://northstar.tf/">Northstar</a>, which makes all of this possible. PartyUp's lobby menu is a changed copy of Northstar's (MIT).</li>
-        <li><a href="https://crates.io/crates/rrplug">rrplug</a> for the plugin, Valve's Steamworks for Steam, and the Opus codec for voice.</li>
-        <li><a href="https://github.com/jpt/barlow">Barlow</a> and <a href="https://github.com/cadsondemak/Chakra-Petch">Chakra Petch</a> (SIL Open Font License), and <a href="https://lucide.dev">Lucide</a> icons (ISC).</li>
-      </ul>
-    </div>
+    </details>
+    <details id="help">
+      <summary>Something Doesn't Work</summary>
+      <div class="in">
+        <p><b>Known problems in 1.7.0, fixed in 1.8.0:</b></p>
+        <ul class="dots" role="list">
+          <li>Friends' loadouts can go back to the default ones when a private match starts.</li>
+          <li>You can't see the box for a server's password. Type it anyway and press Enter, or join from the Manager's Servers page.</li>
+          <li>While you host a private match, somebody on your network can get in without being in your party.</li>
+          <li>Borderless can crash the game when it starts. Delete display.txt in %LOCALAPPDATA%\PartyUp to turn it off.</li>
+        </ul>
+        <p><b>In 1.8.0:</b> in split screen, only the first player has voice chat. Frontier Defense has no Titan levels.</p>
+        <p>Something else? Look under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Troubleshooting</a>, or <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">report a bug</a>. Please add the file you get under <b>Labs &amp; Bug Reports</b> in the Manager.</p>
+      </div>
+    </details>
+    <details id="vr">
+      <summary>What About Virtual Reality?</summary>
+      <div class="in">
+        <p>VR support for PartyUp was already in the works. After a conversation with <a href="https://github.com/CircuitLord/CircuitLordVRModInstaller">CircuitLord</a>, who makes Titanfall 2 VR, it's on hold for now. He says his next version is close to ready and coming soon, and it changes a lot. So it makes more sense to wait than to release something that would break right after. VR is still planned. Until then, you get his mod from him, and PartyUp leaves it alone.</p>
+      </div>
+    </details>
   </div>
 </section>
 </main>
 
-<footer>
+<footer id="credits">
   <div class="wrap">
+    <h2>Made by David Vernon</h2>
+    <p>Development is AI-assisted, given the size of the project.</p>
+    <p>Built with <a href="https://northstar.tf/">Northstar</a> (MIT), <a href="https://crates.io/crates/rrplug">rrplug</a>, Valve's Steamworks, <a href="https://opus-codec.org">Opus</a>, <a href="https://github.com/jpt/barlow">Barlow</a> and <a href="https://github.com/cadsondemak/Chakra-Petch">Chakra Petch</a> (SIL Open Font License), and <a href="https://lucide.dev">Lucide</a> icons (ISC).</p>
     <nav aria-label="More">
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2">GitHub</a>
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki">Wiki</a>
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/package/CHANGELOG.md">Changelog</a>
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a>
     </nav>
     <p>© 2026 David Vernon. Not affiliated with Respawn, EA, Valve, the Northstar team or any project on this page.</p>
   </div>
@@ -771,14 +495,35 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
   const $ = (id) => document.getElementById(id);
   const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-  // What it does: a menu like the game's
+  // A link to a folded part opens it
+  const unfold = () => {
+    const at = location.hash.length > 1 && $(decodeURIComponent(location.hash.slice(1)));
+    const fold = at && at.closest("details");
+    if (fold && !fold.open) { fold.open = true; fold.scrollIntoView(); }
+  };
+  addEventListener("hashchange", unfold);
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#"]');
+    if (a && a.hash === location.hash) unfold();
+  });
+  unfold();
+
+  // What you get: a menu like the game's on a wide screen, a plain list on a narrow one
   const tabs = [...document.querySelectorAll("[role=tab]")];
+  const wide = matchMedia("(min-width: 900px)");
+  const roles = () => tabs.forEach((t) => {
+    const p = $(t.getAttribute("aria-controls"));
+    if (wide.matches) { p.setAttribute("role", "tabpanel"); p.setAttribute("aria-labelledby", t.id); }
+    else { p.removeAttribute("role"); p.removeAttribute("aria-labelledby"); }
+  });
+  wide.addEventListener("change", roles);
+  roles();
   const pick = (tab, focus) => {
     for (const t of tabs) {
       const on = t === tab;
       t.setAttribute("aria-selected", on);
       t.tabIndex = on ? 0 : -1;
-      $(t.getAttribute("aria-controls")).hidden = !on;
+      $(t.getAttribute("aria-controls")).classList.toggle("off", !on);
     }
     if (focus) tab.focus();
   };
@@ -797,9 +542,9 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
   const friends = ["Vex", "Tully", "Orin", "Bram"];
   const party = [{ name: "You", at: -1 }, { name: "Juno", at: -1 }, { name: "Rook", at: -1 }, { name: "Mako", at: -1 }];
   const servers = [
-    { name: "Friday Attrition", what: "Attrition on Colony", on: 9, room: 20 },
-    { name: "Pilots Only", what: "Pilots vs. Pilots on Stacks", on: 4, room: 12 },
-    { name: "Frontier Defense", what: "Frontier Defense on Exoplanet", on: 2, room: 5 },
+    { name: "Friday Attrition", what: "Colony", on: 9, room: 20 },
+    { name: "Pilots Only", what: "Stacks", on: 4, room: 12 },
+    { name: "Frontier Defense", what: "Exoplanet", on: 2, room: 5 },
   ];
   let target = -1, run = 0;
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -816,7 +561,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     party.forEach((p, i) => {
       const s = el("div", "slot cut");
       s.append(el("span", "face", p.name[0]), el("b", "", p.name));
-      s.append(p.at >= 0 ? el("span", "", "On the server") : i ? el("span", "", "Ready") : el("span", "lead-tag", "Party Leader"));
+      s.append(p.at >= 0 ? el("span", "", "On Server") : i ? el("span", "", "Ready") : el("span", "lead-tag", "Leader"));
       s.children[0].setAttribute("aria-hidden", "true");
       box.append(s);
     });
@@ -849,17 +594,15 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
       });
     }
     servers.forEach((s, i) => {
-      const b = list.children[i].firstChild, open = s.room - s.on;
+      const b = list.children[i].firstChild;
       b.children[1].textContent = (s.on + here(i)) + "/" + s.room;
-      b.children[3].textContent = target === i ? "" : fits(s) ? "" : "No room for " + party.length;
+      b.children[3].textContent = target === i || fits(s) ? "" : "No room for " + party.length;
       b.classList.toggle("off", !fits(s));
       b.classList.toggle("here", target === i);
       b.disabled = target >= 0 || !fits(s);
-      b.title = fits(s) ? "" : open + " open slots, and you're " + party.length;
     });
-    const busiest = servers.some(fits);
     $("act").textContent = target >= 0 ? "Back to the Lobby" : "Find a Server";
-    $("act").disabled = target < 0 && !busiest;
+    $("act").disabled = target < 0 && !servers.some(fits);
   };
 
   const travel = async (i) => {
@@ -889,7 +632,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
     drawSlots();
     drawServers();
     for (let n = 3; n > 0; n--) {
-      say("You're on " + name + ". Your party follows in " + n + ".");
+      say("Your party follows in " + n + ".");
       await wait(700);
       if (me !== run) return;
     }
@@ -900,8 +643,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-bottom: 1
       await travel(k + 1);
       if (me !== run) return;
       p.at = i;
-      const card = $("slots").children[k + 1];
-      card.lastChild.textContent = "On the server";
+      $("slots").children[k + 1].lastChild.textContent = "On Server";
       drawServers();
     }));
     if (me === run) say("All " + party.length + " of you are on " + name + ".");

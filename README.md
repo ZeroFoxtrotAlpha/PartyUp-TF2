@@ -65,7 +65,7 @@ Everything out today is open source ([MIT License](LICENSE)). That code gets no 
 
 > PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
 
-**[PolyForm Strict License 1.0.0](https://polyformproject.org/licenses/strict/1.0.0/)**, plus a permission for streams and videos
+**[PolyForm Strict License 1.0.0](https://polyformproject.org/licenses/strict/1.0.0)**, plus a permission for streams and videos
 
 New versions won't be on Thunderstore. [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source)
 
