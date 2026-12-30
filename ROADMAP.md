@@ -23,7 +23,8 @@ There's a [test version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/In
 
 ## 2.0.0
 
-- **VR,** with multiplayer and co-op
+- **VR support**
+- **Co-op and multiplayer** in VR
 - **ARM devices,** like the Steam Frame and Snapdragon PCs
 
 ## Later
