@@ -61,7 +61,7 @@ All four are fixed in 1.8.0. More help: [Troubleshooting](https://github.com/Zer
 
 > PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
 
-**[Full License](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/1.8.0-labs.2/LICENSE)**: PolyForm Strict 1.0.0, with an extra permission for streams and videos
+**[Full License](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/1.8.0-labs.2/package/LICENSE.txt)**: PolyForm Strict 1.0.0, with an extra permission for streams and videos
 
 New versions are closed source, since 1.8.0-labs.2 and Manager 0.4.0-testing.2. Older versions are open source ([MIT](LICENSE)), and that code gets no more updates. New versions aren't on Thunderstore. [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source)
 
