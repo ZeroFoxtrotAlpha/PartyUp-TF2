@@ -1,0 +1,44 @@
+name: Report a Problem
+description: Something in PartyUp didn't work.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Fill in what you can, then click the green button at the bottom.
+
+        **This page is public.** Everyone can see what you write and add here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What Happened?
+      description: Say it the way you'd tell a friend. What did you do, and what went wrong?
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: What Do You Play On?
+      options:
+        - Windows PC
+        - Steam Deck
+        - Steam Machine
+        - Linux PC
+        - Windows handheld
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: version
+    attributes:
+      label: Which PartyUp?
+      options:
+        - 1.7.0, the normal version
+        - A 1.8.0 test version
+        - I don't know
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Bug Report File
+      description: "Optional, but it helps a lot. In the PartyUp Manager, open Labs & Bug Reports and click Make a Bug Report. Drag the file from your desktop into this box."
