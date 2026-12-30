@@ -67,7 +67,7 @@ Graphics built into the processor: 16 GB for two, 24 GB for three or four.
 
 > PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
 
-**[Full License](LICENSE)**
+**[Full License](package/LICENSE.txt)**
 
 This version is closed source. Older versions are [open source (MIT)](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/1.8.0-labs.1/LICENSE), with no more updates. [License and Source](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source)
 
