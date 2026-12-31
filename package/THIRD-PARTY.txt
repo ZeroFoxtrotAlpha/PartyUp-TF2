@@ -47,7 +47,7 @@ https://datatracker.ietf.org/ipr/1526/
 
 ---
 
-mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut is a changed copy of Northstar's ui/menu_lobby.nut (https://github.com/R2Northstar/NorthstarMods), under this license:
+mods/ZeroFoxtrotAlpha.PartyUp/mod/scripts/vscripts/ui/menu_lobby.nut is a changed copy of Northstar's ui/menu_lobby.nut (https://github.com/R2Northstar/NorthstarMods), and two scripts in mods/ZeroFoxtrotAlpha.PartyUp.FrontierDefense/mod/scripts/vscripts/gamemodes have parts of Northstar's: partyup_fd_upgrades.nut (the Titan upgrades, from _passives.gnut) and partyup_fd_enemies.nut (what a mortar Titan does, from ai/_ai_mortar_titans.gnut). All of it is under this license:
 
 MIT License
 
