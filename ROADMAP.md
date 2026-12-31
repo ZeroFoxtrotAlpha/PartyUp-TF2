@@ -1,23 +1,10 @@
 # PartyUp Roadmap
 
-PartyUp is a one-person project, so dates after 1.8 may change.
-
-## 1.8.0: January 10, 2027
-
-With PartyUp Manager 0.4.0.
-
-- **Split screen** for up to four players on one PC
-- **Frontier Defense** in private matches
-- **Steam Deck, Steam Machine and Linux**
-- **Controllers and touch** on every page
-- **Easy install and uninstall**
-- **Fixes:** your loadouts stay, the password box shows, and only your party gets into a private match
-
-There's a [test version](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/In-Testing) to try.
+PartyUp is a one-person project, so dates may change.
 
 ## 1.9.0: Late February to Early March 2027
 
-A test version with campaign co-op comes in early to mid February.
+Co-op test versions start in mid to late January, with one more mission each time.
 
 - **Campaign co-op** with your party
 - **AI enemies** in private matches, with difficulty levels
@@ -41,4 +28,4 @@ A test version with campaign co-op comes in early to mid February.
 
 ## Already Out
 
-PartyUp 1.7.0 and older are in the [changelog](package/CHANGELOG.md).
+PartyUp 1.8.0 came out on December 31, 2026, with Manager 0.4.0. Every version is in the [changelog](package/CHANGELOG.md).

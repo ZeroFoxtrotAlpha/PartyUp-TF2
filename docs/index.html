@@ -240,7 +240,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
         <h1>Keep Your Steam Party Together in Titanfall 2</h1>
         <p class="lead">Invite your Steam friends, and everyone follows the leader from match to match. PartyUp is a free mod for Northstar, the community's own Titanfall&nbsp;2 multiplayer.</p>
         <div class="go">
-          <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download for Windows</a>
+          <a class="btn main" href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0/PartyUp-Manager-0.4.0.exe">Download for Windows</a>
           <a class="btn" href="#get">How to Start</a>
         </div>
         <p class="note">You need Titanfall&nbsp;2 on Steam. Your friends need PartyUp, too.</p>
@@ -286,7 +286,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
           <p>Invite up to seven friends from the game's main menu, and chat with them everywhere.</p>
         </div>
         <div class="panel off" id="p2">
-          <img class="cut" src="images/1.7/servers.jpg" width="1568" height="656" loading="lazy" alt="The server list in the game, with players, map and mode">
+          <img class="cut" src="images/1.7/servers.jpg" width="1456" height="819" loading="lazy" alt="The server list in the game, with players, map and mode">
           <h3>Finding a Server</h3>
           <p>Find the busiest one with room for all of you. PartyUp gets the mods the server needs.</p>
         </div>
@@ -313,13 +313,13 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
 
 <section class="dark" id="testing">
   <div class="wrap">
-    <p class="tag">Planned for January 10, 2027</p>
+    <p class="tag">Out Now</p>
     <h2>New in PartyUp 1.8</h2>
     <div class="news">
       <div>
         <a href="images/1.8/split-screen.jpg"><img class="cut" src="images/1.8/split-screen.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in a private match"></a>
         <h3>Split Screen</h3>
-        <p>Private matches for four on one PC or Steam Machine, or for two on a Steam Deck. Everyone needs a controller. Voice chat uses player one's microphone.</p>
+        <p>Private matches for four on one PC or Steam Machine, or for two on a Steam Deck. Open Private Match in the lobby, and everyone presses Start on their own controller. Voice chat uses player one's microphone.</p>
       </div>
       <div>
         <a href="images/1.8/frontier-defense.jpg"><img class="cut" src="images/1.8/frontier-defense.jpg" width="1600" height="900" loading="lazy" alt="Four players on one screen in Frontier Defense, in wave 1 of 5"></a>
@@ -334,32 +334,15 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
         <h3>Controllers</h3>
         <p>PartyUp's menus work with a controller, and a large layout fits a Steam Deck or a TV.</p>
       </div>
-    </div>
-    <details id="try">
-      <summary>Try 1.8 Now</summary>
-      <div class="in">
-        <p>Test versions are for playtesting. For everyday play, stay on 1.7.0.</p>
-        <div class="pair">
-          <div>
-            <h3>On Windows</h3>
-            <ol class="num" role="list">
-              <li><span>Get the <a href="#get">PartyUp Manager</a> and open it.</span></li>
-              <li><span>Under <b>Tools</b>, set <b>Manager Updates</b> to <b>Testing</b>. Update on <b>Home</b>.</span></li>
-              <li><span>Under <b>Versions</b>, set <b>PartyUp Versions</b> to <b>Labs</b>. Update on <b>Home</b>.</span></li>
-              <li><span>Click <b>Play</b>.</span></li>
-            </ol>
-            <p>To go back, set both to <b>Stable</b> and update.</p>
-          </div>
-          <div>
-            <h3>On Linux and the Steam Deck</h3>
-            <p>On a Steam Deck, switch to Desktop Mode. Open a terminal (Konsole) and run this:</p>
-            <pre tabindex="0" aria-label="The command for Linux and the Steam Deck">curl -fsSL https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0-testing.2/install-testing.sh | sh</pre>
-            <p>To remove it, choose <b>Uninstall PartyUp</b> under <b>Tools</b> in the Manager.</p>
-          </div>
-        </div>
-        <p>Files and release notes: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.5">PartyUp 1.8.0-labs.5</a> and <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/manager-0.4.0-testing.2">Manager 0.4.0-testing.2</a></p>
+      <div>
+        <h3>PartyUp Manager 0.4.0</h3>
+        <p>The new app for Windows and Linux installs everything and shows the next step. Fix Problems repairs what's broken, and PC Check says how many can play in split screen.</p>
       </div>
-    </details>
+      <div>
+        <h3>Already Have PartyUp?</h3>
+        <p>Open the PartyUp Manager. Home offers the update. Everyone in your party should update, too.</p>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -369,15 +352,18 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
     <div class="pair">
       <div>
         <ol class="steps" id="manager" role="list">
-          <li><p><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.3.0/PartyUp-Manager-0.3.0.exe">Download the PartyUp Manager</a></b> Open it. If Windows stops it, choose More info, then Run anyway.</p></li>
-          <li><p><b>Click Install Everything</b> It gets Northstar and PartyUp.</p></li>
+          <li><p><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/download/manager-0.4.0/PartyUp-Manager-0.4.0.exe">Download the PartyUp Manager</a></b> Open it. If Windows stops it, choose More info, then Run anyway.</p></li>
+          <li><p><b>Follow Home</b> It gets Northstar and PartyUp.</p></li>
           <li><p><b>Click Play</b> In the game, open Party and invite your friends.</p></li>
         </ol>
+        <p class="note" id="linux">On Linux or a Steam Deck, switch to Desktop Mode, open a terminal (Konsole) and run this:</p>
+        <pre tabindex="0" aria-label="The command for Linux and the Steam Deck">curl -fsSL https://zerofoxtrotalpha.github.io/PartyUp-TF2/install.sh | sh</pre>
+        <p class="note">Then press Play on Titanfall&nbsp;2 in Steam. Game Mode works, too.</p>
         <h3 class="runs" id="where">Where It Runs</h3>
         <table class="on">
           <tbody>
             <tr><th scope="row">Windows PC</th><td class="yes">Yes</td></tr>
-            <tr><th scope="row">Steam Deck, Steam Machine, Linux PC</th><td class="yes">Yes, with the test version. From January 10 for everyone</td></tr>
+            <tr><th scope="row">Steam Deck, Steam Machine, Linux PC</th><td class="yes">Yes</td></tr>
             <tr><th scope="row">ARM: Steam Frame, Snapdragon PC</th><td>Not yet, planned for 2.0.0</td></tr>
           </tbody>
         </table>
@@ -404,11 +390,10 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
   <div class="wrap">
     <h2 id="changed">What's Next</h2>
     <ol class="next" role="list">
-      <li><h3>1.8.0</h3><p><b>January 10.</b> Everything under <a href="#testing">New in 1.8</a>.</p></li>
-      <li><h3>1.9.0</h3><p><b>Late February to early March.</b> The campaign in co-op, AI enemies in private matches, and Remote Play Together if Steam allows it. A co-op test version comes in early to mid February.</p></li>
+      <li><h3>1.9.0</h3><p><b>Late February to early March.</b> The campaign in co-op, AI enemies in private matches, and Remote Play Together if Steam allows it. Co-op test versions start in mid to late January, with one more mission each time.</p></li>
       <li><h3>2.0.0</h3><p><b>Planned for late March.</b> <a href="#vr">VR support</a>, co-op and multiplayer in VR, and ARM devices.</p></li>
     </ol>
-    <p class="note">Dates after 1.8 may change.</p>
+    <p class="note">Dates may change.</p>
   </div>
 </section>
 
@@ -421,7 +406,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
       <div class="in">
         <p>There are no ads, no accounts and nothing to buy.</p>
         <p>PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.</p>
-        <p><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/1.8.0-labs.2/package/LICENSE.txt">The Full License</a></b>: PolyForm Strict 1.0.0, with an extra permission for streams and videos.</p>
+        <p><b><a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/package/LICENSE.txt">The Full License</a></b>: PolyForm Strict 1.0.0, with an extra permission for streams and videos.</p>
         <p>New versions are closed source, since 1.8.0-labs.2 and Manager 0.4.0-testing.2. Older versions are open source (MIT), and that code gets no more updates: <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/License-and-Source">License and Source</a>.</p>
       </div>
     </details>
@@ -442,12 +427,15 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
     <details id="help">
       <summary>Something Doesn't Work</summary>
       <div class="in">
-        <p><b>Known problems in 1.7.0, fixed in 1.8.0:</b></p>
+        <p><b>Known problems:</b></p>
         <ul class="dots" role="list">
-          <li>Friends' loadouts can go back to the default ones when a private match starts.</li>
-          <li>You can't see the box for a server's password. Type it anyway and press Enter, or join from the Manager's Servers page.</li>
-          <li>While you host a private match, somebody on your network can get in without being in your party.</li>
-          <li>Borderless can crash the game when it starts. Delete display.txt in %LOCALAPPDATA%\PartyUp to turn it off.</li>
+          <li>With four players on 16 GB, close other programs first. After a crash, coming back can take more than a minute and a half.</li>
+          <li>On Linux with three or four players on 16 GB, a player whose game crashed may not get back in.</li>
+          <li>A Steam Deck that has been on for days may not have enough free memory for player two. Restart it.</li>
+          <li>After a crash, players two to four may see blurry textures.</li>
+          <li>With a Steam Deck and a Steam Machine on at the same time, Steam may offer to stream PartyUp Manager. Use the entry with the small icon.</li>
+          <li>In Frontier Defense, no mortar Titans come on Rise.</li>
+          <li>Guests see the difficulties of Frontier Defense in grey. The host can pick them all. A fix is planned.</li>
         </ul>
         <p>Something else? Look under <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/Troubleshooting">Troubleshooting</a>, or <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">report a bug</a>. Please add the file you get under <b>Labs &amp; Bug Reports</b> in the Manager.</p>
       </div>
@@ -475,7 +463,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; margin-top: 1.25
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/blob/main/ROADMAP.md">Roadmap</a>
       <a href="https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues">Report a Bug</a>
     </nav>
-    <p>© 2026 David Vernon. Not affiliated with Respawn, EA, Valve, the Northstar team or any project on this page.</p>
+    <p>© 2026 David Vernon. PartyUp is not endorsed by or affiliated with EA or its licensors. It also isn't affiliated with Valve, the Northstar team or any project on this page.</p>
   </div>
 </footer>
 
