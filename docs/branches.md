@@ -9,7 +9,7 @@ PartyUp and the PartyUp Manager are released separately.
 | **Stable**, for everyone | `main` | [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0) |
 | **Beta** | `beta` | Same as Stable |
 | **Alpha** | `alpha` | Same as Stable |
-| **Labs**, for trying things early | `labs` | [1.8.0-labs.3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.3) |
+| **Labs**, for trying things early | `labs` | [1.8.0-labs.4](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.4) |
 
 ## PartyUp Manager
 
