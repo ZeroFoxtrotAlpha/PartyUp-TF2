@@ -4,7 +4,7 @@
 
 **Play Titanfall 2 with your Steam friends, and try 1.8.0 before January 10, 2027.** PartyUp is free. This version may break. For everyday play, get [1.7.0](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.7.0).
 
-**[⬇ PartyUp 1.8.0-labs.2](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.2)** · [Website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Report a Problem](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues/new?template=bug_report.yml)
+**[⬇ PartyUp 1.8.0-labs.3](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/releases/tag/1.8.0-labs.3)** · [Website](https://zerofoxtrotalpha.github.io/PartyUp-TF2/) · [Wiki](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki) · [Report a Problem](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/issues/new?template=bug_report.yml)
 
 ![Four players in split screen](docs/images/1.8/split-screen.jpg)
 
@@ -54,7 +54,6 @@ Graphics built into the processor: 16 GB for two, 24 GB for three or four.
 
 ## Known Problems
 
-- **Split screen in a friend's match:** after a lost connection, players two to four can take up to three minutes to return. Don't remove them. Fixed in 1.8.0, January 10.
 - With four players on 16 GB, returning after a crash can take over 90 seconds.
 - On Linux with three or four players on 16 GB, a crashed player may not return.
 - In Frontier Defense, no mortar Titans come on Rise.

@@ -124,7 +124,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 
 ## The PartyUp Manager
 
-You don't need it: PartyUp works the same without it, and never gets or opens the Manager by itself. It's a free program for Windows and Linux that sets up Northstar and PartyUp, keeps them and your mods up to date, and starts the game. On Linux, it's also what connects the game to Discord and Spotify. It's on [GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#install).
+You don't need it: PartyUp works the same without it, and never gets or opens the Manager by itself. It's a free program for Windows and Linux that sets up Northstar and PartyUp, keeps them and your mods up to date, and starts the game. On Linux, it's also what connects the game to Discord and Spotify. It's on [GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#how-to-get-it).
 
 ## What's in the package
 

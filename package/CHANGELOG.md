@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.8.0-labs.3
+
+A test build. This is what's new since 1.8.0-labs.2. Update everybody in your party.
+
+**Frontier Defense**
+- Losing a wave while you sit in your Titan no longer ends the match with an error.
+- Mortar Titans stay at their post and defend it. They don't walk off ledges any more.
+- The difficulties are in order, from the easiest to the hardest.
+
+**Party and Private Matches**
+- If you hand over the lead in the private match lobby, the lobby closes first and everybody goes home. In a running match you can't, and the button says why.
+- When the leader's private match is over, you're back in your own lobby, and the game says why.
+- Each friend gets one invite every 30 seconds at most.
+- Everything grey in the private match lobby says why. The host picks Frontier Defense.
+- Back from the Party page no longer throws you out to the main menu, and the lists for mode and map work with a controller.
+
+**Split Screen**
+- After a lost connection in a friend's match, everybody on your screen comes back without a long wait.
+- Every press of Start counts, a new layout keeps names and loadouts, and messages about controllers name split screen.
+
 ## 1.8.0-labs.2
 
 A test build. It works in one party with 1.7.0, but update everybody: split screen with friends online and the new loadouts need 1.8.0 on both sides.
