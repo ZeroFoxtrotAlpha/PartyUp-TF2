@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.8.0-labs.4
+
+A test build. This is what's new since 1.8.0-labs.3. Update everybody in your party.
+
+**Party and Private Matches**
+- You can invite the same friend again after 10 seconds, not 30.
+
+**Split Screen**
+- The private match lobby says: "Split screen requires controllers for all players."
+- After a split screen match, the menus fill a 1280x720 window again.
+- If only one joined player's game is very slow in a match, the lobby still offers as many places as before.
+
 ## 1.8.0-labs.3
 
 A test build. This is what's new since 1.8.0-labs.2. Update everybody in your party.
