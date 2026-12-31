@@ -14,7 +14,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 - Titanfall 2 **owned on Steam**, with Steam and the EA app installed and signed in
 - Northstar installed
-- Everyone in the party has PartyUp installed, on the same version
+- Everyone in the party has PartyUp installed. Split screen with friends online and the new loadouts need 1.8.0 on both sides
 
 ## Using it
 
@@ -32,13 +32,33 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
 
-**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, set **Party Push to Talk** in the game's Key Bindings, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
+**Split screen.** In your private match lobby, everybody presses **Start** on their own controller. The first one is player one, the next one is player two, and so on, up to four on one screen. A Steam Deck takes two players at most. The lobby lists every controller and whose it is, and you can change that there or in the pause menu. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
+
+Each player besides you needs about 3 GB of free memory, and PartyUp says how many your PC can take. They play with your copy of the game and don't sign in, so it only works in private matches. Your account, loadouts and progress stay yours.
+
+**Frontier Defense.** Pick it like any other mode in the private match lobby. Up to four of you protect the Harvester through five waves, and between waves there's a shop. If the Harvester falls, you play that wave again, twice at most (not on Insane). It works on Forwardbase Kodai, Black Water Canal, Homestead, Angel City, War Games, Exoplanet, Drydock and Rise, on every difficulty. It runs on the PC that hosts, so nobody else needs anything for it. It's a mod of its own, **PartyUp Frontier Defense**, and you can turn it off under Mods without losing PartyUp.
+
+**Chat and voice.** The chat box in the lobby is party chat. In a match, use `/p your message` or the Party Chat key. For voice chat, hold **B**, or pick **Always On**. **Voice Chat** on the Party page has your microphone and output, gain, volume, activation threshold and a microphone test.
 
 **Discord.** While you're in a party, Discord shows it as PartyUp Northstar, with your match, the score and your party's size. Friends who have the game open with PartyUp can ask to join from there, unless the party is private, and you let them in on the Party page. **Discord Status** in Party Settings has three choices: **Off**, **Next to Northstar's**, and **PartyUp Only**, which turns off Northstar's own Discord status. Before you remove PartyUp by hand, pick one of the others to get Northstar's back. The PartyUp Manager does that for you.
 
 **Display and sound.** The game's Video page has **Borderless** in Display Mode, and its Audio page has **Audio Output**, to choose where you hear the game.
 
 **In a match.** A small list shows your party. Teammates from your party have a marker, and you can ping things for each other. All of it can be turned off in **Party Settings**.
+
+## Controllers and the Steam Deck
+
+Every page works with a controller. **Large Layout** in Party Settings makes PartyUp's pages big enough for a touch screen, or for a TV across the room. On **Auto** it's on for a Steam Deck. The PartyUp Manager has the same setting, and changing one changes the other.
+
+In a match, tap **D-pad Right** to ping where you're looking, or hold it for Quick Chat. On a Steam Deck and in Big Picture, Steam's keyboard opens when you pick a text box.
+
+In Steam's controller settings you can put PartyUp on the back buttons. Each of them presses a key:
+
+| Button | What it does | Key |
+|---|---|---|
+| L4, or the left grip | Push to talk, while you hold it | B |
+| R4, or the right grip | Party ping | H |
+| L5 | Mute your party microphone | M |
 
 ## Chat commands
 
@@ -85,26 +105,35 @@ Every `/p` command also works in the console as `party <command>`, for example `
 
 ## Key bindings
 
-The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
+The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section: the Party page, quick chat, party chat, push to talk, mute, ping, ready up and rejoin. Push to talk (B), ping (H) and mute (M) have a key from the start, unless you already use those letters. Any other party command can be bound from the console, for example `bind F7 "party q 1"`.
 
 ## Limits
 
-- Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs; the source is on GitHub.
+- Steam runs in a small helper program (`bin/PartyUpSteam.exe`) instead of inside the game, because connecting Steam inside Titanfall 2 freezes the menus. Some antivirus programs flag new unsigned programs. [What PartyUp Does on Your PC](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2/wiki/What-PartyUp-Does-on-Your-PC) says what it installs and connects to.
 - The Steam overlay (Shift+Tab) only works when Steam starts the game itself. PartyUp has its own invite screen, so you don't need the overlay to invite.
 - Markers, pings and Titan status are only shown between party members on the same team.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
 - Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
-- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
+- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and never ones with a plugin: install those yourself, then restart the game.
 - Up to 8 people per party.
 
 ## Install
 
-PartyUp includes a native plugin (a `.dll`). **FlightCore refuses to install any mod that contains a plugin**, so use one of these instead:
+- **The PartyUp Manager** does it for you: see below.
+- **By hand:** extract the zip into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/`, so `manifest.json` sits directly inside it. Do the same for an update. An older version next to it is put away the next time you start the game.
 
-- **r2modman** or the **Thunderstore Mod Manager**: pick Northstar, search for PartyUp, and install. Both install plugins.
-- **The PartyUp Manager** ([GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#install)): installs and updates Northstar and PartyUp in one click, and starts the game.
-- **By hand:** extract the zip into `Titanfall2/R2Northstar/packages/zerofoxtrotalpha-PartyUp-<version>/`, so `manifest.json` sits directly inside it.
+## The PartyUp Manager
 
-You can keep launching the game from FlightCore after installing.
+You don't need it: PartyUp works the same without it, and never gets or opens the Manager by itself. It's a free program for Windows and Linux that sets up Northstar and PartyUp, keeps them and your mods up to date, and starts the game. On Linux, it's also what connects the game to Discord and Spotify. It's on [GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#how-to-get-it).
+
+## What's in the package
 
 The package has a native plugin (`plugins/PartyUp.dll`), the Steam helper (`bin/PartyUpSteam.exe`) and Valve's Steamworks runtime (`bin/steam_api64.dll`). Voice chat uses the Opus codec; its license is in `THIRD-PARTY.txt`.
+
+## License
+
+PartyUp is free to use. You may not copy its code or files into other projects, change them, share your own version or sell it. Streams and videos are fine, also when they earn money. The full license below is what counts.
+
+The full license is in [LICENSE.txt](LICENSE.txt). Parts by others keep their own licenses, see [THIRD-PARTY.txt](THIRD-PARTY.txt) and [THIRD-PARTY-RUST.txt](THIRD-PARTY-RUST.txt).
+
+PartyUp is a free fan project. PartyUp is not endorsed by or affiliated with EA or its licensors. It also isn't affiliated with Valve or the Northstar team.
