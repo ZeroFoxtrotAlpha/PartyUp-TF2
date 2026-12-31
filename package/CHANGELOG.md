@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0-labs.5
+
+A test build. This is what's new since 1.8.0-labs.4. Update everybody in your party.
+
+**Split Screen**
+- In the private match lobby, X opens Controllers. Take another one there, or swap with another player.
+- Xbox and Steam Controllers are fully supported wireless. Others that Steam Input supports work with a cable. PS5 controllers and Switch Joy-Cons should work, but are untested.
+
 ## 1.8.0-labs.4
 
 A test build. This is what's new since 1.8.0-labs.3. Update everybody in your party.
