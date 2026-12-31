@@ -32,7 +32,7 @@ Client-side only: servers don't need it. The party leader can host a private mat
 
 **Private matches.** **Host Private Match** runs on the leader's PC, for party members only, with no port forwarding. Everyone brings their own loadouts.
 
-**Split screen.** In your private match lobby, everybody presses **Start** on their own controller. The first one is player one, the next one is player two, and so on, up to four on one screen. The lobby lists every controller and whose it is, and you can change that there or in the pause menu. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
+**Split screen.** In your private match lobby, everybody presses **Start** on their own controller. The first one is player one, the next one is player two, and so on, up to four on one screen. A Steam Deck takes two players at most. The lobby lists every controller and whose it is, and you can change that there or in the pause menu. Everybody uses the same menu; pick a player in the team list for their loadouts, controller settings and team. The screen splits when the match begins, and it's one again for the results. Friends from your party can play along online. **Split Screen** in Party Settings has the layout and everybody's name.
 
 Each player besides you needs about 3 GB of free memory, and PartyUp says how many your PC can take. They play with your copy of the game and don't sign in, so it only works in private matches. Your account, loadouts and progress stay yours.
 
@@ -48,7 +48,7 @@ Each player besides you needs about 3 GB of free memory, and PartyUp says how ma
 
 ## Controllers and the Steam Deck
 
-Every page works with a controller. **Large Layout** in Party Settings makes PartyUp's pages big enough for a touch screen, or for a TV across the room. On **Auto** it's on for a Steam Deck and in Steam's Game Mode. The PartyUp Manager has the same setting, and changing one changes the other.
+Every page works with a controller. **Large Layout** in Party Settings makes PartyUp's pages big enough for a touch screen, or for a TV across the room. On **Auto** it's on for a Steam Deck. The PartyUp Manager has the same setting, and changing one changes the other.
 
 In a match, tap **D-pad Right** to ping where you're looking, or hold it for Quick Chat. On a Steam Deck and in Big Picture, Steam's keyboard opens when you pick a text box.
 
@@ -114,7 +114,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 - Markers, pings and Titan status are only shown between party members on the same team.
 - Teams are chosen by the server, so a client-side mod can't put party members on the same team.
 - Following uses the exact server when the leader's game can identify it, and falls back to the server name when two servers share a name, map and mode.
-- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and mods with a plugin need a game restart.
+- If the leader's server needs mods a member doesn't have, they stay behind until they pick **Sync and Join**. PartyUp can only get mods that are on Thunderstore, and never ones with a plugin: install those yourself, then restart the game.
 - Up to 8 people per party.
 
 ## Install
@@ -124,7 +124,7 @@ The game's **Controls > Mouse/Keyboard Bindings** page has a **PartyUp** section
 
 ## The PartyUp Manager
 
-You don't need it: PartyUp works the same without it, and never gets or opens the Manager by itself. It's a free program for Windows and Linux that sets up Northstar and PartyUp, keeps them and your mods up to date, and starts the game. On Linux, it's also what connects the game to Discord and Spotify. It's on [GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#install).
+You don't need it: PartyUp works the same without it, and never gets or opens the Manager by itself. It's a free program for Windows and Linux that sets up Northstar and PartyUp, keeps them and your mods up to date, and starts the game. On Linux, it's also what connects the game to Discord and Spotify. It's on [GitHub](https://github.com/ZeroFoxtrotAlpha/PartyUp-TF2#how-to-get-it).
 
 ## What's in the package
 
@@ -136,4 +136,4 @@ PartyUp is free to use. You may not copy its code or files into other projects, 
 
 The full license is in [LICENSE.txt](LICENSE.txt). Parts by others keep their own licenses, see [THIRD-PARTY.txt](THIRD-PARTY.txt) and [THIRD-PARTY-RUST.txt](THIRD-PARTY-RUST.txt).
 
-PartyUp is a free fan project. It isn't endorsed by or affiliated with Electronic Arts, Respawn Entertainment or their licensors.
+PartyUp is a free fan project. PartyUp is not endorsed by or affiliated with EA or its licensors. It also isn't affiliated with Valve or the Northstar team.
